@@ -72,6 +72,6 @@ Not every file from the project survived or is complete, and the folders are not
 
 Chapter 1 is closed for now. Trading is parked, not abandoned, and I'll reopen it only with a new idea that has a reason behind it.
 
-Contact: [add your LinkedIn link here]
+Contact: (https://www.linkedin.com/in/ethan-tiong-22b808320/)
 
 *P.S. In the tracker's pipeline section, each stage block can be clicked to expand it for more detail.*
