@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Persistence Test — AUDUSD trend vs reversion by timeframe and N</title>
+<style>
+  :root{--bg:#0e1117;--panel:#131822;--panel2:#171e2b;--border:#1e2a3a;--text:#c9d1d9;--muted:#7a8a9a;--accent:#4d7cfe;--good:#56e39f;--warn:#f7b731;--bad:#ff6b6b}
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{background:var(--bg);color:var(--text);font-family:'Segoe UI',system-ui,sans-serif;font-size:13px}
+  header{padding:20px 28px 12px;border-bottom:1px solid var(--border)}
+  header h1{font-size:18px;font-weight:600;color:#e6edf3;letter-spacing:.3px}
+  header p{color:var(--muted);margin-top:4px;font-size:12px;line-height:1.5}
+  .integrity{padding:12px 28px;border-bottom:1px solid var(--border);display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+  .integrity .lbl{font-size:11px;color:var(--muted);margin-right:4px;text-transform:uppercase;letter-spacing:.6px}
+  .chip{display:inline-flex;align-items:center;gap:6px;background:var(--panel);border:1px solid var(--border);border-radius:6px;padding:4px 10px;font-size:11.5px}
+  .chip b{font-weight:700;letter-spacing:.3px}
+  .chip.pass{border-color:#2a5a3a}.chip.pass b{color:var(--good)}
+  .chip.info b{color:var(--accent)}.chip.note{border-color:#5a4a1a}.chip.note b{color:var(--warn)}
+  .chip .dot{width:7px;height:7px;border-radius:50%;background:var(--good)}
+  .chip.info .dot{background:var(--accent)}.chip.note .dot{background:var(--warn)}
+  details.more{padding:0 28px;border-bottom:1px solid var(--border)}
+  details.more summary{cursor:pointer;color:var(--muted);font-size:12px;padding:9px 0;user-select:none}
+  details.more summary:hover{color:var(--text)}
+  details.more .inner{padding:2px 0 14px}
+  table.depth{border-collapse:collapse;font-size:11.5px;margin-bottom:12px;width:100%;max-width:880px}
+  table.depth th{color:var(--muted);font-weight:600;text-align:left;padding:4px 10px;border-bottom:1px solid var(--border)}
+  table.depth td{padding:4px 10px;border-bottom:1px solid #1a2535;font-variant-numeric:tabular-nums}
+  pre.log{background:var(--panel);border:1px solid var(--border);border-radius:8px;padding:12px;font-size:10.5px;line-height:1.5;color:#9fb0c0;overflow:auto;max-height:340px;white-space:pre}
+
+  .tabs{display:flex;gap:6px;padding:16px 28px 0}
+  .tab{background:var(--panel);border:1px solid var(--border);border-bottom:none;border-radius:8px 8px 0 0;padding:9px 22px;cursor:pointer;color:var(--muted);font-size:13px;font-weight:600;transition:all .15s}
+  .tab:hover{color:var(--text);background:#1a2535}.tab.active{background:var(--accent);border-color:var(--accent);color:#fff}
+  .controls{display:flex;flex-wrap:wrap;gap:10px 22px;padding:12px 28px;border-top:1px solid var(--border);border-bottom:1px solid var(--border);background:var(--panel);align-items:center}
+  .cg{display:flex;align-items:center;gap:7px}.cg>span{font-size:11px;color:var(--muted)}
+  .grp{display:flex;border:1px solid var(--border);border-radius:6px;overflow:hidden}
+  .btn{background:var(--panel2);color:var(--muted);border:none;padding:6px 12px;cursor:pointer;font-size:12px;white-space:nowrap;transition:all .15s}
+  .btn:hover{background:#1f2a3d;color:var(--text)}.btn.active{background:var(--accent);color:#fff}
+  .cg.off{opacity:.35;pointer-events:none}
+  .legend{display:flex;align-items:center;gap:8px;margin-left:auto}
+  .legend span{font-size:11px;color:var(--muted);font-variant-numeric:tabular-nums}
+  #legend-canvas{width:150px;height:14px;border-radius:3px;border:1px solid var(--border)}
+
+  .page{display:none;padding:20px 28px}.page.active{display:block}
+  .grid2{display:grid;grid-template-columns:minmax(0,580px) minmax(320px,1fr);gap:20px;align-items:start}
+  .card{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:14px}
+  .card+.card{margin-top:16px}
+  .card h3{font-size:12px;font-weight:700;color:var(--accent);margin-bottom:8px;text-transform:uppercase;letter-spacing:.6px}
+  .hm-title{display:flex;justify-content:space-between;align-items:baseline;margin-bottom:8px;flex-wrap:wrap;gap:4px}
+  .hm-title .big{font-size:14px;font-weight:600;color:#e6edf3}.hm-title .sub{font-size:11px;color:var(--muted)}
+  canvas.c{display:block;width:100%;cursor:crosshair}
+  .key{display:flex;gap:16px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--muted);align-items:center}
+  .ring{display:inline-block;width:14px;height:14px;border-radius:3px;vertical-align:middle;margin-right:5px}
+  .hint{font-size:11px;color:var(--muted);margin-top:6px;line-height:1.5}
+  .cellhead{font-size:14px;font-weight:700;color:#e6edf3;margin-bottom:2px}
+  .cellhead small{font-weight:400;color:var(--muted);font-size:11px;margin-left:6px}
+  table.cell{border-collapse:collapse;width:100%;font-size:12px;margin-top:6px;font-variant-numeric:tabular-nums}
+  table.cell th{color:var(--muted);font-weight:600;text-align:right;padding:3px 6px;border-bottom:1px solid var(--border)}
+  table.cell th:first-child{text-align:left}
+  table.cell td{padding:3px 6px;text-align:right;border-bottom:1px solid #1a2535}
+  table.cell td:first-child{text-align:left;color:var(--muted)}
+  table.cell tr.k td{color:#e6edf3;font-weight:600}
+  .yr{display:flex;gap:2px;margin-top:4px}.yr i{flex:1;height:14px;border-radius:2px}
+  .yrl{font-size:10.5px;color:var(--muted);margin-top:8px}
+  .legend-tf{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px;font-size:11px;color:var(--muted)}
+  .legend-tf i{display:inline-block;width:10px;height:10px;border-radius:50%;vertical-align:middle;margin-right:5px}
+  #tip{position:fixed;background:#1a2535;border:1px solid var(--accent);border-radius:7px;padding:8px 12px;font-size:12px;pointer-events:none;z-index:100;display:none;box-shadow:0 4px 20px rgba(0,0,0,.5);line-height:1.6;font-variant-numeric:tabular-nums}
+  #tip b{color:#fff}
+
+  .read{padding:4px 28px 44px}
+  .read h2{font-size:16px;font-weight:700;color:#e6edf3;margin-bottom:14px;padding-top:12px;border-top:1px solid var(--border)}
+  .cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(340px,1fr));gap:16px}
+  .rc{background:var(--panel);border:1px solid var(--border);border-radius:10px;padding:16px}
+  .rc h4{font-size:13px;font-weight:700;color:var(--accent);margin-bottom:8px;display:flex;gap:8px;align-items:center}
+  .rc h4 .n{background:var(--accent);color:#fff;border-radius:50%;width:20px;height:20px;display:inline-flex;align-items:center;justify-content:center;font-size:11px;flex-shrink:0}
+  .rc p{line-height:1.65;font-size:12.5px}.rc p+p{margin-top:8px}
+  .rc table{border-collapse:collapse;font-size:12px;margin-top:8px;width:100%;font-variant-numeric:tabular-nums}
+  .rc th{color:var(--muted);text-align:left;padding:3px 6px;border-bottom:1px solid var(--border)}.rc td{padding:3px 6px;border-bottom:1px solid #1a2535}
+  .hl{color:var(--good);font-weight:600}.wr{color:var(--warn);font-weight:600}
+  .next{background:#0d2a1e;border:1px solid #2a5a3a;border-left:4px solid var(--good);border-radius:8px;padding:16px 20px;margin-top:18px}
+  .next h4{color:var(--good);font-size:14px;margin-bottom:8px}
+  .next li{margin:6px 0 6px 18px;line-height:1.6;font-size:12.5px}
+  @media (max-width:1100px){.grid2{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Persistence Test &nbsp;|&nbsp; AUDUSD &nbsp;|&nbsp; Does a move continue or reverse?</h1>
+  <p>No trading · at time t, compare the sign of the last N bars (t−N → t) with the sign of the next N bars (t → t+N) · non-overlapping tests every 2N bars · continuation rate above 50% = trend-following, below 50% = mean reversion · IS 2015–2024 · 8 timeframes × N ∈ {1, 3, 5, 10} × 2 offsets = 64 cells</p>
+</header>
+
+<div class="integrity">
+  <span class="lbl">Run integrity</span>
+  <span class="chip pass"><span class="dot"></span><b>PASS</b> continuation + reversal + ties = tests</span>
+  <span class="chip pass"><span class="dot"></span><b>PASS</b> event counts = bars ÷ 2N (all 32 within 1)</span>
+  <span class="chip pass"><span class="dot"></span><b>PASS</b> OOS seal · last bar used 2024.12.31 23:45</span>
+  <span class="chip pass"><span class="dot"></span><b>OK</b> data_start_ok on all 8 timeframes, 0 gaps &gt;5d</span>
+  <span class="chip pass"><span class="dot"></span><b>OK</b> by-year file reconciles to summary (checked here)</span>
+  <span class="chip note"><span class="dot"></span><b>NOTE</b> random-walk self-test: 7 of 64 cells beyond 2σ vs ~3 expected, so raw 2σ is loose</span>
+  <span class="chip info"><span class="dot"></span><b>10 s</b> · 2026.11.27 13:46</span>
+</div>
+<details class="more">
+  <summary>Data depth &amp; full Experts log</summary>
+  <div class="inner">
+    <table class="depth" id="depth"></table>
+    <pre class="log" id="rawlog"></pre>
+  </div>
+</details>
+
+<div class="tabs">
+  <div class="tab active" data-tab="ov">Overview</div>
+  <div class="tab" data-tab="st">Stability</div>
+</div>
+
+<div class="controls" id="ctl-ov">
+  <div class="cg"><span>Offset</span><div class="grp" id="g-off">
+    <button class="btn active" data-v="0">Offset 0</button><button class="btn" data-v="1">Offset N (shifted)</button></div></div>
+  <div class="cg"><span>Metric</span><div class="grp" id="g-metric">
+    <button class="btn active" data-v="cont">Continuation %</button><button class="btn" data-v="z">z-score</button><button class="btn" data-v="atr">Mean follow (ATR)</button><button class="btn" data-v="band">±95% band</button></div></div>
+  <div class="cg" id="c-fade"><span>Fade |z| &lt; 2</span><div class="grp" id="g-fade">
+    <button class="btn active" data-v="on">On</button><button class="btn" data-v="off">Off</button></div></div>
+  <div class="legend"><span id="leg-lo"></span><canvas id="legend-canvas" width="300" height="28"></canvas><span id="leg-hi"></span></div>
+</div>
+
+<!-- OVERVIEW -->
+<div class="page active" id="page-ov">
+  <div class="grid2">
+    <div class="card">
+      <div class="hm-title"><span class="big" id="hm-title"></span><span class="sub" id="hm-sub"></span></div>
+      <canvas class="c" id="hm"></canvas>
+      <div class="key">
+        <span><i class="ring" style="border:2px solid #fff"></i>|z| &gt; 2</span>
+        <span><i class="ring" style="border:3px solid #f7b731"></i>survives multiple-testing (|z| &gt; 3.42)</span>
+        <span>click a cell to pin it</span>
+      </div>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Cell detail</h3>
+        <div class="cellhead" id="cd-head"></div>
+        <table class="cell" id="cd-table"></table>
+        <div class="yrl">Per-year continuation (2015 → 2024), shade = per-year z</div>
+        <div class="yr" id="cd-yr0"></div><div class="yr" id="cd-yr1"></div>
+        <div class="hint" id="cd-yrhint"></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:20px">
+    <div class="hm-title"><span class="big">Where does it stop? Deviation from 50% against horizon (TF × N)</span>
+      <span class="sub" id="hz-sub"></span></div>
+    <canvas class="c" id="hz"></canvas>
+    <div class="legend-tf" id="hz-leg"></div>
+    <div class="hint">Filled dot = |z| &gt; 2, hollow = not significant. Bars are 95% confidence bands (clipped at ±4 points). A dot whose bar spans zero cannot be told apart from a random walk.</div>
+  </div>
+</div>
+
+<!-- STABILITY -->
+<div class="page" id="page-st">
+  <div class="grid2" style="grid-template-columns:minmax(0,940px) minmax(320px,1fr)">
+    <div class="card">
+      <div class="hm-title"><span class="big">Year-by-year ribbons — all 32 TF × N combinations</span>
+        <span class="sub">shade = per-year z vs 50% · red reversion, blue trend · striped = fewer than 30 events that year</span></div>
+      <canvas class="c" id="rb"></canvas>
+    </div>
+    <div>
+      <div class="card">
+        <h3>Replication: offset 0 vs offset N</h3>
+        <canvas class="c" id="rp"></canvas>
+        <div class="hint" id="rp-hint"></div>
+      </div>
+      <div class="card">
+        <h3>Average z by calendar year</h3>
+        <canvas class="c" id="yz"></canvas>
+        <div class="legend-tf"><span><i style="background:#ff6b6b"></i>M15–H1, N = 1–3</span><span><i style="background:#8fa0b3"></i>H4–D1, all N</span></div>
+        <div class="hint">Mean of per-year z across cells in each group. Short-horizon reversion appears every year; the longer-horizon group hovers around zero.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div class="read">
+  <h2>Read-outs</h2>
+  <div class="cards">
+    <div class="rc"><h4><span class="n">1</span> No trend-following anywhere</h4>
+      <p>Not one of the 64 cells has a significantly positive z. The strongest is <span class="hl">+1.43 (H4, N=1, offset 0)</span>, well inside noise, and 53 of 64 cells sit below 50% continuation. Across 10 years, no timeframe or N shows moves that persist.</p></div>
+
+    <div class="rc"><h4><span class="n">2</span> Weak reversion at short horizons</h4>
+      <p><span class="hl">18 cells have |z| &gt; 2, all on the reversion side.</span> 12 survive a multiple-testing bar for 64 tests (|z| &gt; 3.42): M15 N=1/3/5, M30 N=1/3 and H1 N=1, both offsets each. Most extreme: M15 N=1, 48.26% continuation on 120,560 events (z −12.1).</p></div>
+
+    <div class="rc"><h4><span class="n">3</span> It fades fast with horizon</h4>
+      <table><tr><th>Horizon (TF × N)</th><th>Cells</th><th>Mean z</th><th>Mean dev.</th></tr>
+        <tr><td>≤ 1 h</td><td>8</td><td>−8.1</td><td>−1.65 pt</td></tr>
+        <tr><td>1–3 h</td><td>10</td><td>−2.5</td><td>−0.95 pt</td></tr>
+        <tr><td>3–6 h</td><td>8</td><td>−1.1</td><td>−0.75 pt</td></tr>
+        <tr><td>6–24 h</td><td>16</td><td>−0.7</td><td>−0.79 pt</td></tr>
+        <tr><td>&gt; 24 h</td><td>22</td><td>−0.2</td><td>−0.59 pt</td></tr></table>
+      <p>Every significant cell has a horizon of 5 hours or less. None from 6 hours up reaches |z| 2, so H6 to D1 look like a random walk.</p></div>
+
+    <div class="rc"><h4><span class="n">4</span> Statistically strong, economically tiny</h4>
+      <p>Significant cells sit only 1–2 points below 50%. On M15 N=1 the mean follow-through is <span class="wr">−0.09 pips against a typical next-move size of 3.4 pips</span> (about 2.6%). Compare that against your actual spread and costs before reading anything into it. It is a statement about how prices behave, not about a tradeable edge.</p></div>
+
+    <div class="rc"><h4><span class="n">5</span> Consistent by year, softer since 2020</h4>
+      <p>M15/M30 N=1,3 and H1 N=1 are below 50% in <span class="hl">97 of 100</span> year-and-offset results. The average z of the short-horizon cells is about −2.4 over 2015–19 and −1.6 over 2020–24, so the effect has weakened. Per-year z beyond ±2 appears 80 times on the reversion side and 6 on the trend side.</p></div>
+
+    <div class="rc"><h4><span class="n">6</span> What "no effect" can and can't mean</h4>
+      <p>Power falls with horizon. The 95% band on continuation is ±0.3 points at M15 N=1 but <span class="wr">±6 points at H12 N=10 and ±8.6 at D1 N=10</span> (258 and 129 events). For D1 N=1 it is ±2.7. Longer-horizon cells rule out large effects only.</p>
+      <p>The two offsets act as near-independent replications. For M15–H1 they agree closely (z correlation 0.94). For H4–D1 they barely agree (0.19; same sign in 13 of 20 pairs), as expected for noise.</p></div>
+
+    <div class="rc"><h4><span class="n">7</span> Noise benchmark</h4>
+      <p>The random-walk self-test (seed 12345) produced 3 of 32 offset-0 cells beyond 2σ, with a maximum |z| of 3.03 (H12, N=5). The log counts 7 of 64 across both offsets against about 3 expected. So an uncorrected 2σ rule is lenient in sparse cells. That is why the overview marks cells that survive correction separately.</p></div>
+
+    <div class="rc"><h4><span class="n">8</span> Scope of the test</h4>
+      <p>This measures the sign persistence of N-bar returns. It cannot say whether moves reverse after <em>large</em> extensions, which is the question the Bollinger-band strategy actually asks. The short-horizon reversion plausibly reflects microstructure-level noise, and at the H12 signal timeframe the sign of recent moves carries no information in either direction (continuation 48.8–49.7%, |z| &lt; 0.7 at offset 0).</p></div>
+  </div>
+
+  <div class="next">
+    <h4>Suggested next steps</h4>
+    <ul>
+      <li><b>Condition on move size.</b> Re-run the same test but only on events where the "before" move exceeds k × ATR, or where price closed outside the bands. That is the version that speaks to S1.</li>
+      <li><b>Add a magnitude test.</b> A variance-ratio or mean-follow-through view tells you whether large moves behave differently from the sign counts above.</li>
+      <li><b>Rerun the frequency counter with M15/M30.</b> This run has full IS history for both (from 2014), which the earlier counter lacked.</li>
+    </ul>
+  </div>
+</div>
+
+<div id="tip"></div>
+
+<script>
+const SUM = {"M15":{"1":[{"n":120560,"ties":3777,"cont":0.482598,"z":-12.0846,"puu":0.484981,"pud":0.519802,"gap":-0.034821,"zg":-12.0978,"fp":-0.0882,"fatr":-0.0175,"abs":3.3789,"yg":0,"wk":528},{"n":120548,"ties":3789,"cont":0.483293,"z":-11.6014,"puu":0.485306,"pud":0.518737,"gap":-0.033431,"zg":-11.6139,"fp":-0.0975,"fatr":-0.01819,"abs":3.2716,"yg":0,"wk":527}],"3":[{"n":40809,"ties":636,"cont":0.485261,"z":-5.9551,"puu":0.484414,"pud":0.513872,"gap":-0.029457,"zg":-5.9529,"fp":-0.1278,"fatr":-0.02368,"abs":5.738,"yg":0,"wk":528},{"n":40810,"ties":635,"cont":0.484587,"z":-6.2273,"puu":0.490645,"pud":0.521446,"gap":-0.030801,"zg":-6.2256,"fp":-0.1441,"fatr":-0.03013,"abs":5.6773,"yg":0,"wk":527}],"5":[{"n":24572,"ties":295,"cont":0.487343,"z":-3.968,"puu":0.48688,"pud":0.512171,"gap":-0.025291,"zg":-3.9646,"fp":-0.0656,"fatr":-0.02804,"abs":7.4033,"yg":0,"wk":528},{"n":24572,"ties":295,"cont":0.488361,"z":-3.649,"puu":0.500122,"pud":0.523346,"gap":-0.023223,"zg":-3.6423,"fp":-0.1317,"fatr":-0.02656,"abs":7.2448,"yg":1,"wk":527}],"10":[{"n":12336,"ties":97,"cont":0.489867,"z":-2.2509,"puu":0.491824,"pud":0.512135,"gap":-0.020311,"zg":-2.2562,"fp":-0.1268,"fatr":-0.03185,"abs":10.4519,"yg":1,"wk":528},{"n":12335,"ties":98,"cont":0.49923,"z":-0.1711,"puu":0.505246,"pud":0.50684,"gap":-0.001594,"zg":-0.1771,"fp":0.077,"fatr":0.01061,"abs":10.5087,"yg":5,"wk":527}]},"M30":{"1":[{"n":61052,"ties":1131,"cont":0.481295,"z":-9.2437,"puu":0.48251,"pud":0.519933,"gap":-0.037423,"zg":-9.2531,"fp":-0.1107,"fatr":-0.01432,"abs":4.642,"yg":0,"wk":528},{"n":61051,"ties":1131,"cont":0.481712,"z":-9.0374,"puu":0.484437,"pud":0.521024,"gap":-0.036587,"zg":-9.0462,"fp":-0.1122,"fatr":-0.01449,"abs":4.6597,"yg":0,"wk":527}],"3":[{"n":20462,"ties":265,"cont":0.48573,"z":-4.0826,"puu":0.48176,"pud":0.510284,"gap":-0.028524,"zg":-4.0821,"fp":-0.1623,"fatr":-0.01867,"abs":8.1504,"yg":2,"wk":528},{"n":20460,"ties":267,"cont":0.48563,"z":-4.1108,"puu":0.486899,"pud":0.515619,"gap":-0.02872,"zg":-4.1096,"fp":-0.2684,"fatr":-0.03736,"abs":8.0549,"yg":0,"wk":527}],"5":[{"n":12322,"ties":114,"cont":0.496348,"z":-0.8108,"puu":0.495038,"pud":0.502305,"gap":-0.007266,"zg":-0.8066,"fp":0.2589,"fatr":0.02046,"abs":10.4339,"yg":5,"wk":528},{"n":12321,"ties":115,"cont":0.490301,"z":-2.1532,"puu":0.497314,"pud":0.516672,"gap":-0.019358,"zg":-2.1493,"fp":-0.2301,"fatr":-0.02545,"abs":10.5339,"yg":3,"wk":527}],"10":[{"n":6191,"ties":27,"cont":0.483121,"z":-2.6562,"puu":0.481916,"pud":0.51563,"gap":-0.033714,"zg":-2.6538,"fp":-0.6735,"fatr":-0.07706,"abs":15.1284,"yg":2,"wk":528},{"n":6190,"ties":27,"cont":0.487076,"z":-2.0336,"puu":0.495787,"pud":0.521585,"gap":-0.025798,"zg":-2.0306,"fp":-0.6234,"fatr":-0.08855,"abs":15.5511,"yg":3,"wk":527}]},"H1":{"1":[{"n":30641,"ties":453,"cont":0.485167,"z":-5.1929,"puu":0.477835,"pud":0.507196,"gap":-0.029361,"zg":-5.1412,"fp":-0.1,"fatr":-0.00783,"abs":6.5065,"yg":1,"wk":528},{"n":30640,"ties":454,"cont":0.484008,"z":-5.5986,"puu":0.494267,"pud":0.525944,"gap":-0.031677,"zg":-5.548,"fp":-0.2103,"fatr":-0.01616,"abs":6.6713,"yg":0,"wk":527}],"3":[{"n":10281,"ties":83,"cont":0.495866,"z":-0.8383,"puu":0.490954,"pud":0.499006,"gap":-0.008052,"zg":-0.8163,"fp":-0.0222,"fatr":-0.00335,"abs":11.9771,"yg":3,"wk":528},{"n":10281,"ties":83,"cont":0.485848,"z":-2.87,"puu":0.497543,"pud":0.525606,"gap":-0.028064,"zg":-2.8472,"fp":-0.3142,"fatr":-0.01129,"abs":11.289,"yg":2,"wk":527}],"5":[{"n":6179,"ties":39,"cont":0.482117,"z":-2.8115,"puu":0.476874,"pud":0.512484,"gap":-0.03561,"zg":-2.8008,"fp":-0.4149,"fatr":-0.04682,"abs":14.9004,"yg":2,"wk":528},{"n":6179,"ties":39,"cont":0.494093,"z":-0.9287,"puu":0.502457,"pud":0.514075,"gap":-0.011619,"zg":-0.9134,"fp":-0.5844,"fatr":-0.0319,"abs":15.6028,"yg":3,"wk":527}],"10":[{"n":3099,"ties":10,"cont":0.490481,"z":-1.0598,"puu":0.486556,"pud":0.50553,"gap":-0.018975,"zg":-1.0565,"fp":-0.4278,"fatr":-0.03352,"abs":21.5856,"yg":2,"wk":527},{"n":3098,"ties":10,"cont":0.485152,"z":-1.6529,"puu":0.489265,"pud":0.518898,"gap":-0.029633,"zg":-1.6501,"fp":-0.4444,"fatr":0.00936,"abs":22.4776,"yg":4,"wk":527}]},"H4":{"1":[{"n":7736,"ties":43,"cont":0.508144,"z":1.4326,"puu":0.510606,"pud":0.494376,"gap":0.01623,"zg":1.4276,"fp":0.0547,"fatr":0.0041,"abs":13.7359,"yg":7,"wk":528},{"n":7736,"ties":43,"cont":0.50181,"z":0.3183,"puu":0.508104,"pud":0.504547,"gap":0.003557,"zg":0.3129,"fp":0.2097,"fatr":0.00623,"abs":13.2833,"yg":6,"wk":527}],"3":[{"n":2582,"ties":11,"cont":0.498838,"z":-0.1181,"puu":0.49159,"pud":0.493721,"gap":-0.00213,"zg":-0.1083,"fp":-0.2755,"fatr":-0.0104,"abs":25.3814,"yg":5,"wk":527},{"n":2581,"ties":11,"cont":0.502131,"z":0.2165,"puu":0.509419,"pud":0.504973,"gap":0.004446,"zg":0.2259,"fp":0.3133,"fatr":0.02125,"abs":23.004,"yg":7,"wk":527}],"5":[{"n":1553,"ties":2,"cont":0.4868,"z":-1.0404,"puu":0.478819,"pud":0.505168,"gap":-0.026349,"zg":-1.0389,"fp":-2.3444,"fatr":-0.09397,"abs":32.1492,"yg":3,"wk":526},{"n":1553,"ties":2,"cont":0.488731,"z":-0.8881,"puu":0.49017,"pud":0.512658,"gap":-0.022488,"zg":-0.8863,"fp":-1.8323,"fatr":-0.04929,"abs":31.7516,"yg":3,"wk":525}],"10":[{"n":776,"ties":1,"cont":0.488402,"z":-0.6462,"puu":0.481865,"pud":0.505128,"gap":-0.023263,"zg":-0.6483,"fp":-1.6626,"fatr":-0.05454,"abs":45.0778,"yg":3,"wk":522},{"n":776,"ties":1,"cont":0.502577,"z":0.1436,"puu":0.501305,"pud":0.496183,"gap":0.005122,"zg":0.1427,"fp":-2.8863,"fatr":-0.04912,"abs":44.0216,"yg":5,"wk":522}]},"H6":{"1":[{"n":5160,"ties":26,"cont":0.492442,"z":-1.0858,"puu":0.496702,"pud":0.511808,"gap":-0.015106,"zg":-1.0853,"fp":-0.4065,"fatr":-0.01788,"abs":16.7809,"yg":4,"wk":528},{"n":5159,"ties":26,"cont":0.49118,"z":-1.2669,"puu":0.489812,"pud":0.507428,"gap":-0.017616,"zg":-1.2655,"fp":-0.1893,"fatr":-0.00661,"abs":17.054,"yg":4,"wk":527}],"3":[{"n":1723,"ties":5,"cont":0.482879,"z":-1.4214,"puu":0.468368,"pud":0.501217,"gap":-0.032848,"zg":-1.3634,"fp":-1.6688,"fatr":-0.04533,"abs":29.2031,"yg":5,"wk":526},{"n":1723,"ties":5,"cont":0.491584,"z":-0.6986,"puu":0.515006,"pud":0.530337,"gap":-0.015331,"zg":-0.6367,"fp":-1.2692,"fatr":-0.03311,"abs":30.0839,"yg":4,"wk":526}],"5":[{"n":1036,"ties":1,"cont":0.471042,"z":-1.8641,"puu":0.472275,"pud":0.530214,"gap":-0.057939,"zg":-1.8679,"fp":-2.6373,"fatr":-0.09472,"abs":38.0456,"yg":2,"wk":524},{"n":1035,"ties":1,"cont":0.520773,"z":1.3366,"puu":0.526012,"pud":0.484496,"gap":0.041515,"zg":1.3368,"fp":0.3167,"fatr":0.02951,"abs":38.8711,"yg":6,"wk":522}],"10":[{"n":518,"ties":0,"cont":0.509653,"z":0.4394,"puu":0.51938,"pud":0.5,"gap":0.01938,"zg":0.4412,"fp":-2.4197,"fatr":-0.08661,"abs":53.7301,"yg":5,"wk":518},{"n":518,"ties":0,"cont":0.494208,"z":-0.2636,"puu":0.492424,"pud":0.503937,"gap":-0.011513,"zg":-0.262,"fp":2.1595,"fatr":0.06196,"abs":53.5405,"yg":6,"wk":518}]},"H8":{"1":[{"n":3879,"ties":12,"cont":0.492911,"z":-0.8831,"puu":0.502316,"pud":0.516529,"gap":-0.014213,"zg":-0.8854,"fp":-0.4886,"fatr":-0.01115,"abs":19.4085,"yg":4,"wk":528},{"n":3879,"ties":12,"cont":0.497293,"z":-0.3372,"puu":0.498228,"pud":0.503676,"gap":-0.005449,"zg":-0.3393,"fp":-0.6011,"fatr":-0.00863,"abs":20.238,"yg":6,"wk":527}],"3":[{"n":1297,"ties":0,"cont":0.495759,"z":-0.3054,"puu":0.493976,"pud":0.50237,"gap":-0.008394,"zg":-0.3022,"fp":-1.78,"fatr":-0.01103,"abs":34.9606,"yg":4,"wk":527},{"n":1296,"ties":0,"cont":0.496914,"z":-0.2222,"puu":0.509288,"pud":0.515385,"gap":-0.006097,"zg":-0.2196,"fp":-1.3116,"fatr":-0.03163,"abs":35.2698,"yg":4,"wk":524}],"5":[{"n":778,"ties":0,"cont":0.506427,"z":0.3585,"puu":0.51715,"pud":0.503759,"gap":0.013391,"zg":0.3735,"fp":0.2378,"fatr":0.01523,"abs":44.1797,"yg":6,"wk":523},{"n":777,"ties":0,"cont":0.499356,"z":-0.0359,"puu":0.487374,"pud":0.488189,"gap":-0.000815,"zg":-0.0227,"fp":1.2372,"fatr":0.02059,"abs":43.0634,"yg":4,"wk":520}],"10":[{"n":389,"ties":0,"cont":0.48072,"z":-0.7605,"puu":0.451777,"pud":0.489583,"gap":-0.037807,"zg":-0.7474,"fp":-1.6344,"fatr":-0.02265,"abs":62.6077,"yg":3,"wk":389},{"n":388,"ties":0,"cont":0.5,"z":0.0,"puu":0.508197,"pud":0.507317,"gap":0.00088,"zg":0.0173,"fp":-1.9876,"fatr":-0.06624,"abs":62.4593,"yg":5,"wk":388}]},"H12":{"1":[{"n":2589,"ties":5,"cont":0.493627,"z":-0.6486,"puu":0.495406,"pud":0.508184,"gap":-0.012778,"zg":-0.6502,"fp":0.1605,"fatr":0.00679,"abs":23.2882,"yg":4,"wk":528},{"n":2589,"ties":5,"cont":0.495944,"z":-0.4127,"puu":0.500384,"pud":0.50854,"gap":-0.008156,"zg":-0.415,"fp":-0.0614,"fatr":0.00298,"abs":24.4625,"yg":5,"wk":527}],"3":[{"n":861,"ties":3,"cont":0.488966,"z":-0.6475,"puu":0.484919,"pud":0.506977,"gap":-0.022058,"zg":-0.6474,"fp":-0.7628,"fatr":-0.01393,"abs":42.8123,"yg":2,"wk":522},{"n":861,"ties":3,"cont":0.484321,"z":-0.9202,"puu":0.485981,"pud":0.517321,"gap":-0.03134,"zg":-0.92,"fp":-1.5002,"fatr":-0.02094,"abs":41.8038,"yg":4,"wk":523}],"5":[{"n":515,"ties":3,"cont":0.497087,"z":-0.1322,"puu":0.473684,"pud":0.481343,"gap":-0.007659,"zg":-0.1739,"fp":-2.2505,"fatr":-0.03925,"abs":52.8466,"yg":5,"wk":518},{"n":515,"ties":3,"cont":0.512621,"z":0.5728,"puu":0.49187,"pud":0.468401,"gap":0.023468,"zg":0.5326,"fp":-2.6899,"fatr":-0.07028,"abs":58.2883,"yg":6,"wk":518}],"10":[{"n":258,"ties":1,"cont":0.488372,"z":-0.3735,"puu":0.461538,"pud":0.484375,"gap":-0.022837,"zg":-0.3674,"fp":-0.093,"fatr":-0.01535,"abs":80.0682,"yg":4,"wk":259},{"n":257,"ties":1,"cont":0.490272,"z":-0.3119,"puu":0.495868,"pud":0.514706,"gap":-0.018838,"zg":-0.3015,"fp":-3.3479,"fatr":-0.05743,"abs":76.3276,"yg":2,"wk":258}]},"D1":{"1":[{"n":1292,"ties":5,"cont":0.486842,"z":-0.9459,"puu":0.504658,"pud":0.530864,"gap":-0.026206,"zg":-0.9429,"fp":-0.7506,"fatr":-0.00598,"abs":34.0822,"yg":3,"wk":522},{"n":1292,"ties":5,"cont":0.487616,"z":-0.8903,"puu":0.486567,"pud":0.511254,"gap":-0.024687,"zg":-0.887,"fp":-1.8397,"fatr":-0.03015,"abs":34.9001,"yg":4,"wk":522}],"3":[{"n":430,"ties":2,"cont":0.488372,"z":-0.4822,"puu":0.482927,"pud":0.506667,"gap":-0.02374,"zg":-0.4919,"fp":-0.9265,"fatr":-0.01816,"abs":57.5874,"yg":6,"wk":432},{"n":430,"ties":2,"cont":0.467442,"z":-1.3503,"puu":0.443396,"pud":0.509174,"gap":-0.065778,"zg":-1.3684,"fp":-7.0016,"fatr":-0.09461,"abs":63.8844,"yg":3,"wk":432}],"5":[{"n":258,"ties":1,"cont":0.523256,"z":0.7471,"puu":0.492308,"pud":0.445313,"gap":0.046995,"zg":0.7572,"fp":6.7605,"fatr":0.09554,"abs":78.4457,"yg":4,"wk":259},{"n":258,"ties":1,"cont":0.503876,"z":0.1245,"puu":0.508333,"pud":0.5,"gap":0.008333,"zg":0.1335,"fp":-2.8895,"fatr":-0.03065,"abs":75.0826,"yg":4,"wk":259}],"10":[{"n":129,"ties":0,"cont":0.472868,"z":-0.6163,"puu":0.507463,"pud":0.564516,"gap":-0.057053,"zg":-0.6504,"fp":-15.6667,"fatr":-0.23096,"abs":106.3411,"yg":6,"wk":129},{"n":129,"ties":0,"cont":0.48062,"z":-0.4402,"puu":0.492754,"pud":0.533333,"gap":-0.04058,"zg":-0.4603,"fp":-3.3481,"fatr":-0.04583,"abs":112.7217,"yg":3,"wk":129}]}};      // SUM[tf][N][off] = {n,ties,cont,z,puu,pud,gap,zg,fp,fatr,abs,yg,wk}
+const YR  = {"M15":{"1":[[[12140,0.485997,-0.01154],[12143,0.480359,-0.02909],[11947,0.471499,-0.03622],[11976,0.476202,-0.02969],[11850,0.472743,-0.03207],[12149,0.483414,-0.01077],[12102,0.495538,-0.00484],[12102,0.484217,-0.01669],[12129,0.487592,-0.0099],[12022,0.488022,0.00528]],[[12136,0.477505,-0.02047],[12140,0.475865,-0.02574],[11945,0.478778,-0.01981],[11977,0.488436,-0.01733],[11852,0.482535,-0.01442],[12147,0.488022,-0.01717],[12103,0.480707,-0.02771],[12100,0.489256,-0.00771],[12126,0.484496,-0.01362],[12022,0.487357,-0.01789]]],"3":[[[4087,0.480303,-0.02442],[4095,0.47619,-0.06835],[4048,0.480237,-0.0465],[4066,0.497787,-0.02224],[4041,0.474388,-0.05168],[4109,0.491117,0.02052],[4100,0.498293,0.00995],[4100,0.485122,-0.03885],[4091,0.4879,0.00063],[4072,0.48109,-0.0166]],[[4087,0.488622,-0.01819],[4094,0.484367,-0.04705],[4050,0.492346,-0.01999],[4065,0.476507,-0.0539],[4041,0.484781,-0.02993],[4108,0.479065,-0.06079],[4099,0.479141,-0.02699],[4100,0.476585,-0.02075],[4092,0.490469,-0.00289],[4074,0.494109,-0.0207]]],"5":[[[2458,0.493897,0.04783],[2467,0.481557,-0.05841],[2437,0.478047,-0.03847],[2455,0.477393,-0.07721],[2430,0.479424,-0.0657],[2469,0.490482,0.01029],[2472,0.499595,0.02213],[2462,0.488627,-0.01853],[2465,0.491278,-0.04049],[2457,0.492877,-0.06275]],[[2457,0.499389,0.00954],[2468,0.474068,-0.11828],[2436,0.470854,-0.03488],[2456,0.491042,-0.00496],[2429,0.48662,-0.05796],[2470,0.480972,-0.03128],[2472,0.491505,0.00237],[2462,0.506499,0.01975],[2464,0.48539,-0.03856],[2458,0.497152,-0.01158]]],"10":[[[1232,0.497565,0.03723],[1237,0.465643,-0.08715],[1231,0.475223,-0.02923],[1227,0.495518,-0.02609],[1224,0.489379,-0.05211],[1243,0.49638,0.00315],[1238,0.491115,-0.06747],[1237,0.494745,-0.04437],[1232,0.505682,0.0215],[1235,0.487449,-0.07386]],[[1230,0.481301,-0.09492],[1237,0.483428,-0.02761],[1231,0.504468,0.00666],[1227,0.524857,0.12459],[1224,0.517157,0.03272],[1243,0.51247,0.10404],[1238,0.487884,-0.07333],[1237,0.503638,0.07052],[1232,0.48539,0.02441],[1236,0.491909,-0.06087]]]},"M30":{"1":[[[6106,0.482804,-0.0061],[6108,0.472168,-0.02419],[6096,0.493602,-0.00606],[6083,0.482985,-0.0112],[6041,0.474425,-0.01005],[6153,0.479116,-0.02697],[6129,0.488334,-0.01506],[6127,0.491105,-0.00421],[6103,0.48255,-0.00602],[6106,0.465771,-0.03318]],[[6106,0.484769,-0.01226],[6109,0.485022,-0.01237],[6094,0.473745,-0.01636],[6084,0.471729,-0.03046],[6040,0.47202,-0.04142],[6153,0.478141,-0.00728],[6129,0.476913,-0.02325],[6127,0.491595,-0.00562],[6103,0.488121,-0.0105],[6106,0.494923,0.01423]]],"3":[[[2044,0.490705,0.00964],[2050,0.479024,-0.0338],[2037,0.487973,-0.00841],[2040,0.476961,0.00168],[2028,0.471893,-0.06032],[2061,0.506065,0.0345],[2060,0.477184,-0.01533],[2059,0.470131,-0.06749],[2035,0.5086,-0.01839],[2048,0.48877,-0.02911]],[[2043,0.48605,-0.02081],[2051,0.491955,-0.04479],[2036,0.475933,-0.07871],[2040,0.490196,-0.04361],[2027,0.477553,-0.06198],[2062,0.480601,-0.04561],[2060,0.48932,-0.01744],[2058,0.48688,-0.01727],[2035,0.481081,-0.05223],[2048,0.496582,0.00815]]],"5":[[[1230,0.507317,0.06405],[1237,0.502829,0.0087],[1227,0.487368,-0.02965],[1228,0.4943,-0.01017],[1220,0.485246,0.00535],[1242,0.509662,0.0838],[1239,0.480226,-0.03757],[1233,0.512571,0.09112],[1231,0.50853,0.08209],[1235,0.475304,-0.05344]],[[1228,0.495928,-0.00347],[1237,0.470493,-0.08196],[1228,0.485342,-0.00435],[1227,0.485738,-0.02489],[1221,0.50041,-0.05576],[1242,0.517713,0.03091],[1239,0.504439,0.02276],[1233,0.48824,-0.00447],[1230,0.468293,-0.05794],[1236,0.486246,-0.07583]]],"10":[[[617,0.432739,-0.13366],[620,0.487097,-0.08436],[618,0.496764,-0.00626],[617,0.465154,-0.17631],[616,0.491883,-0.10672],[623,0.46549,-0.11582],[622,0.498392,-0.04403],[619,0.515347,0.01207],[617,0.505673,-0.02252],[622,0.472669,-0.09317]],[[617,0.474878,-0.24992],[620,0.459677,-0.24984],[618,0.464401,-0.12769],[617,0.491086,-0.127],[616,0.534091,0.13142],[622,0.514469,0.08155],[622,0.503215,-0.07955],[619,0.462036,-0.09109],[618,0.487055,-0.11946],[621,0.479871,-0.05432]]]},"H1":{"1":[[[3051,0.496559,0.00612],[3081,0.464135,-0.01452],[3055,0.48707,-0.02023],[3056,0.473495,-0.01736],[3028,0.48745,-0.01707],[3092,0.481565,-0.00063],[3076,0.489272,-0.00429],[3067,0.481904,-0.0183],[3071,0.486812,-0.00403],[3064,0.50359,0.01185]],[[3050,0.482951,-0.01116],[3081,0.479065,-0.0138],[3056,0.474804,-0.02945],[3055,0.482815,-0.01712],[3029,0.473754,-0.03287],[3090,0.488026,-0.00923],[3076,0.479519,-0.016],[3067,0.495272,0.00812],[3070,0.486645,-0.02275],[3066,0.497065,-0.01761]]],"3":[[[1027,0.495618,-0.01101],[1033,0.516941,0.01053],[1025,0.481951,0.01265],[1029,0.478134,-0.01369],[1015,0.489655,-0.04467],[1032,0.501938,0.03698],[1037,0.530376,0.02996],[1030,0.492233,-0.00191],[1028,0.4893,-0.02636],[1025,0.481951,-0.02702]],[[1026,0.466862,-0.05268],[1033,0.461762,-0.08907],[1026,0.502924,0.04904],[1029,0.474247,-0.08338],[1015,0.496552,0.00966],[1032,0.492248,0.01875],[1037,0.491803,-0.02309],[1029,0.478134,-0.03934],[1028,0.505837,0.02659],[1026,0.488304,0.07156]]],"5":[[[618,0.433657,-0.09512],[620,0.496774,0.04228],[619,0.476575,-0.08982],[618,0.475728,-0.08117],[615,0.479675,-0.06287],[620,0.477419,-0.00531],[618,0.488673,-0.02009],[620,0.509677,-0.0265],[615,0.478049,-0.07661],[616,0.50487,-0.05367]],[[617,0.474878,-0.15166],[620,0.46129,-0.10285],[620,0.482258,-0.08944],[617,0.528363,-0.02439],[616,0.50487,-0.02011],[619,0.481422,-0.0451],[618,0.498382,0.00486],[621,0.499195,0.0195],[614,0.496743,0.05107],[617,0.513776,0.03983]]],"10":[[[310,0.474194,-0.1736],[309,0.498382,0.03944],[310,0.487097,-0.18636],[309,0.501618,0.19064],[309,0.491909,-0.00238],[311,0.485531,-0.00267],[310,0.487097,0.08973],[309,0.527508,0.0203],[310,0.467742,-0.03977],[312,0.483974,-0.26787]],[[309,0.498382,-0.17151],[310,0.419355,-0.23139],[309,0.443366,-0.0178],[309,0.472492,0.02276],[309,0.524272,0.05264],[311,0.482315,-0.00393],[310,0.509677,-0.00671],[309,0.453074,-0.11759],[311,0.530547,0.4392],[311,0.517685,0.12529]]]},"H4":{"1":[[[773,0.486417,-0.01427],[773,0.518758,-0.00658],[771,0.500649,-0.02232],[771,0.513619,0.03325],[774,0.51292,0.02479],[779,0.490372,-0.00925],[775,0.490323,0.01116],[771,0.539559,0.03371],[772,0.525907,0.01786],[777,0.503218,-0.02702]],[[772,0.497409,0.01622],[774,0.531008,0.03374],[770,0.477922,-0.0036],[772,0.509067,0.00189],[774,0.509044,0.00564],[778,0.501285,0.01002],[775,0.485161,-0.01265],[771,0.488975,0.0026],[772,0.509067,0.00731],[778,0.508997,0.00113]]],"3":[[[258,0.449612,-0.08753],[256,0.441406,-0.14535],[258,0.465116,-0.07907],[258,0.453488,-0.0691],[257,0.540856,0.03121],[260,0.5,0.0104],[259,0.540541,0.08275],[259,0.552124,0.08121],[258,0.51938,0.03141],[259,0.525097,0.03807]],[[257,0.533074,0.00748],[257,0.505837,0.09359],[258,0.48062,-0.02294],[258,0.554264,0.11522],[256,0.535156,0.00387],[261,0.521073,0.06048],[259,0.440154,-0.05003],[259,0.428571,-0.07064],[258,0.511628,0.02202],[258,0.511628,0.0537]]],"5":[[[155,0.490323,-0.08594],[156,0.525641,-0.13652],[155,0.425806,-0.12639],[156,0.480769,-0.12611],[155,0.535484,-0.03665],[156,0.532051,0.12677],[154,0.454545,-0.19414],[156,0.487179,-0.10906],[155,0.43871,-0.21874],[155,0.496774,-0.03443]],[[155,0.477419,-0.14007],[156,0.358974,-0.29778],[155,0.496774,-0.09494],[155,0.470968,-0.01205],[155,0.587097,0.13792],[157,0.490446,0.02341],[154,0.467532,-0.20249],[155,0.548387,0.01834],[155,0.516129,0.09401],[156,0.474359,-0.01979]]],"10":[[[78,0.461538,-0.00748],[77,0.441558,-0.31943],[77,0.441558,0.02872],[78,0.564103,0.18667],[77,0.571429,0.43633],[79,0.556962,0.12951],[78,0.5,-0.07011],[77,0.441558,-0.36476],[78,0.474359,-0.33144],[77,0.428571,-0.23817]],[[77,0.506494,-0.09344],[77,0.532468,0.0898],[78,0.576923,0.39633],[77,0.519481,-0.22538],[78,0.487179,0.15853],[78,0.602564,0.20366],[78,0.487179,-0.27501],[78,0.358974,-0.73083],[77,0.480519,0.05846],[78,0.474359,-0.07299]]]},"H6":{"1":[[[516,0.542636,0.05653],[515,0.51068,0.01599],[518,0.451737,-0.05202],[514,0.451362,-0.05982],[513,0.51462,0.02086],[518,0.467181,-0.04321],[517,0.516441,-0.01972],[518,0.478764,-0.04835],[517,0.497099,-0.01049],[514,0.494163,-0.03814]],[[515,0.413592,-0.08358],[516,0.488372,-0.0292],[517,0.481625,-0.03284],[515,0.545631,0.02344],[513,0.520468,0.01551],[518,0.471042,-0.01409],[517,0.473888,-0.0356],[518,0.501931,0.03625],[517,0.529981,0.05238],[513,0.48538,0.0016]]],"3":[[[173,0.520231,0.10699],[173,0.439306,-0.32899],[172,0.436047,-0.07338],[172,0.44186,-0.09113],[171,0.48538,-0.02836],[173,0.508671,0.0711],[173,0.439306,-0.10357],[173,0.537572,0.0495],[170,0.505882,-0.06795],[173,0.514451,0.01188]],[[172,0.494186,-0.0532],[173,0.439306,-0.20729],[173,0.549133,0.10297],[171,0.479532,-0.06034],[172,0.505814,-0.02029],[172,0.476744,0.04119],[174,0.482759,-0.05929],[172,0.505814,-0.0215],[171,0.520468,0.07151],[173,0.462428,-0.12335]]],"5":[[[104,0.461538,-0.07906],[103,0.407767,-0.16707],[103,0.553398,0.30533],[103,0.466019,-0.06325],[104,0.5,-0.24769],[104,0.509615,0.05697],[104,0.423077,-0.25586],[104,0.451923,-0.22662],[103,0.446602,-0.15729],[104,0.490385,-0.10978]],[[103,0.553398,0.14825],[104,0.471154,-0.11428],[102,0.480392,0.04267],[104,0.538462,-0.00844],[103,0.572816,0.07622],[105,0.580952,0.21576],[104,0.490385,-0.07025],[103,0.514563,-0.00962],[104,0.519231,0.06426],[103,0.485437,-0.05053]]],"10":[[[52,0.5,-0.00171],[52,0.538462,-0.43782],[51,0.490196,-0.1621],[52,0.519231,-0.27212],[52,0.538462,-0.09732],[52,0.461538,0.17431],[52,0.538462,-0.18746],[52,0.576923,0.15645],[52,0.442308,-0.1737],[51,0.490196,0.13824]],[[51,0.411765,-0.08745],[52,0.576923,0.25549],[52,0.557692,0.32717],[52,0.538462,0.06256],[51,0.54902,0.50755],[53,0.509434,0.20767],[52,0.326923,-0.58588],[51,0.509804,-0.08631],[52,0.5,-0.04617],[52,0.461538,0.06498]]]},"H8":{"1":[[[387,0.490956,0.00415],[390,0.489744,-0.03618],[388,0.489691,-0.02025],[385,0.464935,-0.01133],[388,0.510309,0.01574],[389,0.503856,-0.00807],[390,0.538462,0.00284],[387,0.459948,-0.01105],[388,0.520619,0.03402],[387,0.459948,-0.08152]],[[387,0.457364,-0.04196],[390,0.45641,-0.09132],[387,0.485788,0.00531],[386,0.505181,0.04479],[387,0.516796,0.01894],[389,0.51671,0.03647],[390,0.510256,-0.00172],[388,0.510309,-0.02407],[387,0.521964,-0.01522],[388,0.492268,-0.01698]]],"3":[[[129,0.542636,0.03841],[130,0.484615,-0.15223],[130,0.492308,0.0443],[129,0.457364,-0.05988],[130,0.592308,0.19892],[130,0.515385,0.04321],[130,0.469231,-0.09634],[130,0.446154,-0.18199],[129,0.511628,0.03428],[130,0.446154,0.02138]],[[129,0.465116,-0.15088],[130,0.469231,-0.16205],[129,0.496124,0.02887],[130,0.469231,-0.07396],[129,0.465116,-0.1128],[131,0.519084,0.11199],[130,0.546154,0.02172],[129,0.527132,0.03531],[130,0.446154,-0.09984],[129,0.565891,0.08451]]],"5":[[[78,0.461538,0.01024],[78,0.461538,-0.18997],[77,0.532468,0.14269],[78,0.551282,-0.11565],[78,0.512821,0.01922],[78,0.487179,0.10816],[78,0.538462,0.17696],[78,0.461538,-0.22827],[77,0.532468,0.06128],[78,0.525641,0.16988]],[[77,0.506494,-0.05326],[78,0.602564,0.10313],[78,0.487179,0.1585],[78,0.487179,0.03413],[77,0.454545,-0.14813],[78,0.551282,0.33885],[78,0.474359,0.02418],[78,0.551282,0.14727],[78,0.448718,-0.1687],[77,0.428571,-0.23647]]],"10":[[[39,0.435897,-0.00474],[39,0.487179,0.11738],[39,0.589744,0.38804],[39,0.512821,-0.18289],[38,0.526316,0.02531],[39,0.487179,-0.06266],[39,0.410256,-0.32582],[39,0.435897,-0.16248],[39,0.435897,-0.45],[39,0.487179,0.43263]],[[38,0.526316,0.37225],[39,0.666667,0.42811],[39,0.435897,-0.27807],[39,0.512821,0.06891],[39,0.538462,-0.09551],[39,0.435897,-0.10108],[39,0.461538,-0.34357],[39,0.435897,-0.27387],[39,0.461538,-0.53229],[38,0.526316,0.1084]]]},"H12":{"1":[[[259,0.459459,-0.03635],[257,0.498054,0.04594],[259,0.53668,0.01828],[259,0.505792,0.01232],[259,0.552124,0.03824],[260,0.503846,0.00482],[260,0.446154,-0.02922],[259,0.482625,0.00128],[259,0.486486,0.02406],[258,0.465116,-0.01104]],[[259,0.474903,-0.0357],[257,0.44358,-0.07062],[259,0.494208,-0.02574],[259,0.440154,-0.03876],[259,0.505792,0.03781],[259,0.559846,0.07047],[260,0.534615,-0.0191],[259,0.505792,0.01293],[259,0.490347,0.05989],[259,0.509653,0.03819]]],"3":[[[86,0.534884,0.12007],[87,0.482759,-0.04211],[85,0.529412,0.09761],[86,0.488372,-0.1004],[85,0.482353,0.0385],[87,0.471264,0.01436],[87,0.471264,-0.03042],[86,0.5,-0.08975],[86,0.453488,-0.08782],[86,0.476744,-0.0572]],[[86,0.418605,-0.14205],[86,0.430233,-0.02519],[86,0.511628,0.11984],[85,0.564706,0.13866],[86,0.534884,-0.0637],[86,0.593023,-0.00592],[87,0.45977,-0.06172],[86,0.418605,-0.1717],[87,0.471264,0.02039],[86,0.44186,-0.01617]]],"5":[[[52,0.538462,-0.00222],[52,0.480769,-0.05519],[52,0.538462,-0.09994],[50,0.58,0.02425],[52,0.538462,0.07875],[52,0.384615,-0.29011],[50,0.4,-0.07234],[52,0.480769,-0.05247],[52,0.480769,-0.1858],[51,0.54902,0.26963]],[[51,0.490196,0.04443],[52,0.596154,0.25762],[52,0.519231,0.01782],[51,0.529412,-0.18065],[52,0.5,-0.01816],[52,0.519231,0.00858],[50,0.42,-0.43655],[52,0.403846,-0.42764],[51,0.509804,-0.20486],[52,0.634615,0.22005]]],"10":[[[26,0.5,0.06915],[26,0.384615,-0.28055],[26,0.5,0.15823],[26,0.5,0.1689],[26,0.538462,-0.05155],[26,0.538462,0.20582],[26,0.653846,0.63503],[25,0.28,-0.5918],[25,0.44,-0.05245],[26,0.538462,-0.43789]],[[25,0.48,0.26121],[26,0.461538,-0.36613],[26,0.384615,-0.28867],[26,0.5,0.13022],[26,0.576923,-0.24019],[26,0.576923,0.11179],[26,0.461538,-0.21842],[25,0.48,0.14052],[26,0.5,-0.03191],[25,0.48,-0.05263]]]},"D1":{"1":[[[129,0.449612,-0.04596],[130,0.430769,-0.08607],[129,0.542636,0.01538],[130,0.453846,-0.00862],[129,0.51938,0.0454],[130,0.6,0.16936],[130,0.469231,-0.07077],[128,0.492188,-0.0078],[130,0.476923,-0.01716],[127,0.433071,-0.05445]],[[128,0.492188,0.0514],[130,0.461538,-0.07769],[130,0.492308,-0.08152],[129,0.503876,0.00153],[130,0.507692,-0.02763],[129,0.550388,0.05932],[130,0.423077,-0.06199],[129,0.457364,-0.08007],[129,0.51938,0.0162],[128,0.46875,-0.10001]]],"3":[[[43,0.511628,-0.09338],[43,0.581395,0.18087],[43,0.395349,-0.16331],[43,0.55814,0.14865],[42,0.285714,-0.39742],[44,0.545455,0.39849],[43,0.465116,-0.11626],[43,0.511628,-0.11777],[43,0.534884,-0.13937],[43,0.488372,0.09938]],[[43,0.418605,-0.21393],[42,0.452381,-0.12899],[43,0.395349,-0.20121],[43,0.44186,0.07384],[43,0.604651,0.30784],[43,0.418605,-0.22944],[43,0.44186,-0.10544],[44,0.590909,-0.19575],[43,0.372093,-0.23505],[43,0.534884,-0.0164]]],"5":[[[26,0.5,0.0774],[26,0.384615,-0.14489],[26,0.5,0.04608],[26,0.5,0.1456],[26,0.538462,0.00237],[26,0.538462,0.21926],[25,0.64,0.26981],[26,0.5,0.00082],[26,0.5,0.18237],[25,0.64,0.16602]],[[25,0.48,0.14948],[26,0.461538,-0.24853],[26,0.384615,-0.1869],[26,0.5,0.09994],[26,0.576923,-0.1651],[26,0.576923,0.11403],[25,0.56,0.20809],[26,0.576923,-0.08101],[26,0.423077,-0.07208],[26,0.5,-0.10828]]],"10":[[[13,0.307692,-0.57268],[13,0.692308,0.07017],[13,0.538462,0.30627],[13,0.307692,-1.10645],[13,0.538462,-0.30172],[13,0.538462,0.46204],[13,0.538462,-0.26158],[13,0.384615,0.07319],[13,0.538462,-0.05749],[12,0.333333,-0.97885]],[[12,0.416667,-0.42506],[13,0.307692,-1.25316],[13,0.461538,-0.42348],[13,0.307692,-0.2755],[13,0.461538,-0.67831],[13,0.769231,1.795],[13,0.384615,-0.02195],[13,0.538462,0.21549],[13,0.461538,-0.25229],[13,0.692308,0.83178]]]}};       // YR[tf][N][off] = [[n,cont,fatr] x 10] for 2015..2024
+const RW  = {"M15":{"1":0.63,"3":-1.18,"5":0.49,"10":0.96},"M30":{"1":-1.0,"3":0.2,"5":0.13,"10":-0.8},"H1":{"1":1.76,"3":0.76,"5":-0.84,"10":-0.36},"H4":{"1":-0.99,"3":0.81,"5":2.56,"10":-1.26},"H6":{"1":0.29,"3":-0.12,"5":1.3,"10":2.28},"H8":{"1":-0.03,"3":-0.67,"5":-0.25,"10":-0.56},"H12":{"1":-0.47,"3":1.09,"5":3.03,"10":-0.43},"D1":{"1":-1.58,"3":-1.35,"5":1.3,"10":0.62}};       // RW[tf][N] = z from the random-walk self-test (offset 0)
+const DEPTH = [["M15","273260","2014.01.01 23:00","2024.12.31 23:45","248675","0"],["M30","136662","2014.01.01 23:00","2024.12.31 23:30","124366","0"],["H1","68341","2014.01.01 23:00","2024.12.31 23:00","62189","0"],["H4","17110","2014.01.01 20:00","2024.12.31 20:00","15559","0"],["H6","11408","2014.01.01 18:00","2024.12.31 18:00","10372","0"],["H8","8560","2014.01.01 16:00","2024.12.31 16:00","7783","0"],["H12","5708","2014.01.01 12:00","2024.12.31 12:00","5189","0"],["D1","2855","2014.01.01 00:00","2024.12.31 00:00","2595","0"]];
+const RAWLOG = "2026.11.27 13:46:39.720\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0==================================================================\n2026.11.27 13:46:39.720\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Persistence Test v1.00 | symbol = AUDUSD | NO TRADING\n2026.11.27 13:46:39.720\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Digits=5  Point=0.00001  pip=0.00010\n2026.11.27 13:46:39.720\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Loading history (up to 2024.12.31 23:59) ...\n2026.11.27 13:46:50.489\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- DATA-DEPTH REPORT ----------------\n2026.11.27 13:46:50.489\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Range: 2015.01.01 00:00 -> 2024.12.31 23:59   history requested from 2014.01.01 00:00\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Terminal 'Max bars in chart' (TERMINAL_MAXBARS) = 100000000\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15: bars=273260  earliest=2014.01.01 23:00  latest=2024.12.31 23:45  barsInRange=248675  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30: bars=136662  earliest=2014.01.01 23:00  latest=2024.12.31 23:30  barsInRange=124366  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1: bars=68341  earliest=2014.01.01 23:00  latest=2024.12.31 23:00  barsInRange=62189  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4: bars=17110  earliest=2014.01.01 20:00  latest=2024.12.31 20:00  barsInRange=15559  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6: bars=11408  earliest=2014.01.01 18:00  latest=2024.12.31 18:00  barsInRange=10372  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8: bars=8560  earliest=2014.01.01 16:00  latest=2024.12.31 16:00  barsInRange=7783  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12: bars=5708  earliest=2014.01.01 12:00  latest=2024.12.31 12:00  barsInRange=5189  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1: bars=2855  earliest=2014.01.01 00:00  latest=2024.12.31 00:00  barsInRange=2595  gaps>5d=0  synchronized=true  data_start_ok=true\n2026.11.27 13:46:50.494\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------------------------------------------\n2026.11.27 13:46:50.509\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  M15 done\n2026.11.27 13:46:50.515\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  M30 done\n2026.11.27 13:46:50.519\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  H1 done\n2026.11.27 13:46:50.519\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  H4 done\n2026.11.27 13:46:50.520\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  H6 done\n2026.11.27 13:46:50.520\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  H8 done\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- HAND-CHECK: H12, N=3, offset 0 (first 5 tests) ----------------\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  test#1  idx t=521  ref(t-N): 2014.12.31 12:00 close=0.81653  | t: 2015.01.05 00:00 close=0.80858  | t+N: 2015.01.06 12:00 close=0.80890  | before=-79.5p (-)  after=3.2p (+)  -> REVERSAL\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  test#2  idx t=527  ref(t-N): 2015.01.06 12:00 close=0.80890  | t: 2015.01.08 00:00 close=0.81100  | t+N: 2015.01.09 12:00 close=0.82018  | before=21.0p (+)  after=91.8p (+)  -> CONTINUATION\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  test#3  idx t=533  ref(t-N): 2015.01.09 12:00 close=0.82018  | t: 2015.01.13 00:00 close=0.81389  | t+N: 2015.01.14 12:00 close=0.81483  | before=-62.9p (-)  after=9.4p (+)  -> REVERSAL\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  test#4  idx t=539  ref(t-N): 2015.01.14 12:00 close=0.81483  | t: 2015.01.16 00:00 close=0.82125  | t+N: 2015.01.19 12:00 close=0.82111  | before=64.2p (+)  after=-1.4p (-)  -> REVERSAL\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  test#5  idx t=545  ref(t-N): 2015.01.19 12:00 close=0.82111  | t: 2015.01.21 00:00 close=0.81819  | t+N: 2015.01.22 12:00 close=0.80227  | before=-29.2p (-)  after=-159.2p (-)  -> CONTINUATION\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0--------------------------------------------------------------------------------\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  H12 done\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  D1 done\n2026.11.27 13:46:50.521\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- RANDOM-WALK SELF-TEST (seed 12345) ----------------\n2026.11.27 13:46:50.537\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M15 N=1 offset=0  events=122378  cont_rate=0.5009  z_cont=0.63\n2026.11.27 13:46:50.542\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M15 N=3 offset=0  events=41079  cont_rate=0.4971  z_cont=-1.18\n2026.11.27 13:46:50.544\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M15 N=5 offset=0  events=24691  cont_rate=0.5016  z_cont=0.49\n2026.11.27 13:46:50.545\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M15 N=10 offset=0  events=12389  cont_rate=0.5043  z_cont=0.96\n2026.11.27 13:46:50.552\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M30 N=1 offset=0  events=61449  cont_rate=0.4980  z_cont=-1.00\n2026.11.27 13:46:50.554\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M30 N=3 offset=0  events=20600  cont_rate=0.5007  z_cont=0.20\n2026.11.27 13:46:50.555\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M30 N=5 offset=0  events=12373  cont_rate=0.5006  z_cont=0.13\n2026.11.27 13:46:50.556\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW M30 N=10 offset=0  events=6195  cont_rate=0.4949  z_cont=-0.80\n2026.11.27 13:46:50.559\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H1 N=1 offset=0  events=30845  cont_rate=0.5050  z_cont=1.76\n2026.11.27 13:46:50.560\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H1 N=3 offset=0  events=10309  cont_rate=0.5037  z_cont=0.76\n2026.11.27 13:46:50.560\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H1 N=5 offset=0  events=6196  cont_rate=0.4947  z_cont=-0.84\n2026.11.27 13:46:50.561\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H1 N=10 offset=0  events=3100  cont_rate=0.4968  z_cont=-0.36\n2026.11.27 13:46:50.562\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H4 N=1 offset=0  events=7757  cont_rate=0.4944  z_cont=-0.99\n2026.11.27 13:46:50.562\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H4 N=3 offset=0  events=2587  cont_rate=0.5079  z_cont=0.81\n2026.11.27 13:46:50.562\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H4 N=5 offset=0  events=1553  cont_rate=0.5325  z_cont=2.56\n2026.11.27 13:46:50.562\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H4 N=10 offset=0  events=775  cont_rate=0.4774  z_cont=-1.26\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H6 N=1 offset=0  events=5175  cont_rate=0.5020  z_cont=0.29\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H6 N=3 offset=0  events=1725  cont_rate=0.4986  z_cont=-0.12\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H6 N=5 offset=0  events=1036  cont_rate=0.5203  z_cont=1.30\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H6 N=10 offset=0  events=518  cont_rate=0.5502  z_cont=2.28\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H8 N=1 offset=0  events=3884  cont_rate=0.4997  z_cont=-0.03\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H8 N=3 offset=0  events=1294  cont_rate=0.4907  z_cont=-0.67\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H8 N=5 offset=0  events=777  cont_rate=0.4955  z_cont=-0.25\n2026.11.27 13:46:50.563\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H8 N=10 offset=0  events=389  cont_rate=0.4859  z_cont=-0.56\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H12 N=1 offset=0  events=2588  cont_rate=0.4954  z_cont=-0.47\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H12 N=3 offset=0  events=864  cont_rate=0.5185  z_cont=1.09\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H12 N=5 offset=0  events=517  cont_rate=0.5667  z_cont=3.03\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW H12 N=10 offset=0  events=259  cont_rate=0.4865  z_cont=-0.43\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW D1 N=1 offset=0  events=1297  cont_rate=0.4780  z_cont=-1.58\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW D1 N=3 offset=0  events=432  cont_rate=0.4676  z_cont=-1.35\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW D1 N=5 offset=0  events=259  cont_rate=0.5405  z_cont=1.30\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0  RW D1 N=10 offset=0  events=129  cont_rate=0.5271  z_cont=0.62\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Random-walk cells with |z| > 2: 7 of 64  (about 3.2 expected by chance; offset-N cells overlap offset-0 cells)\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0-----------------------------------------------------------------------\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- OFFSET 0 SUMMARY (tf | N | n_events | cont_rate | z_cont) ----------------\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=1 | 120560 | 0.4826 | -12.08\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=3 | 40809 | 0.4853 | -5.96\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=5 | 24572 | 0.4873 | -3.97\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=10 | 12336 | 0.4899 | -2.25\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=1 | 61052 | 0.4813 | -9.24\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=3 | 20462 | 0.4857 | -4.08\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=5 | 12322 | 0.4963 | -0.81\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=10 | 6191 | 0.4831 | -2.66\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=1 | 30641 | 0.4852 | -5.19\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=3 | 10281 | 0.4959 | -0.84\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=5 | 6179 | 0.4821 | -2.81\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=10 | 3099 | 0.4905 | -1.06\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=1 | 7736 | 0.5081 | 1.43\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=3 | 2582 | 0.4988 | -0.12\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=5 | 1553 | 0.4868 | -1.04\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=10 | 776 | 0.4884 | -0.65\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=1 | 5160 | 0.4924 | -1.09\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=3 | 1723 | 0.4829 | -1.42\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=5 | 1036 | 0.4710 | -1.86\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=10 | 518 | 0.5097 | 0.44\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=1 | 3879 | 0.4929 | -0.88\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=3 | 1297 | 0.4958 | -0.31\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=5 | 778 | 0.5064 | 0.36\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=10 | 389 | 0.4807 | -0.76\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=1 | 2589 | 0.4936 | -0.65\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=3 | 861 | 0.4890 | -0.65\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=5 | 515 | 0.4971 | -0.13\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=10 | 258 | 0.4884 | -0.37\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=1 | 1292 | 0.4868 | -0.95\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=3 | 430 | 0.4884 | -0.48\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=5 | 258 | 0.5233 | 0.75\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=10 | 129 | 0.4729 | -0.62\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0-----------------------------------------------------------------------------------------\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- EVENT-COUNT CHECK (offset 0): tests vs bars_in_range/(2N) ----------------\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=1 | n_events+n_ties=124337 | bars_in_range/(2N)=124337.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=3 | n_events+n_ties=41445 | bars_in_range/(2N)=41445.8\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=5 | n_events+n_ties=24867 | bars_in_range/(2N)=24867.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M15 | N=10 | n_events+n_ties=12433 | bars_in_range/(2N)=12433.8\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=1 | n_events+n_ties=62183 | bars_in_range/(2N)=62183.0\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=3 | n_events+n_ties=20727 | bars_in_range/(2N)=20727.7\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=5 | n_events+n_ties=12436 | bars_in_range/(2N)=12436.6\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0M30 | N=10 | n_events+n_ties=6218 | bars_in_range/(2N)=6218.3\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=1 | n_events+n_ties=31094 | bars_in_range/(2N)=31094.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=3 | n_events+n_ties=10364 | bars_in_range/(2N)=10364.8\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=5 | n_events+n_ties=6218 | bars_in_range/(2N)=6218.9\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H1 | N=10 | n_events+n_ties=3109 | bars_in_range/(2N)=3109.4\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=1 | n_events+n_ties=7779 | bars_in_range/(2N)=7779.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=3 | n_events+n_ties=2593 | bars_in_range/(2N)=2593.2\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=5 | n_events+n_ties=1555 | bars_in_range/(2N)=1555.9\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H4 | N=10 | n_events+n_ties=777 | bars_in_range/(2N)=778.0\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=1 | n_events+n_ties=5186 | bars_in_range/(2N)=5186.0\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=3 | n_events+n_ties=1728 | bars_in_range/(2N)=1728.7\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=5 | n_events+n_ties=1037 | bars_in_range/(2N)=1037.2\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H6 | N=10 | n_events+n_ties=518 | bars_in_range/(2N)=518.6\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=1 | n_events+n_ties=3891 | bars_in_range/(2N)=3891.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=3 | n_events+n_ties=1297 | bars_in_range/(2N)=1297.2\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=5 | n_events+n_ties=778 | bars_in_range/(2N)=778.3\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H8 | N=10 | n_events+n_ties=389 | bars_in_range/(2N)=389.1\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=1 | n_events+n_ties=2594 | bars_in_range/(2N)=2594.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=3 | n_events+n_ties=864 | bars_in_range/(2N)=864.8\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=5 | n_events+n_ties=518 | bars_in_range/(2N)=518.9\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0H12 | N=10 | n_events+n_ties=259 | bars_in_range/(2N)=259.4\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=1 | n_events+n_ties=1297 | bars_in_range/(2N)=1297.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=3 | n_events+n_ties=432 | bars_in_range/(2N)=432.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=5 | n_events+n_ties=259 | bars_in_range/(2N)=259.5\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0D1 | N=10 | n_events+n_ties=129 | bars_in_range/(2N)=129.8\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0-------------------------------------------------------------------------------------------\n2026.11.27 13:46:50.564\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Sanity (continuation + reversal + ties = tests): PASS\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0---------------- OOS SEAL CHECK ----------------\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Latest bar open time READ                : 2024.12.31 23:45\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Latest bar open time USED by a test      : 2024.12.31 23:45\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Limit                                    : 2024.12.31 23:59:59\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0OOS seal: PASS\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Summary CSV written: persist_summary_AUDUSD_20261127_1346.csv  (64 rows)\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0By-year CSV written: persist_byyear_AUDUSD_20261127_1346.csv\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Location: C:\\Users\\[REDACTED]\\AppData\\Roaming\\MetaQuotes\\Terminal\\81A933A9AFC5DE3C23B15CAB19C63850\\MQL5\\Files\\\n2026.11.27 13:46:50.569\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Testing Persistance (AUDUSD,H1)\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0\u00a0Total run time: 10 s\n";
+
+const TFS=['M15','M30','H1','H4','H6','H8','H12','D1'], NS=[1,3,5,10], YEARS=[2015,2016,2017,2018,2019,2020,2021,2022,2023,2024];
+const HR={M15:.25,M30:.5,H1:1,H4:4,H6:6,H8:8,H12:12,D1:24};
+const TFCOL={M15:'#ff6b6b',M30:'#ff9f5a',H1:'#f7b731',H4:'#56e39f',H6:'#3dd6d0',H8:'#4d7cfe',H12:'#9a7dff',D1:'#e07cff'};
+const BONF=3.42, SPARSE=30;
+const S={tab:'ov',off:0,metric:'cont',fade:true,hover:null,pin:null};
+const dpr=Math.max(1,window.devicePixelRatio||1);
+const rec=(tf,N,o)=>SUM[tf][N][o];
+const hw=(tf,N,o)=>1.96*Math.sqrt(.25/rec(tf,N,o).n)*100;
+const f0=n=>Math.round(n).toLocaleString('en-US');
+const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+const sgn=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+
+/* ---------- colour ---------- */
+const DIV=[[214,70,70],[130,62,72],[30,36,50],[50,90,190],[92,150,255]];
+const SEQ=[[14,36,48],[18,88,100],[30,158,148],[90,224,188],[205,250,226]];
+function ramp(st,t){const p=t*(st.length-1),i=Math.min(st.length-2,Math.floor(p)),f=p-i,a=st[i],b=st[i+1];return [0,1,2].map(k=>Math.round(a[k]+(b[k]-a[k])*f));}
+function div(t){return ramp(DIV,(clamp(t,-1,1)+1)/2);}
+const lum=c=>.299*c[0]+.587*c[1]+.114*c[2];
+const BG=[19,24,34];
+function mix(c,b,f){return c.map((v,i)=>Math.round(v*(1-f)+b[i]*f));}
+function cellColour(tf,N,o,metric){
+  const r=rec(tf,N,o);
+  if(metric==='band') return ramp(SEQ,clamp(hw(tf,N,o)/9,0,1));
+  let t = metric==='cont'?(r.cont-.5)*100/2.0 : metric==='z'? r.z/6 : r.fatr/0.1;
+  let c=div(t);
+  if(S.fade && Math.abs(r.z)<2) c=mix(c,BG,.62);
+  return c;
+}
+function legendInfo(m){
+  if(m==='band') return {lo:'±0.3 pt',hi:'±9 pt',seq:true};
+  if(m==='cont') return {lo:'≤ 48.0%',hi:'≥ 52.0%'};
+  if(m==='z') return {lo:'z ≤ −6',hi:'z ≥ +6'};
+  return {lo:'≤ −0.10 ATR',hi:'≥ +0.10 ATR'};
+}
+function drawLegend(){
+  const cv=document.getElementById('legend-canvas'),c=cv.getContext('2d'),li=legendInfo(S.metric);
+  for(let x=0;x<cv.width;x++){const t=x/(cv.width-1),col=li.seq?ramp(SEQ,t):div(t*2-1);c.fillStyle=`rgb(${col})`;c.fillRect(x,0,1,cv.height);}
+  document.getElementById('leg-lo').textContent=li.lo;document.getElementById('leg-hi').textContent=li.hi+(li.seq?' (wider = less power)':'');
+}
+
+/* ---------- overview heatmap ---------- */
+const PL=62,PT=36,CW=120,CH=52,W=PL+NS.length*CW+8,H=PT+TFS.length*CH+10;
+const hm=document.getElementById('hm');hm.width=W*dpr;hm.height=H*dpr;const hx=hm.getContext('2d');hx.scale(dpr,dpr);
+function metricText(tf,N,o){
+  const r=rec(tf,N,o),m=S.metric;
+  if(m==='cont') return [(r.cont*100).toFixed(2)+'%','z '+sgn(r.z)];
+  if(m==='z') return [sgn(r.z),(r.cont*100).toFixed(2)+'%'];
+  if(m==='atr') return [sgn(r.fatr),'z '+sgn(r.z)];
+  return ['±'+hw(tf,N,o).toFixed(2)+' pt','n='+f0(r.n)];
+}
+function drawHeat(){
+  hx.clearRect(0,0,W,H);hx.fillStyle='#131822';hx.fillRect(0,0,W,H);
+  hx.textAlign='center';hx.textBaseline='middle';
+  hx.fillStyle='#8fa0b3';hx.font='11px sans-serif';
+  NS.forEach((N,ci)=>hx.fillText('N = '+N,PL+ci*CW+CW/2,PT-16));
+  TFS.forEach((tf,ri)=>{
+    hx.textAlign='right';hx.fillStyle='#c9d1d9';hx.font='bold 12px sans-serif';hx.fillText(tf,PL-10,PT+ri*CH+CH/2);
+    NS.forEach((N,ci)=>{
+      const x=PL+ci*CW,y=PT+ri*CH,col=cellColour(tf,N,S.off,S.metric),r=rec(tf,N,S.off);
+      hx.fillStyle=`rgb(${col})`;hx.fillRect(x,y,CW-3,CH-3);
+      const [a,b]=metricText(tf,N,S.off);const dark=lum(col)>118;
+      hx.textAlign='center';
+      hx.fillStyle=dark?'rgba(0,0,0,.85)':'rgba(255,255,255,.92)';hx.font='bold 13px ui-monospace,Consolas,monospace';hx.fillText(a,x+CW/2-1,y+CH/2-8);
+      hx.fillStyle=dark?'rgba(0,0,0,.6)':'rgba(255,255,255,.62)';hx.font='10.5px ui-monospace,Consolas,monospace';hx.fillText(b,x+CW/2-1,y+CH/2+10);
+      if(Math.abs(r.z)>BONF){hx.strokeStyle='#f7b731';hx.lineWidth=3;hx.strokeRect(x+1.5,y+1.5,CW-6,CH-6);}
+      else if(Math.abs(r.z)>2){hx.strokeStyle='#ffffff';hx.lineWidth=1.6;hx.strokeRect(x+1,y+1,CW-5,CH-5);}
+    });
+  });
+  const mark=(c,st,d)=>{if(!c)return;const ri=TFS.indexOf(c.tf),ci=NS.indexOf(c.N);hx.save();hx.strokeStyle=st;hx.lineWidth=2;hx.setLineDash(d||[]);
+    hx.strokeRect(PL+ci*CW-2,PT+ri*CH-2,CW+1,CH+1);hx.restore();};
+  if(S.pin)mark(S.pin,'#4d7cfe',[4,3]);
+  if(S.hover&&!(S.pin&&S.pin.tf===S.hover.tf&&S.pin.N===S.hover.N))mark(S.hover,'#4d7cfe');
+}
+function heatCell(e){const r=hm.getBoundingClientRect(),sx=W/r.width,sy=H/r.height;
+  const ci=Math.floor(((e.clientX-r.left)*sx-PL)/CW),ri=Math.floor(((e.clientY-r.top)*sy-PT)/CH);
+  if(ci<0||ci>=NS.length||ri<0||ri>=TFS.length)return null;return {tf:TFS[ri],N:NS[ci]};}
+
+/* ---------- horizon chart ---------- */
+const HW=1100,HH=330,hz=document.getElementById('hz');hz.width=HW*dpr;hz.height=HH*dpr;const zx=hz.getContext('2d');zx.scale(dpr,dpr);
+const XL=Math.log10(.2),XR=Math.log10(300),HP={l:54,r:18,t:14,b:44};
+const xp=h=>HP.l+(Math.log10(h)-XL)/(XR-XL)*(HW-HP.l-HP.r), yp=pp=>HP.t+(HH-HP.t-HP.b)*(1-(pp+4)/8);
+let hzPts=[];
+function drawHz(){
+  zx.clearRect(0,0,HW,HH);zx.fillStyle='#131822';zx.fillRect(0,0,HW,HH);
+  zx.font='10.5px sans-serif';zx.textBaseline='middle';zx.textAlign='right';
+  for(let v=-4;v<=4;v++){zx.strokeStyle=v===0?'#3a4a5e':'#1e2a3a';zx.lineWidth=v===0?1.5:1;zx.beginPath();zx.moveTo(HP.l,yp(v));zx.lineTo(HW-HP.r,yp(v));zx.stroke();
+    zx.fillStyle='#6b7c8e';zx.fillText((v>0?'+':v<0?'−':'')+Math.abs(v),HP.l-8,yp(v));}
+  zx.save();zx.translate(14,(HP.t+HH-HP.b)/2);zx.rotate(-Math.PI/2);zx.textAlign='center';zx.fillStyle='#4c5c6e';zx.fillText('continuation − 50%  (points)',0,0);zx.restore();
+  zx.fillStyle='#4a6a58';zx.textAlign='left';zx.fillText('trend-following',HP.l+8,yp(3.55));zx.fillStyle='#7a4a4a';zx.fillText('mean reversion',HP.l+8,yp(-3.55));
+  [[.25,'15m'],[.5,'30m'],[1,'1h'],[2,'2h'],[4,'4h'],[8,'8h'],[24,'1d'],[72,'3d'],[240,'10d']].forEach(([h,l])=>{
+    zx.strokeStyle='#1a2535';zx.lineWidth=1;zx.beginPath();zx.moveTo(xp(h),HP.t);zx.lineTo(xp(h),HH-HP.b);zx.stroke();
+    zx.fillStyle='#6b7c8e';zx.textAlign='center';zx.fillText(l,xp(h),HH-HP.b+14);});
+  zx.fillStyle='#4c5c6e';zx.fillText('horizon of each leg (TF × N)',(HP.l+HW-HP.r)/2,HH-8);
+  hzPts=[];
+  TFS.forEach(tf=>{
+    zx.strokeStyle=TFCOL[tf];zx.globalAlpha=.45;zx.lineWidth=1.2;zx.beginPath();
+    NS.forEach((N,i)=>{const r=rec(tf,N,S.off),x=xp(HR[tf]*N),y=yp(clamp((r.cont-.5)*100,-4,4));i?zx.lineTo(x,y):zx.moveTo(x,y);});zx.stroke();zx.globalAlpha=1;
+    NS.forEach(N=>{
+      const r=rec(tf,N,S.off),dev=(r.cont-.5)*100,e=hw(tf,N,S.off),x=xp(HR[tf]*N);
+      zx.strokeStyle=TFCOL[tf];zx.globalAlpha=.7;zx.lineWidth=1.3;zx.beginPath();zx.moveTo(x,yp(clamp(dev+e,-4,4)));zx.lineTo(x,yp(clamp(dev-e,-4,4)));zx.stroke();zx.globalAlpha=1;
+      const y=yp(clamp(dev,-4,4)),sig=Math.abs(r.z)>2;
+      zx.beginPath();zx.arc(x,y,sig?6:5,0,7);
+      if(sig){zx.fillStyle=TFCOL[tf];zx.fill();}else{zx.fillStyle='#131822';zx.fill();zx.strokeStyle=TFCOL[tf];zx.lineWidth=1.6;zx.stroke();}
+      if(Math.abs(r.z)>BONF){zx.strokeStyle='#f7b731';zx.lineWidth=2;zx.beginPath();zx.arc(x,y,9,0,7);zx.stroke();}
+      const act=S.hover||S.pin;if(act&&act.tf===tf&&act.N===N){zx.strokeStyle='#fff';zx.lineWidth=1.6;zx.beginPath();zx.arc(x,y,12,0,7);zx.stroke();}
+      hzPts.push({x,y,tf,N});
+    });
+  });
+  document.getElementById('hz-sub').textContent=S.off===0?'offset 0':'offset N (shifted)';
+}
+function hzHit(e){const r=hz.getBoundingClientRect(),sx=HW/r.width,sy=HH/r.height,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+  let best=null,bd=14;hzPts.forEach(p=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=p;}});return best?{tf:best.tf,N:best.N}:null;}
+
+/* ---------- detail panel ---------- */
+function active(){return S.hover||S.pin||{tf:'M15',N:1};}
+function detail(){
+  const c=active(),a=rec(c.tf,c.N,0),b=rec(c.tf,c.N,1),hrs=HR[c.tf]*c.N;
+  document.getElementById('cd-head').innerHTML=`${c.tf} · N = ${c.N}<small>${hrs<1?(hrs*60)+' min':hrs+' h'} per leg · ${S.hover?'hover':S.pin?'pinned':'default'}</small>`;
+  const row=(l,x,y,k)=>`<tr${k?' class="k"':''}><td>${l}</td><td>${x}</td><td>${y}</td></tr>`;
+  const rwz=RW[c.tf]&&RW[c.tf][c.N]!==undefined?sgn(RW[c.tf][c.N]):'–';
+  document.getElementById('cd-table').innerHTML=
+   `<tr><th></th><th>Offset 0</th><th>Offset ${c.N}</th></tr>`+
+   row('Events (ties excl.)',f0(a.n),f0(b.n))+row('Ties',f0(a.ties),f0(b.ties))+
+   row('Continuation',(a.cont*100).toFixed(2)+'%',(b.cont*100).toFixed(2)+'%',1)+
+   row('z vs 50%',sgn(a.z),sgn(b.z),1)+row('95% band','±'+hw(c.tf,c.N,0).toFixed(2)+' pt','±'+hw(c.tf,c.N,1).toFixed(2)+' pt')+
+   row('P(up | up)',a.puu.toFixed(3),b.puu.toFixed(3))+row('P(up | down)',a.pud.toFixed(3),b.pud.toFixed(3))+
+   row('Gap (z)',a.gap.toFixed(3)+' ('+sgn(a.zg)+')',b.gap.toFixed(3)+' ('+sgn(b.zg)+')')+
+   row('Mean follow (pips)',sgn(a.fp),sgn(b.fp))+row('Mean follow (ATR)',sgn(a.fatr),sgn(b.fatr))+
+   row('Mean |next move| (pips)',a.abs.toFixed(1),b.abs.toFixed(1))+
+   row('Years > 50% (of 10)',a.yg,b.yg)+row('Tests spanning a weekend',f0(a.wk),f0(b.wk))+
+   row('Random-walk z (offset 0)',rwz,'–');
+  [0,1].forEach(o=>{
+    document.getElementById('cd-yr'+o).innerHTML=YR[c.tf][c.N][o].map((y,i)=>{const z=(y[1]-.5)/Math.sqrt(.25/y[0]);
+      return `<i title="${YEARS[i]}: ${(y[1]*100).toFixed(1)}%  z ${sgn(z)}  n=${y[0]}" style="background:rgb(${div(z/3)})"></i>`;}).join('');
+  });
+  const lo=YR[c.tf][c.N][0].reduce((m,y)=>Math.min(m,y[0]),1e9);
+  document.getElementById('cd-yrhint').textContent=`Top strip offset 0, bottom strip offset ${c.N}. Smallest year has ${lo} events${lo<30?' — too few to read year by year.':'.'}`;
+}
+
+/* ---------- stability ribbons ---------- */
+const RL=100,RT=40,RCW=34,RCH=17,RG=44,RW_=RL+10*RCW+RG+10*RCW+104;
+let rbRows=[];(function(){let y=RT;TFS.forEach((tf,ti)=>{NS.forEach(N=>{rbRows.push({tf,N,y});y+=RCH+1;});y+=9;});rbRows.H=y+6;})();
+const rb=document.getElementById('rb');rb.width=RW_*dpr;rb.height=rbRows.H*dpr;const rx=rb.getContext('2d');rx.scale(dpr,dpr);
+function drawRibbons(){
+  rx.clearRect(0,0,RW_,rbRows.H);rx.fillStyle='#131822';rx.fillRect(0,0,RW_,rbRows.H);
+  rx.font='10px sans-serif';rx.textBaseline='middle';
+  [0,1].forEach(o=>{const x0=RL+o*(10*RCW+RG);rx.textAlign='left';rx.fillStyle='#c9d1d9';rx.font='bold 11px sans-serif';rx.fillText(o===0?'Offset 0':'Offset N (shifted)',x0,10);
+    rx.font='9.5px sans-serif';rx.fillStyle='#6b7c8e';rx.textAlign='center';YEARS.forEach((y,i)=>rx.fillText("'"+String(y).slice(2),x0+i*RCW+RCW/2-1,30));});
+  rx.textAlign='left';rx.fillStyle='#6b7c8e';rx.fillText('all-years z',RL+20*RCW+RG+8,30);
+  rbRows.forEach(row=>{
+    rx.textAlign='right';rx.font='11px sans-serif';rx.fillStyle=TFCOL[row.tf];rx.fillText(row.tf,RL-46,row.y+RCH/2);
+    rx.fillStyle='#8fa0b3';rx.fillText('N='+row.N,RL-8,row.y+RCH/2);
+    [0,1].forEach(o=>{const x0=RL+o*(10*RCW+RG);
+      YR[row.tf][row.N][o].forEach((y,i)=>{
+        const z=(y[1]-.5)/Math.sqrt(.25/y[0]),x=x0+i*RCW;
+        rx.fillStyle=`rgb(${div(z/3)})`;rx.fillRect(x,row.y,RCW-2,RCH);
+        if(y[0]<SPARSE){rx.save();rx.beginPath();rx.rect(x,row.y,RCW-2,RCH);rx.clip();rx.strokeStyle='rgba(8,12,18,.6)';rx.lineWidth=1.3;
+          for(let k=-RCH;k<RCW+RCH;k+=6){rx.beginPath();rx.moveTo(x+k,row.y+RCH);rx.lineTo(x+k+RCH,row.y);rx.stroke();}rx.restore();}
+      });});
+    const zs=[0,1].map(o=>rec(row.tf,row.N,o).z);
+    rx.textAlign='left';rx.font='10px ui-monospace,Consolas,monospace';
+    rx.fillStyle=Math.abs(zs[0])>BONF?'#f7b731':Math.abs(zs[0])>2?'#fff':'#6b7c8e';rx.fillText(sgn(zs[0]),RL+20*RCW+RG+8,row.y+RCH/2);
+    rx.fillStyle=Math.abs(zs[1])>BONF?'#f7b731':Math.abs(zs[1])>2?'#fff':'#6b7c8e';rx.fillText(sgn(zs[1]),RL+20*RCW+RG+58,row.y+RCH/2);
+  });
+}
+function rbHit(e){const r=rb.getBoundingClientRect(),sx=RW_/r.width,sy=rbRows.H/r.height,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+  const row=rbRows.find(q=>my>=q.y&&my<q.y+RCH+1);if(!row)return null;
+  for(const o of [0,1]){const x0=RL+o*(10*RCW+RG),i=Math.floor((mx-x0)/RCW);if(i>=0&&i<10&&mx<x0+10*RCW)return {row,o,i};}return null;}
+
+/* ---------- replication scatter + yearly z ---------- */
+const SW=360,SH=360,rp=document.getElementById('rp');rp.width=SW*dpr;rp.height=SH*dpr;const px=rp.getContext('2d');px.scale(dpr,dpr);
+const tz=z=>Math.sign(z)*Math.sqrt(Math.abs(z)),PM={l:40,r:12,t:12,b:34},TMIN=tz(-13.5),TMAX=tz(4);
+const sx_=z=>PM.l+(tz(z)-TMIN)/(TMAX-TMIN)*(SW-PM.l-PM.r), sy_=z=>SH-PM.b-(tz(z)-TMIN)/(TMAX-TMIN)*(SH-PM.t-PM.b);
+let rpPts=[];
+function pearson(a,b){const n=a.length,ma=a.reduce((s,v)=>s+v,0)/n,mb=b.reduce((s,v)=>s+v,0)/n;let sab=0,saa=0,sbb=0;
+  for(let i=0;i<n;i++){sab+=(a[i]-ma)*(b[i]-mb);saa+=(a[i]-ma)**2;sbb+=(b[i]-mb)**2;}return sab/Math.sqrt(saa*sbb);}
+function drawScatter(){
+  px.clearRect(0,0,SW,SH);px.fillStyle='#131822';px.fillRect(0,0,SW,SH);
+  px.font='10px sans-serif';px.textBaseline='middle';
+  [-12,-6,-2,0,2].forEach(v=>{px.strokeStyle=v===0?'#3a4a5e':'#1e2a3a';px.lineWidth=1;
+    px.beginPath();px.moveTo(sx_(v),PM.t);px.lineTo(sx_(v),SH-PM.b);px.stroke();px.beginPath();px.moveTo(PM.l,sy_(v));px.lineTo(SW-PM.r,sy_(v));px.stroke();
+    px.fillStyle='#6b7c8e';px.textAlign='center';px.fillText((v>0?'+':v<0?'−':'')+Math.abs(v),sx_(v),SH-PM.b+12);px.textAlign='right';px.fillText((v>0?'+':v<0?'−':'')+Math.abs(v),PM.l-6,sy_(v));});
+  px.strokeStyle='#4d7cfe';px.setLineDash([5,4]);px.lineWidth=1.2;px.beginPath();px.moveTo(sx_(-13.5),sy_(-13.5));px.lineTo(sx_(4),sy_(4));px.stroke();px.setLineDash([]);
+  px.fillStyle='#4c5c6e';px.textAlign='center';px.fillText('z, offset 0  (axis is square-root scaled)',(PM.l+SW-PM.r)/2,SH-6);
+  px.save();px.translate(11,(PM.t+SH-PM.b)/2);px.rotate(-Math.PI/2);px.fillText('z, offset N',0,0);px.restore();
+  rpPts=[];const zs0=[],zs1=[],h0=[],h1=[];
+  TFS.forEach(tf=>NS.forEach(N=>{const a=rec(tf,N,0).z,b=rec(tf,N,1).z;zs0.push(a);zs1.push(b);if(!['M15','M30','H1'].includes(tf)){h0.push(a);h1.push(b);}
+    const x=sx_(a),y=sy_(b);px.fillStyle=TFCOL[tf];px.globalAlpha=.9;px.beginPath();px.arc(x,y,5,0,7);px.fill();px.globalAlpha=1;rpPts.push({x,y,tf,N});}));
+  const agree=h0.filter((v,i)=>Math.sign(v)===Math.sign(h1[i])).length;
+  document.getElementById('rp-hint').innerHTML=`All 32 pairs: z correlation <b style="color:#e6edf3">${pearson(zs0,zs1).toFixed(2)}</b> (driven by M15–H1). H4–D1 only: <b style="color:#e6edf3">${pearson(h0,h1).toFixed(2)}</b>, same sign in ${agree} of ${h0.length}. Points on the dashed diagonal replicate; scatter means noise.`;
+}
+const YW=360,YH=190,yz=document.getElementById('yz');yz.width=YW*dpr;yz.height=YH*dpr;const yx=yz.getContext('2d');yx.scale(dpr,dpr);
+function drawYearly(){
+  const grp=[ (tf,N)=>['M15','M30','H1'].includes(tf)&&N<=3, (tf)=>!['M15','M30','H1'].includes(tf) ],cols=['#ff6b6b','#8fa0b3'];
+  const M={l:36,r:10,t:10,b:24},ymin=-3.2,ymax=1;
+  const X=i=>M.l+i/9*(YW-M.l-M.r),Y=v=>M.t+(YH-M.t-M.b)*(1-(v-ymin)/(ymax-ymin));
+  yx.clearRect(0,0,YW,YH);yx.fillStyle='#131822';yx.fillRect(0,0,YW,YH);yx.font='10px sans-serif';yx.textBaseline='middle';
+  [-3,-2,-1,0,1].forEach(v=>{yx.strokeStyle=v===0?'#3a4a5e':'#1e2a3a';yx.beginPath();yx.moveTo(M.l,Y(v));yx.lineTo(YW-M.r,Y(v));yx.stroke();yx.fillStyle='#6b7c8e';yx.textAlign='right';yx.fillText((v>0?'+':v<0?'−':'')+Math.abs(v),M.l-6,Y(v));});
+  yx.textAlign='center';YEARS.forEach((y,i)=>{yx.fillStyle='#6b7c8e';yx.fillText("'"+String(y).slice(2),X(i),YH-10);});
+  grp.forEach((g,gi)=>{
+    const vals=YEARS.map((_,i)=>{let s=0,c=0;TFS.forEach(tf=>NS.forEach(N=>{if(!g(tf,N))return;[0,1].forEach(o=>{const y=YR[tf][N][o][i];s+=(y[1]-.5)/Math.sqrt(.25/y[0]);c++;});}));return s/c;});
+    yx.strokeStyle=cols[gi];yx.lineWidth=2;yx.beginPath();vals.forEach((v,i)=>i?yx.lineTo(X(i),Y(v)):yx.moveTo(X(i),Y(v)));yx.stroke();
+    vals.forEach((v,i)=>{yx.fillStyle=cols[gi];yx.beginPath();yx.arc(X(i),Y(v),3.2,0,7);yx.fill();});
+  });
+}
+
+/* ---------- tooltip ---------- */
+const tip=document.getElementById('tip');
+function showTip(e,html){tip.innerHTML=html;tip.style.display='block';tip.style.left=Math.min(e.clientX+14,innerWidth-300)+'px';tip.style.top=(e.clientY-10)+'px';}
+function hideTip(){tip.style.display='none';}
+
+/* ---------- wiring ---------- */
+function titles(){
+  const nm={cont:'Continuation rate',z:'z-score vs 50%',atr:'Mean follow-through (ATR)',band:'95% confidence half-width'}[S.metric];
+  document.getElementById('hm-title').textContent=nm+' · TF × N';
+  document.getElementById('hm-sub').textContent=(S.off===0?'offset 0':'offset N (shifted)')+' · IS 2015–2024';
+}
+function syncBtns(){
+  [['g-off','off',String],['g-metric','metric',String]].forEach(([id,k])=>document.querySelectorAll('#'+id+' .btn').forEach(b=>b.classList.toggle('active',b.dataset.v===String(S[k]))));
+  document.querySelectorAll('#g-fade .btn').forEach(b=>b.classList.toggle('active',(b.dataset.v==='on')===S.fade));
+  document.getElementById('c-fade').classList.toggle('off',S.metric==='band');
+}
+function refresh(){syncBtns();titles();drawHeat();drawLegend();detail();drawHz();}
+function refreshSide(){drawHeat();detail();drawHz();}
+document.querySelectorAll('#g-off .btn').forEach(b=>b.onclick=()=>{S.off=+b.dataset.v;refresh();});
+document.querySelectorAll('#g-metric .btn').forEach(b=>b.onclick=()=>{S.metric=b.dataset.v;refresh();});
+document.querySelectorAll('#g-fade .btn').forEach(b=>b.onclick=()=>{S.fade=b.dataset.v==='on';refresh();});
+document.querySelectorAll('.tab').forEach(t=>t.onclick=()=>{
+  S.tab=t.dataset.tab;document.querySelectorAll('.tab').forEach(x=>x.classList.toggle('active',x===t));
+  document.getElementById('page-ov').classList.toggle('active',S.tab==='ov');document.getElementById('page-st').classList.toggle('active',S.tab==='st');
+  document.getElementById('ctl-ov').style.display=S.tab==='ov'?'flex':'none';});
+const setHover=c=>{if((!c&&!S.hover)||(c&&S.hover&&c.tf===S.hover.tf&&c.N===S.hover.N))return;S.hover=c;refreshSide();};
+hm.addEventListener('mousemove',e=>setHover(heatCell(e)));hm.addEventListener('mouseleave',()=>setHover(null));
+hm.addEventListener('click',e=>{const c=heatCell(e);if(!c)return;S.pin=(S.pin&&S.pin.tf===c.tf&&S.pin.N===c.N)?null:c;refreshSide();});
+hz.addEventListener('mousemove',e=>setHover(hzHit(e)));hz.addEventListener('mouseleave',()=>setHover(null));
+hz.addEventListener('click',e=>{const c=hzHit(e);if(!c)return;S.pin=(S.pin&&S.pin.tf===c.tf&&S.pin.N===c.N)?null:c;refreshSide();});
+rb.addEventListener('mousemove',e=>{const h=rbHit(e);if(!h){hideTip();return;}
+  const y=YR[h.row.tf][h.row.N][h.o][h.i],z=(y[1]-.5)/Math.sqrt(.25/y[0]);
+  showTip(e,`<b>${h.row.tf} · N=${h.row.N}</b> · ${h.o===0?'offset 0':'offset N'} · ${YEARS[h.i]}<br>continuation ${(y[1]*100).toFixed(2)}% · z ${sgn(z)}<br>events ${f0(y[0])} · follow ${sgn(y[2])} ATR${y[0]<SPARSE?'<br><span style="color:#f7b731">fewer than 30 events — noise</span>':''}`);});
+rb.addEventListener('mouseleave',hideTip);
+rp.addEventListener('mousemove',e=>{const r=rp.getBoundingClientRect(),sx=SW/r.width,sy=SH/r.height,mx=(e.clientX-r.left)*sx,my=(e.clientY-r.top)*sy;
+  let best=null,bd=10;rpPts.forEach(p=>{const d=Math.hypot(p.x-mx,p.y-my);if(d<bd){bd=d;best=p;}});
+  if(!best){hideTip();return;}showTip(e,`<b>${best.tf} · N=${best.N}</b><br>z offset 0: ${sgn(rec(best.tf,best.N,0).z)}<br>z offset N: ${sgn(rec(best.tf,best.N,1).z)}`);});
+rp.addEventListener('mouseleave',hideTip);
+
+document.getElementById('hz-leg').innerHTML=TFS.map(t=>`<span><i style="background:${TFCOL[t]}"></i>${t}</span>`).join('');
+document.getElementById('depth').innerHTML='<tr><th>TF</th><th>Bars loaded</th><th>Earliest</th><th>Latest</th><th>Bars in range (IS)</th><th>Gaps &gt;5d</th></tr>'+
+  DEPTH.map(d=>`<tr><td>${d[0]}</td><td>${f0(+d[1])}</td><td>${d[2]}</td><td>${d[3]}</td><td>${f0(+d[4])}</td><td>${d[5]}</td></tr>`).join('');
+document.getElementById('rawlog').textContent=RAWLOG;
+drawRibbons();drawScatter();drawYearly();
+window.addEventListener('load',refresh);refresh();
+</script>
+</body>
+</html>

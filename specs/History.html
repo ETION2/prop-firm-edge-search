@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto First-Bar Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2; --mark:#FFF2A8; --mark-ink:#1B2430;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+  --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+  --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+nav{display:flex;gap:10px;margin:0 0 20px;flex-wrap:wrap;align-items:center}
+nav a,nav button{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 inherit;font-family:inherit;border-radius:4px;cursor:pointer}
+nav a:focus-visible,nav button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav .spacer{flex:1}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 10px;text-wrap:balance}
+p,li{max-width:72ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+details{border:1px solid var(--line);background:var(--surface);border-radius:4px;margin:12px 0}
+summary{cursor:pointer;padding:11px 16px;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 16px/1 ui-monospace,Consolas,monospace;color:var(--accent);width:14px;flex:none}
+details[open]>summary::before{content:"\2212"}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 14px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 16px;margin:14px 0;max-width:72ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+hr.split{border:0;border-top:2px solid var(--ink);margin:52px 0 26px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:var(--mark);color:var(--mark-ink);padding:0 3px}
+pre{background:var(--code-bg);padding:10px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;max-width:100%}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Crypto &middot; Data availability</div>
+  <h1>Crypto First-Bar Handoff</h1>
+  <p>Part 1 is a short summary for Ethan. Part 2 is the build specification for the Claude chat that writes the MQL5 script. Sections open and close; use the buttons to open them all.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+  <span class="spacer"></span>
+  <button type="button" id="openAll">Open all</button>
+  <button type="button" id="closeAll">Close all</button>
+</nav>
+
+<!-- ================= PART 1 ================= -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<details open>
+<summary>What this is and why</summary>
+<div class="body">
+  <ul>
+    <li>We are about to test behavioural patterns on crypto CFDs. Before choosing coins, we need to know <strong>how far back FTMO&rsquo;s server has H1 data for each one</strong>. A coin&rsquo;s launch date is not the same as the data you can test on.</li>
+    <li>This script answers only that. For each crypto symbol it reports the <strong>first H1 bar date</strong>, plus how many H1 bars exist up to 31 Dec 2024. That is all.</li>
+    <li>It does no filtering and makes no pass or fail call. You read the list and choose the coins, using age and market size.</li>
+  </ul>
+  <div class="callout">
+    <p><strong>Count correction.</strong> The FTMO list has <strong>30</strong> crypto symbols, not 31. I miscounted earlier.</p>
+  </div>
+</div>
+</details>
+
+<details open>
+<summary>What you will do</summary>
+<div class="body">
+  <ol>
+    <li>Give Part 2 to the MQL5 chat.</li>
+    <li>Run the script once in MT5. It loops over all 30 symbols in a single run.</li>
+    <li>Paste back the Experts log and the CSV it writes.</li>
+  </ol>
+</div>
+</details>
+
+<details>
+<summary>What comes next (not part of this task)</summary>
+<div class="body">
+  <ul>
+    <li>You choose roughly 6 to 8 coins by age and size, with the first-bar list in front of you.</li>
+    <li>Then the persistence test and cost check on those coins, with the pass bar in percent returns, not pips.</li>
+    <li>The sealed period (2025 onward) stays untouched throughout.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+<hr class="split">
+
+<!-- ================= PART 2 ================= -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> write one new MQL5 <strong>Script</strong> (no trading) that, for a list of crypto CFD symbols, reports the first H1 bar available from the broker <em>server</em>, the number of H1 bars up to 2024.12.31 23:59:59, and the last H1 bar time up to that date. One CSV row per symbol, plus the same table in the Experts log. Nothing else.</p>
+  <p><strong>Start from the existing scripts, do not rewrite them.</strong> Reuse the helpers of <code>PersistenceTest.mq5</code> v2.00: symbol-list parsing, explicit history loading with retry, data-depth reporting, and the OOS clamp. Keep the same output location and timestamp naming style as earlier scripts (for example <code>crypto_firstbar_YYYYMMDD_HHMM.csv</code>).</p>
+</div>
+
+<details open>
+<summary>1. Hard rules</summary>
+<div class="body">
+  <ul>
+    <li><strong>OOS is sealed.</strong> Bars from 01 Jan 2025 onward must never be read or counted. Hard-clamp any range end to <code>2024.12.31 23:59:59</code> in code whatever an input says, and warn if the clamp fires. The first-bar date is metadata, so a coin whose first bar falls after the clamp is reported as &ldquo;no in-sample data&rdquo; and no bar values are read for it.</li>
+    <li>No trading functions (<code>OrderSend</code>, <code>CTrade</code> and similar). No indicators. No price values are needed, only bar times and counts.</li>
+    <li>Must run with the market closed and must not wait for ticks.</li>
+    <li>No filtering, no cut-offs, no pass or fail labels. Ethan makes the decisions from the table.</li>
+    <li>Never report a first bar from locally cached history alone. See section 3.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>2. Symbols</summary>
+<div class="body">
+  <p>Default input list (30 symbols), as listed on FTMO&rsquo;s Symbol Specifications page. Parse them from a comma-separated input so the list can be edited:</p>
+  <pre>BTCUSD, DASHUSD, ETHUSD, LTCUSD, XRPUSD, XMRUSD, NEOUSD, ADAUSD, DOTUSD, DOGEUSD,
+SOLUSD, AVAUSD, BCHUSD, ETCUSD, BNBUSD, SANUSD, LNKUSD, NERUSD, ALGUSD, ICPUSD,
+AAVUSD, BARUSD, GALUSD, GRTUSD, IMXUSD, MANUSD, VECUSD, XLMUSD, UNIUSD, XTZUSD</pre>
+  <ul>
+    <li>Some names are abbreviated by the broker (for example AVAUSD for Avalanche, LNKUSD for Chainlink, NERUSD for NEAR, BARUSD for Hedera, VECUSD for VeChain). Use them exactly as given.</li>
+    <li>If a symbol is not found on the terminal, or a suffix is needed, report it as <code>NOT_FOUND</code> in its row. Do not skip it silently and do not guess a different symbol.</li>
+    <li>Also log any symbol whose path contains &ldquo;Crypto&rdquo; (or that the terminal otherwise lists as a crypto CFD) and is <em>not</em> in the input list, as an informational line, so we can see whether the list is complete.</li>
+    <li>Call <code>SymbolSelect(sym, true)</code> as needed so the symbol is available to the data functions.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>3. How to get the first bar (the important part)</summary>
+<div class="body">
+  <div class="callout warn">
+    <p><strong>Known trap.</strong> On an earlier AUDUSD check, the terminal only showed history cached in the local chart. It looked far shorter than what the server and tester actually held. A first-bar date read from the local cache would understate the real history.</p>
+  </div>
+  <ol>
+    <li>For each symbol, force the H1 series to synchronise: request a small copy of recent bars, then wait (with a timeout and retry, reusing the existing helper) until <code>SeriesInfoInteger(sym, PERIOD_H1, SERIES_SYNCHRONIZED)</code> is true.</li>
+    <li>Read the server&rsquo;s first available bar with <code>SeriesInfoInteger(sym, PERIOD_H1, SERIES_SERVER_FIRSTDATE)</code>. Also record <code>SERIES_FIRSTDATE</code> (the local one) as a separate column.</li>
+    <li><strong>Independent cross-check.</strong> Using <code>CopyTime</code>, request all H1 bar times from <code>D'2010.01.01'</code> to the clamp, and take the earliest returned time. Compare it with the server first date. If they differ, report both and flag <code>MISMATCH</code> in the issues column. Retry the load once before flagging.</li>
+    <li>If a load fails or times out, report <code>LOAD_FAILED</code>. Never write a row built from partial history without saying so.</li>
+  </ol>
+</div>
+</details>
+
+<details open>
+<summary>4. Output columns</summary>
+<div class="body">
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>symbol</code></td><td>As given</td></tr>
+    <tr><td><code>status</code></td><td>OK, NOT_FOUND, LOAD_FAILED, MISMATCH, or NO_IS_DATA</td></tr>
+    <tr><td><code>first_bar_server</code></td><td>Server first H1 bar, formatted <code>YYYY.MM.DD HH:MM</code></td></tr>
+    <tr><td><code>first_bar_local</code></td><td>Local-cache first H1 bar (for comparison only)</td></tr>
+    <tr><td><code>first_bar_copytime</code></td><td>Earliest time from the cross-check copy</td></tr>
+    <tr><td><code>last_bar_in_sample</code></td><td>Last H1 bar at or before 2024.12.31 23:59:59 (shows delisted or stopped symbols)</td></tr>
+    <tr><td><code>h1_bars_in_sample</code></td><td>Number of H1 bars from the first bar to the clamp</td></tr>
+    <tr><td><code>years_in_sample</code></td><td>Calendar years from first bar to the clamp, one decimal</td></tr>
+    <tr><td><code>issues</code></td><td>Free text for any warning, empty if none</td></tr>
+  </tbody>
+</table>
+</div>
+  <p>Print the same table to the Experts log, sorted in the input order, followed by a one-line summary: symbols requested, OK count, and the number with issues. Also print the maximum bar time read for each symbol and confirm it is at or before the clamp.</p>
+</div>
+</details>
+
+<details>
+<summary>5. Validation checks before handing over</summary>
+<div class="body">
+  <ul class="checks">
+    <li>All 30 symbols are either reported OK or carry an explicit status explaining why not.</li>
+    <li>For every OK row, <code>first_bar_server</code> equals <code>first_bar_copytime</code>. Any difference is flagged, not hidden.</li>
+    <li><code>h1_bars_in_sample</code> equals the count of times returned by the cross-check copy.</li>
+    <li>No bar at or after 2025.01.01 is read for any symbol (print the maximum time read per symbol).</li>
+    <li>The CSV row count equals the number of requested symbols.</li>
+    <li>Sanity: BTCUSD has the earliest or near-earliest first bar among the main coins, and no row has a first bar later than its last in-sample bar.</li>
+    <li>The script ends without waiting for a tick and without modifying any chart.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>6. When to stop and ask Ethan</summary>
+<div class="body">
+  <ul>
+    <li>If the server first-bar function returns zero or an error for most symbols, report that instead of working around it with cached data.</li>
+    <li>If crypto symbols appear with a different naming convention on this account.</li>
+    <li>If you see anything that suggests the H1 series is built differently from M1 or M15 for these symbols (for example H1 starting later than lower timeframes). Report it, but do not extend the task to other timeframes unless asked.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var all=function(){return document.querySelectorAll('details');};
+  document.getElementById('openAll').addEventListener('click',function(){all().forEach(function(d){d.open=true;});});
+  document.getElementById('closeAll').addEventListener('click',function(){all().forEach(function(d){d.open=false;});});
+  window.addEventListener('beforeprint',function(){all().forEach(function(d){d.open=true;});});
+})();
+</script>
+</body>
+</html>

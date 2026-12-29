@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto History Check Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2; --mark:#FFF2A8; --mark-ink:#1B2430;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+  --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+  --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+nav{display:flex;gap:10px;margin:0 0 20px;flex-wrap:wrap;align-items:center}
+nav a,nav button{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 inherit;font-family:inherit;border-radius:4px;cursor:pointer}
+nav a:focus-visible,nav button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav .spacer{flex:1}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 10px;text-wrap:balance}
+p,li{max-width:72ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+details{border:1px solid var(--line);background:var(--surface);border-radius:4px;margin:12px 0}
+summary{cursor:pointer;padding:11px 16px;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 16px/1 ui-monospace,Consolas,monospace;color:var(--accent);width:14px;flex:none}
+details[open]>summary::before{content:"\2212"}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 14px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 16px;margin:14px 0;max-width:72ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+hr.split{border:0;border-top:2px solid var(--ink);margin:52px 0 26px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:var(--mark);color:var(--mark-ink);padding:0 3px}
+pre{background:var(--code-bg);padding:10px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;max-width:100%}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Crypto &middot; Data completeness</div>
+  <h1>Crypto History Check Handoff</h1>
+  <p>Follow-up to the first-bar script. Part 1 is a short summary for Ethan. Part 2 is the build specification for the Claude chat that updates the MQL5 script. Sections open and close; use the buttons to open them all.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+  <span class="spacer"></span>
+  <button type="button" id="openAll">Open all</button>
+  <button type="button" id="closeAll">Close all</button>
+</nav>
+
+<!-- ================= PART 1 ================= -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<details open>
+<summary>What the first run showed</summary>
+<div class="body">
+  <ul>
+    <li>The first-bar date is misleading. <strong>Bars per span</strong> is the real measure of how much data a coin has.</li>
+    <li><strong>Complete from the first bar:</strong> BCH and ETC (7.3 years), AAVE, MAN and GRT (4.0), BAR (3.8), GAL (3.3), IMX (3.0).</li>
+    <li><strong>Patchy:</strong> BTC, LTC, XRP, XMR and NEO have about 25,000 bars each despite starting in 2017 or 2018, which is only about 40 to 56% of what the span should hold. ETH, DASH, ADA, DOT and DOGE sit at roughly 67 to 80%.</li>
+    <li>The BTC-only repeat gave the same count (25,283) as the full run, so the data is stable. It is just uneven.</li>
+    <li>What the first run could not show is <strong>where the holes are</strong>: early years, weekends, or scattered. That decides each coin&rsquo;s usable window.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>What this script adds</summary>
+<div class="body">
+  <ul>
+    <li>For each of the 30 symbols: <strong>bars per calendar year</strong>, and how many of those fall on weekends, against what a full year should hold.</li>
+    <li>A coverage percentage for each year, and the <strong>longest run of consecutive clean years</strong> for each coin (clean means coverage of at least 99%).</li>
+    <li>It makes no selection and gives no pass or fail. You read the table.</li>
+    <li>Still one run over all 30 symbols. Nothing from 2025 onward is read, and nothing is traded.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>What you will do</summary>
+<div class="body">
+  <ol>
+    <li>Give Part 2 to the MQL5 chat.</li>
+    <li>Run the updated script once in MT5.</li>
+    <li>Paste back the Experts log and both CSV files.</li>
+  </ol>
+</div>
+</details>
+
+<details>
+<summary>How the coins get chosen afterwards (rules fixed now, before the results)</summary>
+<div class="body">
+  <ol>
+    <li><strong>Data:</strong> at least 4 consecutive clean years (at least 99% coverage). The test window for that coin is its longest clean stretch only.</li>
+    <li><strong>Cost:</strong> round-trip cost (spread plus commission) under a threshold we set. You read the spreads off MT5; the script does not collect them.</li>
+    <li><strong>Count:</strong> a cap on the total number of coins tested, so the number of chances for a lucky result stays small.</li>
+  </ol>
+  <div class="callout">
+    <p>The coins are chosen by these rules, not by name. Being a well-known coin is not a reason on its own.</p>
+  </div>
+</div>
+</details>
+</section>
+
+<hr class="split">
+
+<!-- ================= PART 2 ================= -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> update the existing <strong>Crypto First-Bar Report v1.00</strong> script (the one already run on 30 symbols) into v2.00. Keep its symbol list, loading logic, OOS clamp and cross-check. Add a per-calendar-year completeness table for every symbol, plus a per-symbol summary of the longest clean stretch. Still a Script, still no trading, still times and counts only.</p>
+  <p><strong>Do not rewrite it.</strong> The per-year counts should come from the same array of H1 bar times that the existing cross-check copy already loads (2010.01.01 to the clamp), so the update adds no extra loading time. The previous full run took about 10 minutes, and that is acceptable.</p>
+</div>
+
+<details open>
+<summary>1. Hard rules (unchanged)</summary>
+<div class="body">
+  <ul>
+    <li><strong>OOS is sealed.</strong> Bars from 01 Jan 2025 onward are never read or counted. Hard-clamp to <code>2024.12.31 23:59:59</code>, warn if the clamp fires, and print the maximum bar time read for each symbol.</li>
+    <li>No trading functions. No indicators. Times and counts only.</li>
+    <li>Must run with the market closed and not wait for ticks.</li>
+    <li>No filtering by Ethan&rsquo;s selection rules, no pass or fail labels. Report facts only.</li>
+    <li>Use broker server time as is. Do not attempt a timezone or DST correction. State this in the log header.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>2. Fixes to v1.00 behaviour</summary>
+<div class="body">
+  <ul>
+    <li><strong>Remove the misleading hint.</strong> v1.00 told Ethan to check &ldquo;Max bars in chart / history&rdquo; even though his setting is 100,000,000. Only print that hint if the setting is actually low (below the bars returned plus a margin).</li>
+    <li><strong>Re-grade the MISMATCH status.</strong> In the last run every mismatch was a start offset of 2 to 16 hours between the server first bar and the first copied bar, with otherwise normal data. Report an offset under 48 hours as <code>OK</code> with a note <code>first-bar offset N h</code> in <code>issues</code>. Keep <code>MISMATCH</code> only for offsets of 48 hours or more.</li>
+    <li>Keep the other statuses: <code>NOT_FOUND</code>, <code>LOAD_FAILED</code>, <code>NO_IS_DATA</code> (SOLUSD, first bar 2025.04.17).</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>3. The per-year table</summary>
+<div class="body">
+  <p>For each symbol and each calendar year from the year of its first bar through 2024, count H1 bars by their open time in server time.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>symbol</code>, <code>year</code></td><td>One row per symbol per year</td></tr>
+    <tr><td><code>bars</code></td><td>H1 bars in that year</td></tr>
+    <tr><td><code>weekday_bars</code>, <code>weekend_bars</code></td><td>Bars whose server-time day is Monday to Friday, and Saturday or Sunday</td></tr>
+    <tr><td><code>expected_total</code></td><td>Hours in the year, counted from the first bar for the first year, to the clamp for 2024. Use real calendar hours (8,760 or 8,784).</td></tr>
+    <tr><td><code>expected_weekday</code>, <code>expected_weekend</code></td><td>The same hours split by day of week, using the same start rule</td></tr>
+    <tr><td><code>cov_total</code></td><td>bars / expected_total</td></tr>
+    <tr><td><code>cov_weekday</code>, <code>cov_weekend</code></td><td>Each split count over its expected hours</td></tr>
+    <tr><td><code>mode</code></td><td><code>24/7</code> if cov_weekend is at least 80%; <code>WEEKDAY</code> if cov_weekend is under 5%; otherwise <code>MIXED</code>. These cut-offs are inputs.</td></tr>
+    <tr><td><code>clean</code></td><td><code>Y</code> if mode is 24/7 and cov_total is at least the clean threshold, or mode is WEEKDAY and cov_weekday is at least the threshold. A MIXED year is never clean. Threshold input defaults to 99.0%.</td></tr>
+  </tbody>
+</table>
+</div>
+  <ul>
+    <li>The first year is partial for most coins. Report it, but it can never count toward a clean stretch (it is not a whole calendar year). The same applies to any year before the first bar.</li>
+    <li>Round all percentages to one decimal.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>4. The per-symbol summary</summary>
+<div class="body">
+  <p>One row per symbol, with these columns in addition to those already in the v1.00 CSV: <code>status</code>, <code>first_bar_server</code>, <code>first_bar_copytime</code>, <code>last_bar_in_sample</code>, <code>h1_bars_in_sample</code>, <code>issues</code>.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>New column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>longest_clean_start</code>, <code>longest_clean_end</code></td><td>First and last calendar year of the longest run of consecutive whole clean years</td></tr>
+    <tr><td><code>longest_clean_years</code></td><td>Length of that run (0 if none)</td></tr>
+    <tr><td><code>bars_in_clean_stretch</code></td><td>Total H1 bars inside that run</td></tr>
+    <tr><td><code>mode_in_stretch</code></td><td><code>24/7</code>, <code>WEEKDAY</code> or <code>MIXED</code> (if the stretch spans modes, say so)</td></tr>
+    <tr><td><code>clean_years_total</code></td><td>Number of clean years in total, even if not consecutive</td></tr>
+  </tbody>
+</table>
+</div>
+  <p>If two runs tie for longest, report the more recent one and mention the tie in <code>issues</code>. Do not apply any minimum length. Ethan applies his 4-year rule afterwards.</p>
+</div>
+</details>
+
+<details open>
+<summary>5. Outputs</summary>
+<div class="body">
+  <ul>
+    <li><strong>CSV 1:</strong> per-symbol summary, named like <code>crypto_history_summary_YYYYMMDD_HHMM.csv</code>.</li>
+    <li><strong>CSV 2:</strong> per-symbol per-year table, named like <code>crypto_history_byyear_YYYYMMDD_HHMM.csv</code>.</li>
+    <li><strong>Experts log:</strong> a header with the inputs and server-time note, one block per symbol as before, then a compact grid after the loop: one line per symbol listing each year as <code>YYYY:cov%</code>, with the year marked clean or not (for example <code>BTCUSD 2018:31.2 2019:30.8 ... 2024:99.9*</code>). End with the list of symbols not in the input list, as in v1.00, and a final summary line: symbols requested, OK count, count with a clean stretch of at least 1 year.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>6. Validation checks before handing over</summary>
+<div class="body">
+  <ul class="checks">
+    <li>For every symbol, the sum of yearly <code>bars</code> equals <code>h1_bars_in_sample</code>. Any difference is reported as an error.</li>
+    <li><strong>Regression against the previous run:</strong> <code>h1_bars_in_sample</code> must equal the earlier values exactly. Spot values: BTCUSD 25283, ETHUSD 24260, XRPUSD 25504, DOGEUSD 24027, BCHUSD 63623, ETCUSD 63594, AAVUSD 35020, GRTUSD 34996, MANUSD 35020. State the result in the log.</li>
+    <li><code>weekday_bars + weekend_bars</code> equals <code>bars</code> for every year.</li>
+    <li>Expected hours: for a full year, <code>expected_weekday + expected_weekend</code> equals <code>expected_total</code>, and expected_total is 8,760 or 8,784. Print the figures for one symbol as a worked check.</li>
+    <li>No bar at or after 2025.01.01 is read, and the maximum time read is printed per symbol.</li>
+    <li>Hand-check one symbol: pick BCHUSD (expected nearly clean throughout) and show its yearly coverage, to confirm the table agrees with the earlier 99.7% figure.</li>
+    <li>CSV 1 row count equals the number of symbols, and CSV 2 has one row per symbol per year from the first-bar year to 2024.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>7. Out of scope, and when to stop and ask Ethan</summary>
+<div class="body">
+  <ul>
+    <li><strong>Out of scope:</strong> spreads, commissions and costs (Ethan reads these in MT5), other timeframes, any behavioural test, and any ranking of coins.</li>
+    <li>If a year&rsquo;s weekend coverage is neither clearly high nor clearly low for many symbols (many MIXED years), report that instead of changing the cut-offs yourself.</li>
+    <li>If the regression check against the previous run fails for any symbol, stop and report it before anything else.</li>
+    <li>If the load time grows well beyond the previous 10 minutes, report it and suggest a fix. Do not silently drop symbols.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var all=function(){return document.querySelectorAll('details');};
+  document.getElementById('openAll').addEventListener('click',function(){all().forEach(function(d){d.open=true;});});
+  document.getElementById('closeAll').addEventListener('click',function(){all().forEach(function(d){d.open=false;});});
+  window.addEventListener('beforeprint',function(){all().forEach(function(d){d.open=true;});});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S1 V2 BB – H12/M15 6pip min</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body { background:#0f1117; color:#e2e8f0; font-family:'Segoe UI',system-ui,sans-serif; padding:28px 20px 40px; min-height:100vh; }
+  h1 { text-align:center; font-size:19px; font-weight:600; color:#f1f5f9; margin-bottom:5px; letter-spacing:.02em; }
+  .subtitle { text-align:center; font-size:12px; color:#64748b; margin-bottom:22px; }
+  .controls { display:flex; justify-content:center; gap:10px; margin-bottom:28px; }
+  .btn { padding:7px 22px; border-radius:6px; border:1px solid #334155; background:#1e2330; color:#94a3b8; font-size:13px; cursor:pointer; transition:all .15s; font-family:inherit; }
+  .btn.active { background:#2563eb; border-color:#3b82f6; color:#fff; }
+  .panel-wrap { display:flex; justify-content:center; }
+  .panel { background:#1e2330; border:1px solid #2d3548; border-radius:12px; padding:20px 18px 14px; display:flex; flex-direction:column; align-items:center; }
+  .panel-title { font-size:14px; font-weight:600; color:#cbd5e1; margin-bottom:14px; letter-spacing:.03em; }
+  canvas { display:block; border-radius:3px; }
+  .axis-label { font-size:11px; color:#64748b; margin-top:5px; text-align:center; }
+  .legend-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:26px; position:relative; }
+  .legend-row { display:flex; align-items:center; gap:10px; font-size:11px; color:#94a3b8; }
+  .legend-label-text { font-size:11px; color:#64748b; }
+  .pf-mid-marker { position:absolute; top:0; width:2px; height:16px; background:#fff; pointer-events:none; }
+  .note { max-width:680px; margin:24px auto 0; background:#1a1f2e; border:1px solid #2d3548; border-radius:10px; padding:16px 20px; font-size:13px; color:#94a3b8; line-height:1.65; }
+  .note strong { color:#e2e8f0; }
+</style>
+</head>
+<body>
+
+<h1>S1 V2 BB – H12/M15 6pip Min</h1>
+<p class="subtitle">BB_LEN (x) × BB_MULT (y) · PF range all-below 1.0 · Red = deeper losses · Least-red = best available</p>
+
+<div class="controls">
+  <button class="btn active" id="btnPF" onclick="setMode('pf')">Profit Factor</button>
+  <button class="btn" id="btnTC" onclick="setMode('tc')">Trade Count</button>
+</div>
+
+<div class="panel-wrap">
+  <div class="panel">
+    <div class="panel-title">S1 V2 · BB_LEN × BB_MULT</div>
+    <canvas id="mainCanvas"></canvas>
+    <div class="axis-label">← BB_LEN →</div>
+  </div>
+</div>
+
+<div class="legend-wrap">
+  <div class="legend-row">
+    <span id="lgMin"></span>
+    <div style="position:relative">
+      <canvas id="lgCanvas" width="280" height="16" style="border-radius:3px;display:block;"></canvas>
+      <div class="pf-mid-marker" id="lgMidMark" style="display:none;"></div>
+    </div>
+    <span id="lgMax"></span>
+  </div>
+  <div class="legend-label-text" id="lgLabel">Profit Factor</div>
+</div>
+
+<div class="note">
+  <strong>Note:</strong> All PF values in this sweep are below 1.0 (range 0.6380–0.8691). The colour scale here is red-only — darker red = further from 1.0, lighter red = closest to breakeven. Best available zone is BB_LEN=14, BB_MULT=1.5 (PF 0.869, 2288 trades). This configuration does not appear profitable at IS — worth comparing against the M30 V1 result.
+</div>
+
+<script>
+const ROWS   = [{"pf": 0.785877, "trades": 2785, "BB_LEN": 10, "BB_MULT": 1.5}, {"pf": 0.832247, "trades": 2518, "BB_LEN": 12, "BB_MULT": 1.5}, {"pf": 0.86908, "trades": 2288, "BB_LEN": 14, "BB_MULT": 1.5}, {"pf": 0.819099, "trades": 2141, "BB_LEN": 16, "BB_MULT": 1.5}, {"pf": 0.81352, "trades": 2010, "BB_LEN": 18, "BB_MULT": 1.5}, {"pf": 0.789343, "trades": 1928, "BB_LEN": 20, "BB_MULT": 1.5}, {"pf": 0.806368, "trades": 1792, "BB_LEN": 22, "BB_MULT": 1.5}, {"pf": 0.808357, "trades": 1745, "BB_LEN": 24, "BB_MULT": 1.5}, {"pf": 0.867431, "trades": 1642, "BB_LEN": 26, "BB_MULT": 1.5}, {"pf": 0.824732, "trades": 1583, "BB_LEN": 28, "BB_MULT": 1.5}, {"pf": 0.767917, "trades": 1546, "BB_LEN": 30, "BB_MULT": 1.5}, {"pf": 0.733931, "trades": 1515, "BB_LEN": 32, "BB_MULT": 1.5}, {"pf": 0.769842, "trades": 1509, "BB_LEN": 34, "BB_MULT": 1.5}, {"pf": 0.764023, "trades": 1469, "BB_LEN": 36, "BB_MULT": 1.5}, {"pf": 0.75898, "trades": 1425, "BB_LEN": 38, "BB_MULT": 1.5}, {"pf": 0.781997, "trades": 1348, "BB_LEN": 40, "BB_MULT": 1.5}, {"pf": 0.798955, "trades": 2449, "BB_LEN": 10, "BB_MULT": 1.75}, {"pf": 0.818734, "trades": 2217, "BB_LEN": 12, "BB_MULT": 1.75}, {"pf": 0.85937, "trades": 2038, "BB_LEN": 14, "BB_MULT": 1.75}, {"pf": 0.81349, "trades": 1901, "BB_LEN": 16, "BB_MULT": 1.75}, {"pf": 0.811979, "trades": 1773, "BB_LEN": 18, "BB_MULT": 1.75}, {"pf": 0.756462, "trades": 1675, "BB_LEN": 20, "BB_MULT": 1.75}, {"pf": 0.804098, "trades": 1585, "BB_LEN": 22, "BB_MULT": 1.75}, {"pf": 0.783401, "trades": 1508, "BB_LEN": 24, "BB_MULT": 1.75}, {"pf": 0.826086, "trades": 1432, "BB_LEN": 26, "BB_MULT": 1.75}, {"pf": 0.786856, "trades": 1396, "BB_LEN": 28, "BB_MULT": 1.75}, {"pf": 0.718382, "trades": 1383, "BB_LEN": 30, "BB_MULT": 1.75}, {"pf": 0.782603, "trades": 1299, "BB_LEN": 32, "BB_MULT": 1.75}, {"pf": 0.808051, "trades": 1274, "BB_LEN": 34, "BB_MULT": 1.75}, {"pf": 0.791867, "trades": 1227, "BB_LEN": 36, "BB_MULT": 1.75}, {"pf": 0.824501, "trades": 1190, "BB_LEN": 38, "BB_MULT": 1.75}, {"pf": 0.794169, "trades": 1183, "BB_LEN": 40, "BB_MULT": 1.75}, {"pf": 0.794835, "trades": 2048, "BB_LEN": 10, "BB_MULT": 2.0}, {"pf": 0.825, "trades": 1836, "BB_LEN": 12, "BB_MULT": 2.0}, {"pf": 0.786306, "trades": 1629, "BB_LEN": 14, "BB_MULT": 2.0}, {"pf": 0.808248, "trades": 1589, "BB_LEN": 16, "BB_MULT": 2.0}, {"pf": 0.787421, "trades": 1484, "BB_LEN": 18, "BB_MULT": 2.0}, {"pf": 0.775043, "trades": 1412, "BB_LEN": 20, "BB_MULT": 2.0}, {"pf": 0.740602, "trades": 1372, "BB_LEN": 22, "BB_MULT": 2.0}, {"pf": 0.719854, "trades": 1253, "BB_LEN": 24, "BB_MULT": 2.0}, {"pf": 0.768081, "trades": 1186, "BB_LEN": 26, "BB_MULT": 2.0}, {"pf": 0.726638, "trades": 1149, "BB_LEN": 28, "BB_MULT": 2.0}, {"pf": 0.724579, "trades": 1105, "BB_LEN": 30, "BB_MULT": 2.0}, {"pf": 0.794366, "trades": 1042, "BB_LEN": 32, "BB_MULT": 2.0}, {"pf": 0.797155, "trades": 1007, "BB_LEN": 34, "BB_MULT": 2.0}, {"pf": 0.767723, "trades": 1010, "BB_LEN": 36, "BB_MULT": 2.0}, {"pf": 0.821425, "trades": 969, "BB_LEN": 38, "BB_MULT": 2.0}, {"pf": 0.841947, "trades": 962, "BB_LEN": 40, "BB_MULT": 2.0}, {"pf": 0.769818, "trades": 1654, "BB_LEN": 10, "BB_MULT": 2.25}, {"pf": 0.74833, "trades": 1455, "BB_LEN": 12, "BB_MULT": 2.25}, {"pf": 0.729465, "trades": 1298, "BB_LEN": 14, "BB_MULT": 2.25}, {"pf": 0.793748, "trades": 1238, "BB_LEN": 16, "BB_MULT": 2.25}, {"pf": 0.774612, "trades": 1140, "BB_LEN": 18, "BB_MULT": 2.25}, {"pf": 0.781695, "trades": 1072, "BB_LEN": 20, "BB_MULT": 2.25}, {"pf": 0.833442, "trades": 1050, "BB_LEN": 22, "BB_MULT": 2.25}, {"pf": 0.785404, "trades": 1014, "BB_LEN": 24, "BB_MULT": 2.25}, {"pf": 0.804125, "trades": 975, "BB_LEN": 26, "BB_MULT": 2.25}, {"pf": 0.80982, "trades": 921, "BB_LEN": 28, "BB_MULT": 2.25}, {"pf": 0.83161, "trades": 852, "BB_LEN": 30, "BB_MULT": 2.25}, {"pf": 0.800727, "trades": 821, "BB_LEN": 32, "BB_MULT": 2.25}, {"pf": 0.749177, "trades": 782, "BB_LEN": 34, "BB_MULT": 2.25}, {"pf": 0.785663, "trades": 793, "BB_LEN": 36, "BB_MULT": 2.25}, {"pf": 0.745742, "trades": 760, "BB_LEN": 38, "BB_MULT": 2.25}, {"pf": 0.807626, "trades": 735, "BB_LEN": 40, "BB_MULT": 2.25}, {"pf": 0.790979, "trades": 1272, "BB_LEN": 10, "BB_MULT": 2.5}, {"pf": 0.69965, "trades": 1128, "BB_LEN": 12, "BB_MULT": 2.5}, {"pf": 0.696672, "trades": 1008, "BB_LEN": 14, "BB_MULT": 2.5}, {"pf": 0.722593, "trades": 953, "BB_LEN": 16, "BB_MULT": 2.5}, {"pf": 0.704087, "trades": 833, "BB_LEN": 18, "BB_MULT": 2.5}, {"pf": 0.789933, "trades": 814, "BB_LEN": 20, "BB_MULT": 2.5}, {"pf": 0.725859, "trades": 773, "BB_LEN": 22, "BB_MULT": 2.5}, {"pf": 0.714438, "trades": 741, "BB_LEN": 24, "BB_MULT": 2.5}, {"pf": 0.755947, "trades": 700, "BB_LEN": 26, "BB_MULT": 2.5}, {"pf": 0.809709, "trades": 695, "BB_LEN": 28, "BB_MULT": 2.5}, {"pf": 0.773232, "trades": 649, "BB_LEN": 30, "BB_MULT": 2.5}, {"pf": 0.794829, "trades": 635, "BB_LEN": 32, "BB_MULT": 2.5}, {"pf": 0.796924, "trades": 600, "BB_LEN": 34, "BB_MULT": 2.5}, {"pf": 0.782964, "trades": 578, "BB_LEN": 36, "BB_MULT": 2.5}, {"pf": 0.819602, "trades": 565, "BB_LEN": 38, "BB_MULT": 2.5}, {"pf": 0.769156, "trades": 503, "BB_LEN": 40, "BB_MULT": 2.5}, {"pf": 0.676115, "trades": 923, "BB_LEN": 10, "BB_MULT": 2.75}, {"pf": 0.727702, "trades": 816, "BB_LEN": 12, "BB_MULT": 2.75}, {"pf": 0.759938, "trades": 740, "BB_LEN": 14, "BB_MULT": 2.75}, {"pf": 0.72268, "trades": 679, "BB_LEN": 16, "BB_MULT": 2.75}, {"pf": 0.680522, "trades": 625, "BB_LEN": 18, "BB_MULT": 2.75}, {"pf": 0.711993, "trades": 608, "BB_LEN": 20, "BB_MULT": 2.75}, {"pf": 0.63803, "trades": 546, "BB_LEN": 22, "BB_MULT": 2.75}, {"pf": 0.669542, "trades": 521, "BB_LEN": 24, "BB_MULT": 2.75}, {"pf": 0.68753, "trades": 498, "BB_LEN": 26, "BB_MULT": 2.75}, {"pf": 0.677836, "trades": 456, "BB_LEN": 28, "BB_MULT": 2.75}, {"pf": 0.650759, "trades": 450, "BB_LEN": 30, "BB_MULT": 2.75}, {"pf": 0.713281, "trades": 439, "BB_LEN": 32, "BB_MULT": 2.75}, {"pf": 0.699123, "trades": 429, "BB_LEN": 34, "BB_MULT": 2.75}, {"pf": 0.724987, "trades": 396, "BB_LEN": 36, "BB_MULT": 2.75}, {"pf": 0.746718, "trades": 371, "BB_LEN": 38, "BB_MULT": 2.75}, {"pf": 0.725709, "trades": 359, "BB_LEN": 40, "BB_MULT": 2.75}, {"pf": 0.668727, "trades": 691, "BB_LEN": 10, "BB_MULT": 3.0}, {"pf": 0.702019, "trades": 592, "BB_LEN": 12, "BB_MULT": 3.0}, {"pf": 0.750038, "trades": 524, "BB_LEN": 14, "BB_MULT": 3.0}, {"pf": 0.806321, "trades": 484, "BB_LEN": 16, "BB_MULT": 3.0}, {"pf": 0.704869, "trades": 423, "BB_LEN": 18, "BB_MULT": 3.0}, {"pf": 0.676421, "trades": 410, "BB_LEN": 20, "BB_MULT": 3.0}, {"pf": 0.671199, "trades": 379, "BB_LEN": 22, "BB_MULT": 3.0}, {"pf": 0.674632, "trades": 347, "BB_LEN": 24, "BB_MULT": 3.0}, {"pf": 0.698869, "trades": 327, "BB_LEN": 26, "BB_MULT": 3.0}, {"pf": 0.697841, "trades": 312, "BB_LEN": 28, "BB_MULT": 3.0}, {"pf": 0.720268, "trades": 308, "BB_LEN": 30, "BB_MULT": 3.0}, {"pf": 0.786875, "trades": 288, "BB_LEN": 32, "BB_MULT": 3.0}, {"pf": 0.662459, "trades": 277, "BB_LEN": 34, "BB_MULT": 3.0}, {"pf": 0.761075, "trades": 275, "BB_LEN": 36, "BB_MULT": 3.0}, {"pf": 0.832051, "trades": 247, "BB_LEN": 38, "BB_MULT": 3.0}, {"pf": 0.731328, "trades": 239, "BB_LEN": 40, "BB_MULT": 3.0}];
+const PF_MIN = 0.63803;
+const PF_MAX = 0.86908;
+const TC_MIN = 239;
+const TC_MAX = 2785;
+const BB_LENS  = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40];
+const BB_MULTS = [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0];
+
+let mode = 'pf';
+
+const lookup = {};
+for (const r of ROWS) lookup[`${r.BB_LEN}_${r.BB_MULT}`] = r;
+
+// All-red scale: PF_MIN (dark red) → PF_MAX (pale orange-red, closest to 1.0)
+function pfColor(pf) {
+  const t = Math.max(0, Math.min(1, (pf - PF_MIN) / (PF_MAX - PF_MIN)));
+  // dark red → pale salmon
+  const r = Math.round(120 + t * 100);
+  const g = Math.round(t * 60);
+  const b = Math.round(t * 40);
+  return `rgb(${r},${g},${b})`;
+}
+function tcColor(tc) {
+  const t = Math.max(0, Math.min(1, (tc - TC_MIN) / (TC_MAX - TC_MIN)));
+  return `rgb(${Math.round(30 + (1-t)*120)},${Math.round(100 + (1-t)*60)},${Math.round(150 + (1-t)*30)})`;
+}
+
+const CELL_W=36; const CELL_H=34;
+const PAD_L=52; const PAD_TOP=18; const PAD_BOT=44; const PAD_R=12;
+
+const canvas = document.getElementById('mainCanvas');
+const W = PAD_L + BB_LENS.length*CELL_W + PAD_R;
+const H = PAD_TOP + BB_MULTS.length*CELL_H + PAD_BOT;
+canvas.width=W; canvas.height=H; canvas.style.cursor='crosshair';
+
+const tip = document.createElement('div');
+tip.style.cssText=`position:fixed;background:#0f1117dd;border:1px solid #334155;border-radius:6px;padding:8px 12px;font-size:12px;color:#e2e8f0;pointer-events:none;display:none;z-index:100;line-height:1.7;backdrop-filter:blur(4px);`;
+document.body.appendChild(tip);
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const col = Math.floor((e.clientX - rect.left - PAD_L) / CELL_W);
+  const row = Math.floor((e.clientY - rect.top  - PAD_TOP) / CELL_H);
+  if (col >= 0 && col < BB_LENS.length && row >= 0 && row < BB_MULTS.length) {
+    const bl = BB_LENS[col]; const bm = BB_MULTS[row];
+    const r = lookup[`${bl}_${bm}`];
+    if (r) {
+      tip.style.display='block';
+      tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY-10)+'px';
+      tip.innerHTML=`BB_LEN: ${bl}<br>BB_MULT: ${bm}<br>PF: <b style="color:#fca5a5">${r.pf.toFixed(4)}</b><br>Trades: <b>${r.trades}</b>`;
+    }
+  } else tip.style.display='none';
+});
+canvas.addEventListener('mouseleave', () => tip.style.display='none');
+
+function draw() {
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle='#1e2330'; ctx.fillRect(0,0,W,H);
+  for (let ri=0; ri<BB_MULTS.length; ri++) {
+    const bm = BB_MULTS[ri];
+    for (let ci=0; ci<BB_LENS.length; ci++) {
+      const bl = BB_LENS[ci];
+      const r  = lookup[`${bl}_${bm}`];
+      const x  = PAD_L + ci*CELL_W; const y = PAD_TOP + ri*CELL_H;
+      ctx.fillStyle = r ? (mode==='pf' ? pfColor(r.pf) : tcColor(r.trades)) : '#2d3548';
+      ctx.fillRect(x+1,y+1,CELL_W-2,CELL_H-2);
+      if (r) {
+        const val = mode==='pf' ? r.pf : r.trades;
+        ctx.fillStyle = '#f8fafc';
+        ctx.font = 'bold 9px Segoe UI,system-ui,sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(mode==='pf' ? val.toFixed(3) : val, x+CELL_W/2, y+CELL_H/2);
+      }
+    }
+  }
+  // Y labels
+  ctx.fillStyle='#94a3b8'; ctx.font='11px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for (let ri=0; ri<BB_MULTS.length; ri++)
+    ctx.fillText(BB_MULTS[ri].toFixed(2), PAD_L-6, PAD_TOP+ri*CELL_H+CELL_H/2);
+  ctx.save(); ctx.translate(11, PAD_TOP+BB_MULTS.length*CELL_H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#64748b'; ctx.font='10px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('BB_MULT',0,0); ctx.restore();
+  // X labels
+  ctx.fillStyle='#94a3b8'; ctx.font='10px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for (let ci=0; ci<BB_LENS.length; ci++)
+    ctx.fillText(BB_LENS[ci], PAD_L+ci*CELL_W+CELL_W/2, PAD_TOP+BB_MULTS.length*CELL_H+5);
+}
+
+function drawLegend() {
+  const c=document.getElementById('lgCanvas');
+  const ctx=c.getContext('2d'); const W=c.width,H=c.height;
+  if (mode==='pf') {
+    for (let i=0;i<W;i++) { ctx.fillStyle=pfColor(PF_MIN+(i/(W-1))*(PF_MAX-PF_MIN)); ctx.fillRect(i,0,1,H); }
+    document.getElementById('lgMin').textContent=PF_MIN.toFixed(4);
+    document.getElementById('lgMax').textContent=PF_MAX.toFixed(4);
+    document.getElementById('lgLabel').textContent='Profit Factor  (all values < 1.0)';
+    document.getElementById('lgMidMark').style.display='none';
+  } else {
+    for (let i=0;i<W;i++) { ctx.fillStyle=tcColor(TC_MIN+(i/(W-1))*(TC_MAX-TC_MIN)); ctx.fillRect(i,0,1,H); }
+    document.getElementById('lgMin').textContent=TC_MIN;
+    document.getElementById('lgMax').textContent=TC_MAX;
+    document.getElementById('lgLabel').textContent='Trade Count';
+    document.getElementById('lgMidMark').style.display='none';
+  }
+}
+
+function setMode(m) {
+  mode=m;
+  document.getElementById('btnPF').classList.toggle('active',m==='pf');
+  document.getElementById('btnTC').classList.toggle('active',m==='tc');
+  draw(); drawLegend();
+}
+
+draw(); drawLegend();
+</script>
+</body>
+</html>

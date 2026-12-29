@@ -1,0 +1,943 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 2 v3 — BB + ATR Contraction Signal Testing</title>
+  <style>
+    :root {
+      --bg:        #0f1117;
+      --surface:   #181c27;
+      --border:    #252a38;
+      --accent:    #4f8ef7;
+      --accent2:   #7dd3c0;
+      --warn:      #f0b429;
+      --kill:      #e05252;
+      --pass:      #4caf82;
+      --hold:      #f0b429;
+      --text:      #dce3ef;
+      --muted:     #7a86a0;
+      --code-bg:   #1a1f2e;
+      --tag-bg:    #252a3a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      padding: 48px 24px 80px;
+    }
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .seal-banner {
+      margin-top: 20px;
+      background: rgba(224, 82, 82, 0.10);
+      border: 1px solid rgba(224, 82, 82, 0.35);
+      border-left: 3px solid var(--kill);
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #e8a0a0;
+    }
+
+    .seal-banner strong { color: var(--kill); }
+
+    /* ── Sections ── */
+    section {
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #c8d4ec;
+      margin: 24px 0 10px;
+    }
+
+    p { margin-bottom: 12px; color: var(--text); }
+
+    /* ── Info boxes ── */
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+    }
+
+    .box.accent  { border-left: 3px solid var(--accent); }
+    .box.warn    { border-left: 3px solid var(--warn); background: rgba(240,180,41,0.05); }
+    .box.note    { border-left: 3px solid var(--accent2); }
+    .box.kill    { border-left: 3px solid var(--kill); background: rgba(224,82,82,0.05); }
+
+    /* ── Tables ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    .tag {
+      display: inline-block;
+      background: var(--tag-bg);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      color: var(--accent2);
+    }
+
+    .tag.locked { color: var(--muted); }
+    .tag.sweep  { color: var(--accent); }
+    .tag.fixed  { color: var(--warn); }
+
+    /* ── Phase cards ── */
+    .phases {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 600px) { .phases { grid-template-columns: 1fr; } }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .phase-num {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .phase-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .phase-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .phase-card ul li {
+      font-size: 13px;
+      color: var(--text);
+      padding: 3px 0;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .phase-card ul li::before {
+      content: '›';
+      position: absolute;
+      left: 0;
+      color: var(--muted);
+    }
+
+    /* ── Verdict grid ── */
+    .verdict-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 500px) { .verdict-grid { grid-template-columns: 1fr; } }
+
+    .verdict-card {
+      border-radius: 8px;
+      padding: 16px 18px;
+      text-align: center;
+    }
+
+    .verdict-card.pass  { background: rgba(76,175,130,0.10); border: 1px solid rgba(76,175,130,0.3); }
+    .verdict-card.hold  { background: rgba(240,180,41,0.10); border: 1px solid rgba(240,180,41,0.3); }
+    .verdict-card.kill  { background: rgba(224,82,82,0.10);  border: 1px solid rgba(224,82,82,0.3);  }
+
+    .verdict-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .verdict-card.pass .verdict-label { color: var(--pass); }
+    .verdict-card.hold .verdict-label { color: var(--hold); }
+    .verdict-card.kill .verdict-label { color: var(--kill); }
+
+    .verdict-range {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verdict-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* ── Priority list ── */
+    .priority-list {
+      list-style: none;
+      padding: 0;
+      counter-reset: priority;
+    }
+
+    .priority-list li {
+      counter-increment: priority;
+      display: flex;
+      gap: 14px;
+      align-items: flex-start;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 13.5px;
+    }
+
+    .priority-list li:last-child { border-bottom: none; }
+
+    .priority-num {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 26px;
+      height: 26px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 50%;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--accent);
+      margin-top: 2px;
+    }
+
+    .priority-content strong {
+      display: block;
+      color: #fff;
+      margin-bottom: 3px;
+      font-size: 13.5px;
+    }
+
+    .priority-content span {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    /* ── Inline stats ── */
+    .inline-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      margin: 3px 4px 3px 0;
+    }
+
+    .inline-stat span { color: var(--muted); font-size: 12px; }
+    .inline-stat strong { color: #fff; font-variant-numeric: tabular-nums; }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent2);
+    }
+
+    .formula-box {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 14px;
+      color: var(--accent2);
+      text-align: center;
+      letter-spacing: 0.04em;
+      padding: 16px 22px;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 32px 0;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 60px;
+    }
+
+    .two-col {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+
+    @media (max-width: 600px) { .two-col { grid-template-columns: 1fr; } }
+
+    .named-box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 16px 20px;
+    }
+
+    .named-box .name {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--muted);
+      margin-bottom: 6px;
+    }
+
+    .named-box .value {
+      font-size: 18px;
+      font-weight: 700;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 4px;
+    }
+
+    .named-box .desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div class="eyebrow">AUD/USD · MR+ME · MQL5 / MT5 · Stage 2 v3</div>
+    <h1>Stage 2 — BB + ATR Contraction Signal Testing</h1>
+    <div class="subtitle">H12 anchor · M30 execution · IS: 01 Jan 2015 – 31 Dec 2024</div>
+
+    <div class="seal-banner">
+      <strong>⚑ OOS SEALED.</strong> The out-of-sample period (01 Jan 2025 → present) must not be touched under any circumstances until the final walk-forward validation. All optimisation and evaluation is IS only.
+    </div>
+  </div>
+
+  <!-- ── 1. Purpose ── -->
+  <section>
+    <h2>1 · Purpose</h2>
+    <p>Stage 1 established a statistically viable BB-pierce entry on the H12/M30 dual-timeframe architecture. The signal detects when price wicks through the H12 Bollinger Band on an M30 bar, arms the FSM, and fires on the first non-extreme reversal bar. Stage 1 is complete and its parameters are locked.</p>
+
+    <p>Stage 2 tests a series of layered gate signals on top of the Stage 1 base. Each signal is assessed as a <em>marginal contribution</em> over the locked previous stage — not tested in isolation. Two gates have already been assessed:</p>
+
+    <table style="margin-bottom: 16px;">
+      <thead><tr><th>Attempt</th><th>Gate</th><th>Verdict</th><th>Reason</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Stage 2 v1</td>
+          <td>CMO Cross</td>
+          <td style="color: var(--kill);">Killed</td>
+          <td>No marginal improvement; signal failed to add edge over baseline</td>
+        </tr>
+        <tr>
+          <td>Stage 2 v2</td>
+          <td>X-Bar Stall Gate</td>
+          <td style="color: var(--kill);">Killed</td>
+          <td>All 315 combinations sub-1.0 PF; gate conceptually misaligned with MR</td>
+        </tr>
+        <tr>
+          <td><strong>Stage 2 v3</strong></td>
+          <td><strong>ATR Contraction</strong></td>
+          <td style="color: var(--accent);">→ This document</td>
+          <td>Measures energy decay directly; regime-normalised by design</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="box note">
+      <strong>What this stage answers:</strong> Does gating the BB-pierce entry on a measurable contraction of M30 ATR — relative to the ATR level at the moment of the pierce — produce a meaningful, statistically durable improvement in profit factor on the H12/M30 baseline, without collapsing trade count below a usable threshold?
+    </div>
+  </section>
+
+  <!-- ── 2. Why ATR Contraction — Signal Theory ── -->
+  <section>
+    <h2>2 · Signal Theory — What ATR Contraction Tells Us</h2>
+
+    <h3>The core idea: volatility is a proxy for momentum energy</h3>
+    <p>The ATR (Average True Range) measures how much price is moving per bar, on average, over a lookback window. When a move is energetic — driven by genuine directional force — individual bars are wide. High ATR = high energy. When that energy begins to exhaust, bars compress. Lower ATR = diminishing momentum. This is the informational content the signal is trying to extract.</p>
+
+    <p>In the context of a mean-reversion setup, the ideal entry is when the directional impulse that caused the BB pierce has genuinely exhausted, and the conditions favour a return toward the mean. Waiting for ATR to contract is a direct, quantitative measure of that exhaustion — not a proxy count of bars, but a measure of the energy itself.</p>
+
+    <h3>Why this is structurally better than the X-Bar Stall Gate</h3>
+    <p>The Stall Gate (Stage 2 v2) counted M30 bars without a new extreme wick. The implicit theory was: "if price hasn't pushed further in N bars, it's stalling." But a stall bar looks identical whether it precedes a genuine reversal or merely a pause within a continuing directional move. There is no quantitative energy content in bar counting alone.</p>
+
+    <p>ATR contraction adds information the stall gate lacked: a continuation move tends to maintain or expand volatility as it extends. A reversal setup, by contrast, typically sees the impulse energy compress before price turns. A contracting ATR on a non-extreme bar carries a different probability profile than a wide-ranging non-extreme bar. This is the discriminatory edge the stall gate did not have.</p>
+
+    <div class="box note">
+      <strong>The key distinction:</strong> The stall gate measured <em>time</em> (bars elapsed). The ATR gate measures <em>energy</em> (volatility level). Time is a weak proxy for exhaustion. Energy decay is a direct measurement of it.
+    </div>
+
+    <h3>Regime normalisation — why ratio matters</h3>
+    <p>A fixed ATR threshold (e.g., "fire when ATR &lt; 0.0008") would be regime-dependent. AUDUSD in 2015 and AUDUSD in 2022 have very different baseline volatility levels. A fixed threshold fires early in high-volatility regimes and may never fire in low-volatility ones — making the signal unstable across the 10-year IS window.</p>
+
+    <p>The ratio-to-pierce approach solves this. At the moment of the BB pierce, the current M30 ATR is captured as <code>g_atrRef</code>. The entry condition is: current ATR ≤ <code>ATR_PCTILE × g_atrRef</code>. This measures contraction <em>relative to what was happening when this specific setup formed</em>. A setup in a high-vol regime needs a proportionally bigger absolute contraction to fire; a low-vol regime setup fires on a smaller absolute contraction. The gate automatically scales to the prevailing market regime at the time of each individual setup.</p>
+
+    <h3>Relationship to Bollinger Band Bandwidth</h3>
+    <p>BB Bandwidth (on any timeframe) measures how wide the bands are relative to price — a function of the standard deviation of closes over the lookback. M30 ATR and M30 BB bandwidth both capture volatility, but differently. ATR uses true range (incorporating wicks and gaps), while BB bandwidth uses only closes. Since our pierce trigger is wick-based — it is the M30 wick crossing the H12 band that arms the FSM — ATR is the more direct measurement: it captures the same intrabar range energy that caused the pierce in the first place. BB bandwidth on M30 would smooth over wicks and react more slowly.</p>
+  </section>
+
+  <!-- ── 3. ATR Naming — Important Distinction ── -->
+  <section>
+    <h2>3 · ATR Naming — Two Separate Instruments</h2>
+
+    <div class="box warn">
+      <strong>Critical naming distinction:</strong> This EA uses ATR in two entirely separate roles. They operate on different timeframes, serve different functions, and are swept/locked independently. Conflating them is a source of confusion — they are documented separately here.
+    </div>
+
+    <div class="two-col">
+      <div class="named-box">
+        <div class="name">H12 ATR — SL Buffer</div>
+        <div class="value">ATR_LEN = 14</div>
+        <div class="desc">Computed on <strong>PERIOD_H12</strong>. Used to calculate the stop-loss buffer added to the SL anchor price: <code>SL = slAnchor ± (H12_ATR × ATR_MULT)</code>, with a floor of ATR_MIN_PIPS. This is the same ATR instrument that has existed since Stage 1. <strong>Locked — not swept.</strong></div>
+      </div>
+      <div class="named-box">
+        <div class="name">M30 ATR — Signal</div>
+        <div class="value">SIG_ATR_LEN = swept</div>
+        <div class="desc">Computed on <strong>PERIOD_M30</strong>. Used only for the Stage 2 v3 gate: captures the ATR at the pierce bar (<code>g_atrRef</code>) and compares it to current ATR on each subsequent ARMED bar. Has no role in SL calculation. <strong>New — swept in Phase 1.</strong></div>
+      </div>
+    </div>
+
+    <p>In the code, the H12 ATR handle is <code>g_hATR</code> (unchanged from Stage 1). The M30 ATR handle is a new handle, <code>g_hSigATR</code>, created with <code>iATR(_Symbol, PERIOD_M30, SIG_ATR_LEN)</code>. They are separate indicator instances and must not be confused.</p>
+  </section>
+
+  <!-- ── 4. Signal Logic & Implementation ── -->
+  <section>
+    <h2>4 · Signal Logic &amp; Implementation</h2>
+
+    <h3>ATR Reference Capture</h3>
+    <p>At the moment the FSM transitions from IDLE to ARMED (i.e., the M30 wick pierces the H12 BB), the current M30 ATR value is read and stored in the global <code>g_atrRef</code>:</p>
+
+    <div class="box formula-box">
+      g_atrRef = iATR(M30, SIG_ATR_LEN, position 1)
+    </div>
+
+    <p>Position 1 refers to the last <em>closed</em> M30 bar — the same bar that caused the pierce. <code>g_atrRef</code> is set once at the IDLE→ARMED transition and is <strong>not updated</strong> on subsequent new-extreme bars. The reference is pinned to the original pierce event, not the latest extreme. This ensures the contraction is always measured from the founding momentum burst, regardless of how many new extremes follow.</p>
+
+    <h3>Entry Condition — Dual Requirement</h3>
+    <p>Entry fires when <strong>both</strong> of the following are true on the same M30 bar close, evaluated in the ARMED state:</p>
+
+    <div class="two-col">
+      <div class="box accent" style="margin-bottom:0;">
+        <strong>Condition 1 — No New Extreme</strong><br>
+        <span style="font-size:13px; color: var(--muted);">The current M30 bar did NOT set a new extreme wick beyond the current SL anchor. Price is not continuing to push in the overextension direction.</span>
+      </div>
+      <div class="box accent" style="margin-bottom:0;">
+        <strong>Condition 2 — ATR Contracted</strong><br>
+        <span style="font-size:13px; color: var(--muted);">Current M30 ATR ≤ ATR_PCTILE × g_atrRef. The per-bar volatility has compressed to the specified fraction of what it was at the pierce.</span>
+      </div>
+    </div>
+
+    <p style="margin-top: 16px;">Neither condition alone is sufficient. A non-extreme bar with wide ATR means price has paused but momentum hasn't decayed — do not enter. A contracted ATR on a new-extreme bar means we're still seeing fresh extremes — do not enter. The gate requires the simultaneous presence of a pause <em>and</em> measured energy decay on the same bar.</p>
+
+    <div class="box" style="margin-top: 8px;">
+      <strong>Entry formula check (ARMED non-extreme branch):</strong>
+      <div style="font-family: 'Consolas', monospace; font-size: 13px; color: var(--accent2); margin-top: 8px; line-height: 1.8;">
+        currentATR = iATR(M30, SIG_ATR_LEN, 1)<br>
+        if (currentATR &lt;= ATR_PCTILE × g_atrRef) → LOCKED, entry fires
+      </div>
+    </div>
+
+    <h3>ATR_PCTILE Interpretation</h3>
+    <p>Lower <code>ATR_PCTILE</code> = more contraction required before entry fires. Higher = entry fires on smaller compression. For example:</p>
+
+    <table>
+      <thead><tr><th>ATR_PCTILE</th><th>Meaning</th><th>Effect</th></tr></thead>
+      <tbody>
+        <tr><td>0.50</td><td>ATR must halve from pierce level</td><td>Fewer signals, only deeply exhausted setups</td></tr>
+        <tr><td>0.70</td><td>ATR must contract by 30%</td><td>Balanced — moderate compression required</td></tr>
+        <tr><td>0.90</td><td>Only 10% contraction required</td><td>Nearly always fires — close to Stage 1 behaviour</td></tr>
+      </tbody>
+    </table>
+    <p style="margin-top:10px; font-size:13px; color:var(--muted);">Phase 1 fixes ATR_PCTILE at 0.70 (default) while SIG_ATR_LEN and ARMED_EXPIRY are swept. Phase 2 then sweeps ATR_PCTILE once the signal shape is known.</p>
+  </section>
+
+  <!-- ── 5. FSM ── -->
+  <section>
+    <h2>5 · FSM — State Machine (H12 / M30)</h2>
+
+    <h3>State Overview</h3>
+    <table>
+      <thead>
+        <tr><th>State</th><th>Entered when</th><th>Action while in state</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>IDLE</strong></td>
+          <td>Default / after LOCKED resolves</td>
+          <td>Each M30 bar: check if wick pierces H12 BB. On pierce → capture <code>g_atrRef</code>, set SL anchor, set direction, transition ARMED.</td>
+        </tr>
+        <tr>
+          <td><strong>ARMED</strong></td>
+          <td>M30 wick pierces H12 BB (from IDLE)</td>
+          <td>Each M30 bar: evaluate priority list (below). SL anchor walks outward on new extremes. Expiry clock runs. Entry fires on dual condition.</td>
+        </tr>
+        <tr>
+          <td><strong>LOCKED</strong></td>
+          <td>ATR contraction dual condition met</td>
+          <td>Place order at next M30 bar open. Monitor for trade close + M30 close inside H12 bands → return to IDLE.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>ARMED Priority Order (per M30 bar, highest first)</h3>
+    <p>Evaluated once per closed M30 bar while in the ARMED state. Processing stops at the first matched priority.</p>
+
+    <ul class="priority-list">
+      <li>
+        <div class="priority-num">1</div>
+        <div class="priority-content">
+          <strong>New Extreme Wick</strong>
+          <span>Current M30 bar wick exceeds the SL anchor in the pierce direction. Action: extend SL anchor to new extreme (walk-and-stay), reset ARMED_EXPIRY clock (<code>g_barCount = 0</code>). Stay ARMED. g_atrRef is NOT updated. Stop processing for this bar.</span>
+        </div>
+      </li>
+      <li>
+        <div class="priority-num">2</div>
+        <div class="priority-content">
+          <strong>ATR Contraction — Entry Fires</strong>
+          <span>No new extreme (Priority 1 not triggered) AND <code>currentATR ≤ ATR_PCTILE × g_atrRef</code>. Both conditions met simultaneously. Action: transition to LOCKED, entry at next M30 bar open.</span>
+        </div>
+      </li>
+      <li>
+        <div class="priority-num">3</div>
+        <div class="priority-content">
+          <strong>ARMED_EXPIRY Timeout</strong>
+          <span>No new extreme AND ATR not contracted enough AND <code>g_barCount ≥ ARMED_EXPIRY</code>. Too much time has elapsed without the signal firing — likely band riding or sustained directional momentum. Action: reset to IDLE, no trade. g_barCount, g_atrRef, g_direction, g_slAnchor all cleared.</span>
+        </div>
+      </li>
+      <li>
+        <div class="priority-num">4</div>
+        <div class="priority-content">
+          <strong>Default — Wait</strong>
+          <span>No new extreme, ATR not yet contracted, expiry not reached. Action: increment <code>g_barCount</code>, stay ARMED. Log if VERBOSE_BAR is on.</span>
+        </div>
+      </li>
+    </ul>
+
+    <h3>Why ARMED_EXPIRY is genuinely reachable this time</h3>
+    <p>In Stage 2 v2 (Stall Gate), the ARMED_EXPIRY clock and the entry counter (<code>g_barCount</code>) were the same variable. On any non-extreme bar, the counter incremented toward the entry threshold; on a new extreme, it reset. This meant the system either fired the entry (non-extreme bars accumulate) or kept resetting (new extremes), and the expiry was structurally unreachable with valid parameters.</p>
+
+    <p>With ATR contraction, a third path exists: price stops making new extremes (no Priority 1 triggers, so no resets), but the M30 ATR does not contract enough to fire the entry (Priority 2 doesn't trigger either). The expiry clock increments on every non-extreme bar and eventually expires. This scenario corresponds to price churning at the extreme with residual volatility — a band-riding or choppy-range condition that should <em>not</em> generate an entry. ARMED_EXPIRY is the mechanism that correctly rejects these setups.</p>
+
+    <div class="box warn">
+      <strong>Design consequence:</strong> ARMED_EXPIRY must be swept (Phase 1), not fixed. The correct value represents the maximum time the system should wait for ATR to contract before concluding the setup has failed. Too short → valid setups expire before ATR contracts. Too long → choppy/band-riding setups sneak through. The sweep finds the right balance.
+    </div>
+
+    <h3>LOCKED → IDLE Condition</h3>
+    <p>Unchanged from Stage 1. After a trade is placed, LOCKED monitors each M30 bar: if there is no active trade open AND the M30 bar close is inside the H12 BB bands (i.e., price has returned to the mean), the FSM resets to IDLE and the system is ready for the next setup.</p>
+  </section>
+
+  <!-- ── 6. Changes from Stage 2 v2 ── -->
+  <section>
+    <h2>6 · Changes from Stage 2 v2 (X-Bar Stall Gate)</h2>
+    <table>
+      <thead>
+        <tr><th>Component</th><th>Stage 2 v2 (Stall Gate)</th><th>Stage 2 v3 (ATR Contraction)</th><th>Notes</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>Entry trigger</td>
+          <td>N_BARS consecutive non-extreme M30 bars</td>
+          <td>Non-extreme bar + current ATR ≤ ATR_PCTILE × g_atrRef</td>
+          <td>Dual condition replaces bar count</td>
+        </tr>
+        <tr>
+          <td>New global</td>
+          <td>—</td>
+          <td><code>g_atrRef</code> (M30 ATR at pierce)</td>
+          <td>Set once at IDLE→ARMED, never updated</td>
+        </tr>
+        <tr>
+          <td>g_barCount role</td>
+          <td>Stall counter <em>and</em> ARMED_EXPIRY clock (same variable, both reset on extreme)</td>
+          <td>ARMED_EXPIRY clock only</td>
+          <td>Single, cleaner role</td>
+        </tr>
+        <tr>
+          <td>ARMED_EXPIRY</td>
+          <td>Fixed at 48 (structurally unreachable — safety net only)</td>
+          <td>Swept {12–72 step 12}</td>
+          <td>Now genuinely reachable — see Section 5</td>
+        </tr>
+        <tr>
+          <td>Removed input</td>
+          <td>N_BARS</td>
+          <td>—</td>
+          <td>Replaced by signal parameters below</td>
+        </tr>
+        <tr>
+          <td>New inputs</td>
+          <td>—</td>
+          <td>SIG_ATR_LEN, ATR_PCTILE</td>
+          <td>Signal lookback and contraction threshold</td>
+        </tr>
+        <tr>
+          <td>New indicator handle</td>
+          <td>—</td>
+          <td><code>g_hSigATR</code> — iATR(M30, SIG_ATR_LEN)</td>
+          <td>Distinct from existing H12 ATR handle</td>
+        </tr>
+        <tr>
+          <td>ATR_MIN_PIPS</td>
+          <td>4.5</td>
+          <td>4.5</td>
+          <td>Unchanged</td>
+        </tr>
+        <tr>
+          <td>MAGIC</td>
+          <td>20260930</td>
+          <td>20261001</td>
+          <td>New run identity</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="box warn" style="margin-top: 16px;">
+      <strong>What does NOT change:</strong> The BB pierce detection, SL anchor walk-and-stay logic, H12 ATR SL buffer, LOCKED→IDLE dual condition, OnTester criterion (WR × PF, min 50 trades), and all locked Stage 1 parameters remain identical to Stage 2 v2 and Stage 1.
+    </div>
+  </section>
+
+  <!-- ── 7. Parameters ── -->
+  <section>
+    <h2>7 · Parameter Reference</h2>
+
+    <h3>Locked (from Stage 1 — do not sweep)</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>BB_LEN</td><td><span class="tag locked">14</span></td><td>Bollinger Band period (H12)</td></tr>
+        <tr><td>BB_MULT</td><td><span class="tag locked">1.50</span></td><td>Bollinger Band standard deviation multiplier (H12)</td></tr>
+        <tr><td>ATR_LEN</td><td><span class="tag locked">14</span></td><td>H12 ATR period — SL buffer only, not the signal ATR</td></tr>
+        <tr><td>ATR_MULT</td><td><span class="tag locked">0.15</span></td><td>H12 ATR multiplier for SL buffer</td></tr>
+        <tr><td>ATR_MIN_PIPS</td><td><span class="tag locked">4.5</span></td><td>Minimum SL buffer floor in pips (carried from Stage 2 v2)</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Signal parameters — swept in this stage</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Phase 1</th><th>Phase 2</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>SIG_ATR_LEN</td>
+          <td><span class="tag sweep">3, 5, 7, 10, 14</span></td>
+          <td><span class="tag locked">Locked from P1</span></td>
+          <td>M30 ATR lookback (bars) for signal calculation. Short = reactive; long = smooth.</td>
+        </tr>
+        <tr>
+          <td>ARMED_EXPIRY</td>
+          <td><span class="tag sweep">12 → 72, step 12</span></td>
+          <td><span class="tag locked">Locked from P1</span></td>
+          <td>Max M30 bars ARMED before reset to IDLE. Now genuinely reachable — see Section 5.</td>
+        </tr>
+        <tr>
+          <td>ATR_PCTILE</td>
+          <td><span class="tag fixed">Fixed at 0.70</span></td>
+          <td><span class="tag sweep">0.50, 0.60, 0.70, 0.80, 0.90</span></td>
+          <td>Contraction threshold: entry fires when current ATR ≤ ATR_PCTILE × g_atrRef.</td>
+        </tr>
+        <tr>
+          <td>TP_R_MULT</td>
+          <td><span class="tag fixed">Fixed per run: 1.1 / 1.4 / 1.7 / 2.0</span></td>
+          <td><span class="tag fixed">Best TP from P1</span></td>
+          <td>Take-profit as a multiple of initial risk. Swept in Phase 3.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Starting defaults (fixed in Phase 1)</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Default</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>ATR_PCTILE</td>
+          <td><span class="tag fixed">0.70</span></td>
+          <td>30% contraction from pierce ATR. Moderate — not so aggressive (0.50, rarely fires) nor so loose (0.90, always fires). Neutral starting point.</td>
+        </tr>
+        <tr>
+          <td>SIG_ATR_LEN starting point</td>
+          <td><span class="tag fixed">14</span></td>
+          <td>Classic ATR default. On M30, 14 bars = 7 hours. Smooth without over-lagging. Neutral reference.</td>
+        </tr>
+        <tr>
+          <td>ARMED_EXPIRY starting point</td>
+          <td><span class="tag fixed">48 bars</span></td>
+          <td>24 hours of M30 bars. One full trading day — natural shelf life for an H12-level setup. Centre of the sweep range.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ── 8. Optimization Phases ── -->
+  <section>
+    <h2>8 · Optimization Sequence — 4 Phases</h2>
+
+    <div class="box note" style="margin-bottom: 20px;">
+      <strong>Structure:</strong> Maximum two parameters swept at a time. Phase 1 runs as four separate optimizer runs (one per TP value) — not a single four-parameter sweep. This keeps run counts manageable on the available hardware while covering the TP dimension.
+    </div>
+
+    <div class="phases">
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 1</div>
+        <div class="phase-title">SIG_ATR_LEN + ARMED_EXPIRY</div>
+        <ul>
+          <li>ATR_PCTILE fixed at 0.70</li>
+          <li>Run 4× independently: TP = 1.1, 1.4, 1.7, 2.0</li>
+          <li>SIG_ATR_LEN: {3, 5, 7, 10, 14} (5 values)</li>
+          <li>ARMED_EXPIRY: {12, 24, 36, 48, 60, 72} (6 values)</li>
+          <li>30 combos per run × 4 TP runs = 120 total</li>
+          <li>Identify signal shape and ATR_LEN/EXPIRY sweet spot</li>
+          <li>Kill if no combination clears PF ≥ 1.10</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 2</div>
+        <div class="phase-title">ATR_PCTILE</div>
+        <ul>
+          <li>SIG_ATR_LEN locked from Phase 1</li>
+          <li>ARMED_EXPIRY locked from Phase 1</li>
+          <li>Run at best TP from P1 (or 4× again if unclear)</li>
+          <li>Sweep: ATR_PCTILE {0.50, 0.60, 0.70, 0.80, 0.90}</li>
+          <li>Confirm contraction threshold sensitivity</li>
+          <li>Kill if locked value at boundary of feasible range</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 3</div>
+        <div class="phase-title">TP Sweep</div>
+        <ul>
+          <li>SIG_ATR_LEN, ARMED_EXPIRY, ATR_PCTILE all locked</li>
+          <li>Sweep: TP {1.1, 1.4, 1.7, 2.0}</li>
+          <li>Confirm or revise Stage 1's best TP of 1.7R</li>
+          <li>Monitor trade count — higher TP reduces count</li>
+          <li>Watch for stability vs single-value spikes</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 4</div>
+        <div class="phase-title">SIG_ATR_LEN + ARMED_EXPIRY (confirm)</div>
+        <ul>
+          <li>All params from Phases 1–3 locked</li>
+          <li>Re-run Phase 1 sweep at final locked TP</li>
+          <li>Verify Phase 1 result holds at the correct TP</li>
+          <li>Assess cluster tightness around locked params</li>
+          <li>Pass / Hold / Kill decision from this run</li>
+        </ul>
+      </div>
+
+    </div>
+  </section>
+
+  <!-- ── 9. Evaluation Metric ── -->
+  <section>
+    <h2>9 · Evaluation Metric</h2>
+    <div class="box accent">
+      <strong>OnTester criterion:</strong> <code>WR × PF</code> — Win Rate multiplied by Profit Factor, maximised by the optimiser. If total trades &lt; 50, return 0.0 (discard the result). This prevents the optimiser from finding parameter sets that over-filter to the point of statistical meaninglessness.
+    </div>
+
+    <h3>Stage 1 Baseline Reference</h3>
+    <div class="stat-row">
+      <div class="inline-stat"><span>PF</span><strong>0.956</strong></div>
+      <div class="inline-stat"><span>Trades</span><strong>1,777</strong></div>
+      <div class="inline-stat"><span>TP</span><strong>1.7R</strong></div>
+      <div class="inline-stat"><span>IS Period</span><strong>2015 – 2024</strong></div>
+      <div class="inline-stat"><span>Architecture</span><strong>H12 / M30</strong></div>
+    </div>
+    <p style="color:var(--muted); font-size:13px;">The baseline PF of 0.956 is the raw BB-pierce signal. The ATR contraction gate is expected to reduce trade count; the question is whether PF lifts enough to justify the reduction. The Stage 2 v2 stall gate achieved a best PF of approximately 0.97 at N_BARS=7 — universally sub-1.0 and below usable threshold. ATR contraction must meaningfully exceed that to pass.</p>
+  </section>
+
+  <!-- ── 10. What to Expect ── -->
+  <section>
+    <h2>10 · What to Expect</h2>
+
+    <h3>Trade count</h3>
+    <p>The ATR contraction gate will filter out setups where the pierce impulse does not measurably decay before ARMED_EXPIRY. Higher contraction requirements (lower ATR_PCTILE) filter more aggressively. Expect meaningful reduction from 1,777 baseline, but the reduction should be smaller than a tight CMO gate because the ATR condition is less binary. Trade count below ~300 should be treated with scepticism even if PF appears strong.</p>
+
+    <h3>SIG_ATR_LEN sensitivity</h3>
+    <p>Shorter SIG_ATR_LEN (3–5 bars) = very reactive ATR, responds quickly to individual wide or narrow bars. This may fire too easily on random intrabar compression rather than genuine sustained exhaustion. Longer SIG_ATR_LEN (10–14 bars) = smoother ATR, requires sustained compression across multiple bars to pull the average down. The sweep identifies where meaningful signal lives — expect the best cluster to sit somewhere in the 5–14 range based on the nature of M30 volatility on AUDUSD.</p>
+
+    <h3>ARMED_EXPIRY behaviour</h3>
+    <p>Unlike Stage 2 v2 where ARMED_EXPIRY was unreachable, here it genuinely limits how long we hold ARMED for a contraction that never arrives. Short expiry (12–24 bars = 6–12 hours) means the ATR must contract quickly after the pierce — tight, fewer trades, might miss slower exhaustion. Long expiry (60–72 bars = 30–36 hours) gives more time but risks capturing band-riding conditions. The sweep should reveal a natural cutoff.</p>
+
+    <h3>ATR_PCTILE (Phase 2)</h3>
+    <p>Values below 0.60 may rarely trigger — AUDUSD M30 ATR does not often halve within a single session. Values above 0.85 may barely differ from Stage 1 because the condition fires on nearly any non-extreme bar. The interesting range is likely 0.65–0.80. Look for a stable plateau rather than a single-value optimum.</p>
+
+    <h3>Cluster vs spike</h3>
+    <p>A robust result produces a cluster of neighbouring parameter values all performing similarly. A single isolated spike is overfit. Do not lock parameters on a spike — find the plateau. The combination of ATR_LEN and ARMED_EXPIRY producing the best result should be surrounded by neighbours within ~5% of its PF.</p>
+  </section>
+
+  <!-- ── 11. Pass / Hold / Kill ── -->
+  <section>
+    <h2>11 · Pass / Hold / Kill Framework</h2>
+    <p>Applied after Phase 4 robustness confirmation. Evaluated on IS period only.</p>
+
+    <div class="verdict-grid">
+      <div class="verdict-card pass">
+        <div class="verdict-label">Pass</div>
+        <div class="verdict-range">PF ≥ 1.20</div>
+        <div class="verdict-desc">Lock ATR contraction params. Move to Stage 3 planning.</div>
+      </div>
+      <div class="verdict-card hold">
+        <div class="verdict-label">Hold</div>
+        <div class="verdict-range">1.10 – 1.20</div>
+        <div class="verdict-desc">Marginal lift. Review trade count and cluster quality before deciding.</div>
+      </div>
+      <div class="verdict-card kill">
+        <div class="verdict-label">Kill</div>
+        <div class="verdict-range">PF &lt; 1.10</div>
+        <div class="verdict-desc">ATR contraction does not add sufficient value. Reassess signal or strategy.</div>
+      </div>
+    </div>
+
+    <div class="box kill" style="margin-top: 16px;">
+      <strong>Context note:</strong> Stage 2 v1 (CMO) and Stage 2 v2 (Stall Gate) have both been killed. ATR contraction is Stage 2 v3 and the last planned gate signal in this architecture before a broader strategy reassessment. If this also fails, the priority is to understand <em>why</em> the H12/M30 BB-pierce base does not benefit from momentum gating, rather than immediately generating a v4.
+    </div>
+  </section>
+
+  <!-- ── 12. Risks & Constraints ── -->
+  <section>
+    <h2>12 · Known Risks &amp; Constraints</h2>
+    <table>
+      <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Trade count collapse below 300</td>
+          <td>Discard any param set producing fewer than ~300 trades even if PF is strong. Do not widen ARMED_EXPIRY to compensate — that defeats the gate's purpose.</td>
+        </tr>
+        <tr>
+          <td>ATR_PCTILE boundary fit</td>
+          <td>If Phase 2 best threshold sits at 0.50 or 0.90 (boundary), expand the sweep range cautiously before locking. A boundary optimum may indicate the true peak is outside the tested range.</td>
+        </tr>
+        <tr>
+          <td>Short SIG_ATR_LEN noise</td>
+          <td>LEN=3 is likely too reactive — a single compressed bar pulls the ATR down temporarily. If Phase 1 optimum is LEN=3, treat with scepticism and examine the Phase 4 cluster for corroboration at LEN=5.</td>
+        </tr>
+        <tr>
+          <td>g_atrRef = 0.0 on indicator warmup</td>
+          <td>The M30 ATR handle requires SIG_ATR_LEN bars to warm up. If CopyBuffer returns empty on the first few bars of the IS period, g_atrRef may be set to 0.0 and the condition ATR ≤ 0.0 would never fire. OnInit should validate handle creation; OnTick should guard against g_atrRef == 0.0 before evaluating entry.</td>
+        </tr>
+        <tr>
+          <td>ATR naming collision</td>
+          <td>Two ATR handles exist in the same EA. H12 ATR (for SL) and M30 ATR (for signal) must use distinct global handle variables. Verify in code: <code>g_hATR</code> = H12, <code>g_hSigATR</code> = M30.</td>
+        </tr>
+        <tr>
+          <td>Isolated PF spike</td>
+          <td>Only lock parameters that sit within a cluster. A single-point spike is overfit regardless of magnitude.</td>
+        </tr>
+        <tr>
+          <td>OOS contamination</td>
+          <td>OOS period (01 Jan 2025 → present) is sealed. No optimisation, no preview, no interpretation of OOS data until formal walk-forward.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="footer">
+    AUD/USD MR+ME · Stage 2 v3 — ATR Contraction Signal Testing · H12/M30 · Prepared 30 Sep 2026 · OOS sealed — IS only
+  </div>
+
+</div>
+</body>
+</html>

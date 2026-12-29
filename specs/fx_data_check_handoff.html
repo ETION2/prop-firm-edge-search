@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Data Check Handoff</title>
+<style>
+:root{
+  --ground:#F5F6F3; --panel:#FFFFFF; --ink:#1A2326; --quiet:#5B686C; --rule:#D8DDD8;
+  --accent:#1E6A86; --accent-soft:#E3EFF3; --warn:#9A6414; --warn-soft:#F7EEDC; --code:#EEF1EE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+    --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+  --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+main{max-width:860px;margin:0 auto;padding:32px 20px 72px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin:8px 0}
+.meta{color:var(--quiet);font-size:14px;margin-bottom:28px}
+.part{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 26px;margin-bottom:28px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:5px;margin-bottom:10px}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--code);padding:12px 14px;border-radius:7px;overflow-x:auto;margin:10px 0}
+pre code{background:none;padding:0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--quiet);font-size:13px}
+td.n,th.n{font-variant-numeric:tabular-nums}
+.note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 7px 7px 0;margin:14px 0;font-size:15px}
+details{border-top:1px solid var(--rule);padding:12px 0}
+details:first-of-type{border-top:none}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}
+summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent);border-radius:7px;padding:7px 14px;cursor:pointer}
+#status{font-size:14px;color:var(--quiet)}
+.quiet{color:var(--quiet)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>FX Data Check Handoff</h1>
+<p class="meta">Structural flows, step 1 of 3 &middot; prepared 2026-12-23 &middot; Planning chat &rarr; MQL5 Code chat &middot; in-sample only (sealed period untouched)</p>
+
+<!-- ================= PART 1 ================= -->
+<section class="part" id="part1">
+  <span class="tag">Part 1 &middot; For Ethan</span>
+  <h2>What we are doing, in short</h2>
+
+  <p>One MT5 script that checks whether the minute data we need for the 4pm London fix and month-end tests actually exists, where it has holes, what the spread is at each slice time, and whether our server-to-London time conversion is correct. It looks at <strong>nothing about price behaviour</strong>, so it cannot bias the later tests.</p>
+
+  <h3>What it checks</h3>
+  <ul>
+    <li><strong>History depth:</strong> how far back M1 data goes for each of the 7 USD pairs and for US500.cash.</li>
+    <li><strong>Coverage and gaps:</strong> how much of the 12:00 to 20:00 London weekday window is present each year, the 15:55 to 16:05 fix window on its own, and a list of every gap with its date and length.</li>
+    <li><strong>Usable event days:</strong> days with a bar at every slice boundary. This decides how many events each cell really has.</li>
+    <li><strong>Spread at each slice time:</strong> replaces the placeholder costs in the plan.</li>
+    <li><strong>Time mapping:</strong> a check that the 8:30 New York data spike lands at 15:30 server time in every year, using bar size only.</li>
+    <li><strong>US500.cash:</strong> a bar exists at 23:00 server time (4pm New York) on weekdays, and the month-end direction rule has its inputs.</li>
+  </ul>
+
+  <h3>How</h3>
+  <ol>
+    <li>Give Part 2 below to the MQL5 coding chat (the copy button grabs it as text). Attach the old <code>CryptoFirstBar.mq5</code> v2.00 as the style reference.</li>
+    <li>Before running: in MT5, Tools &gt; Options &gt; Charts, set Max bars in history and Max bars in chart to Unlimited. M1 for 10 years is large and this setting can silently cut it.</li>
+    <li>Run the script once. It can take a while because MT5 may need to download M1 history.</li>
+    <li>Bring back to me: the CSV files and the whole Experts tab log.</li>
+  </ol>
+
+  <h3>Decided in Planning (change only by telling me)</h3>
+  <ul>
+    <li>The price at a boundary time is the <strong>open of the M1 bar that opens exactly at that time</strong>.</li>
+    <li>A boundary bar missing means the event is skipped. Nothing is filled in.</li>
+    <li>Month-end day = last Monday to Friday of the calendar month. If its bars are missing, the event is skipped, not moved to another day.</li>
+    <li>US500 "close" = the bar at 23:00 server time (16:00 New York, all year).</li>
+    <li>A pair-year is flagged LOW if fewer than 95% of its weekdays are usable. This is a flag only, not a verdict.</li>
+  </ul>
+
+  <h3>Left for after the results</h3>
+  <ul>
+    <li>What "5 of 7 pairs" becomes if some pairs fail the data check, and which pairs stay in.</li>
+    <li>Final cost bars from the measured spreads.</li>
+  </ul>
+
+  <div class="note">The script reports and flags. It never decides pass or fail. Interpretation stays in the Planning chat.</div>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<section class="part" id="part2">
+  <span class="tag">Part 2 &middot; For the MQL5 coding chat</span>
+  <h2>Spec: <span class="mono">FxDataCheck.mq5</span> (MQL5 script)</h2>
+  <div class="bar">
+    <button type="button" id="copyBtn">Copy Part 2 as text</button>
+    <span id="status" role="status"></span>
+  </div>
+
+  <div id="spec">
+
+  <details open>
+    <summary>1. Purpose and context</summary>
+    <p>Ethan is building an algorithmic-trading research pipeline in MQL5/MT5 for an FTMO $10k Swing account. This script is step 1 of 3 in testing two structural-flow events on FX: the daily 4pm London benchmark fix and the month-end hedge reset. Steps 2 and 3 (event studies) come later and need this check to pass first.</p>
+    <p>The script measures <strong>availability, gaps, spread and time mapping only</strong>. Follow the structure, commenting style, status logic, CSV-per-symbol and Experts-tab check conventions of the attached <span class="mono">CryptoFirstBar.mq5</span> v2.00. Reuse its loading, OOS clamp, first-bar logic and internal-consistency checks. Rebuild what the sections below say differs.</p>
+  </details>
+
+  <details open>
+    <summary>2. Hard rules</summary>
+    <ul>
+      <li><strong>OOS is sealed.</strong> No bar opened after <span class="mono">2024.12.31 23:59:59</span> server time may be read. Hard-clamp every copy in code, print the maximum bar time read per symbol, and check it, as in the crypto script. Include the PASS/FAIL line.</li>
+      <li>No trading calls, no indicators, no chart changes, no waiting for ticks.</li>
+      <li>Read <strong>bar times, counts, the spread field and the bar open price</strong>. For the time-mapping check also read high and low, used only as an absolute range. Do <strong>not</strong> output any signed price change, return, trend or statistic of price direction anywhere.</li>
+      <li>Report and flag only. No pass/fail verdict on the data. Never fill, interpolate or repair missing bars.</li>
+      <li>All timestamps are raw broker server time as MT5 returns them unless a column is explicitly labelled London.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>3. Symbols and inputs</summary>
+    <p>Symbols, exact names, no suffix: <span class="mono">EURUSD, GBPUSD, AUDUSD, NZDUSD, USDJPY, USDCAD, USDCHF, US500.cash</span>. Timeframe M1 for all. US500.cash gets its own checks (section 6G), the rest get 6A to 6F.</p>
+    <div class="tw"><table>
+      <tr><th>Input</th><th>Default</th><th>Meaning</th></tr>
+      <tr><td class="mono">InpSymbolList</td><td>the 8 above</td><td>Comma separated</td></tr>
+      <tr><td class="mono">InpRangeStart</td><td>2015.01.01 00:00</td><td>First day checked (server time)</td></tr>
+      <tr><td class="mono">InpRangeEnd</td><td>2024.12.31 23:59:59</td><td>Clamped to the OOS limit in code</td></tr>
+      <tr><td class="mono">InpGapMinMinutes</td><td>5</td><td>Smallest gap listed in the gaps CSV</td></tr>
+      <tr><td class="mono">InpUsableFlagPct</td><td>95.0</td><td>Pair-year flagged LOW below this percent of usable weekdays</td></tr>
+      <tr><td class="mono">InpLoadTimeoutSec</td><td>120</td><td>Per step, per symbol-year chunk</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>4. Time handling</summary>
+    <p>FTMO server time = New York time + 7 hours all year. In practice server = UTC+2 in winter and UTC+3 in summer, and the switch follows <strong>US</strong> daylight saving, not European. London follows <strong>UK</strong> daylight saving. So 16:00 London is 18:00 server most of the year and 19:00 server for about 3 to 5 weeks (second Sunday of March to the last Sunday of March, and the last Sunday of October to the first Sunday of November).</p>
+    <p><strong>Implement with rules, no hard-coded hours.</strong> Convert in the direction London &rarr; UTC &rarr; server, which avoids ambiguity at transitions:</p>
+    <ul>
+      <li><strong>UK:</strong> BST (UTC+1) from 01:00 UTC on the last Sunday of March until 01:00 UTC on the last Sunday of October; otherwise GMT (UTC+0).</li>
+      <li><strong>US:</strong> DST from 07:00 UTC on the second Sunday of March until 06:00 UTC on the first Sunday of November. Server offset is UTC+3 inside that span, UTC+2 outside it.</li>
+    </ul>
+    <p>Add a self-test at start-up that aborts if any vector fails (16:00 London on the date, expected server time):</p>
+    <div class="tw"><table>
+      <tr><th>London date</th><th>State</th><th>Server time</th></tr>
+      <tr><td>2024-01-15</td><td>UK GMT, US standard</td><td class="n">18:00</td></tr>
+      <tr><td>2024-03-20</td><td>UK GMT, US DST (mismatch weeks)</td><td class="n">19:00</td></tr>
+      <tr><td>2024-07-15</td><td>UK BST, US DST</td><td class="n">18:00</td></tr>
+      <tr><td>2024-11-01</td><td>UK GMT, US DST (mismatch weeks)</td><td class="n">19:00</td></tr>
+      <tr><td>2024-11-05</td><td>UK GMT, US standard</td><td class="n">18:00</td></tr>
+    </table></div>
+    <p>Classify every London date as <span class="mono">mismatch</span> if UK and US are in different DST states that day (second Sunday of March to last Sunday of March; last Sunday of October to first Sunday of November), else <span class="mono">normal</span>. This is used in 6F.</p>
+    <p>The historical convention for 2015 to 2024 must not be assumed. Section 6F tests it per year.</p>
+  </details>
+
+  <details open>
+    <summary>5. Event days and boundary times</summary>
+    <p>A <strong>London weekday</strong> is a Monday to Friday London calendar date. For each such date, build the boundary times in London, convert each to server time (section 4), and look up the M1 bar whose <strong>open time equals that server time exactly</strong>.</p>
+    <div class="tw"><table>
+      <tr><th>Set</th><th>Boundaries (London time)</th><th>Used for</th></tr>
+      <tr><td>Daily (8)</td><td class="mono">12:00, 14:00, 15:00, 15:55, 16:05, 17:00, 18:00, 20:00</td><td>Daily fix event study (7 slices)</td></tr>
+      <tr><td>Month-end (4)</td><td class="mono">15:00, 15:55, 16:05, 17:00</td><td>Month-end event study (3 slices)</td></tr>
+    </table></div>
+    <ul>
+      <li><strong>Window</strong> = London 12:00 to 20:00 inclusive on a weekday, 481 M1 bars expected per day. <strong>Fix window</strong> = London 15:55 to 16:05 inclusive, 11 bars expected per day.</li>
+      <li><strong>Usable daily day</strong> = all 8 daily boundary bars exist.</li>
+      <li><strong>Month-end day E</strong> = the last Monday to Friday London date of each calendar month. <strong>Usable month-end event</strong> = all 4 month-end boundary bars exist on E. If E is not usable, report it as unusable. Do not move to another day.</li>
+      <li>A missing boundary bar means the event is skipped. Never use a neighbouring bar.</li>
+    </ul>
+    <p>Expected sizes for sanity: about 2,610 London weekdays over 2015 to 2024 and exactly 120 month-end days per pair.</p>
+  </details>
+
+  <details open>
+    <summary>6. Measurements</summary>
+
+    <h3>6A. History depth and first bar (per symbol, M1)</h3>
+    <p>Same logic as the crypto script on M1: local first date before any copy, force sync, server first date, first bar returned by the copy, last in-sample bar, total bars, years. Same status order and the 48-hour first-bar offset rule. Flag <span class="mono">FIRST_BAR_AFTER_START</span> if the first M1 bar is after 2015.01.02. Print <span class="mono">TERMINAL_MAXBARS</span> and flag if it is below the number of bars needed for 2015 to 2024. M1 history depth is not known in advance, so some pairs may start later than 2015. That is a finding, not an error.</p>
+
+    <h3>6B. Window coverage (per pair, per year)</h3>
+    <p>For each London year: weekdays, expected window bars (481 &times; weekdays), window bars present, window coverage %, expected fix-window bars (11 &times; weekdays), fix-window bars present, fix-window coverage %. Year is the London calendar year of the weekday. Round to one decimal. Compare the rounded value with any cut-off, as in the crypto script.</p>
+
+    <h3>6C. Gaps (per pair)</h3>
+    <ul>
+      <li>Within each London weekday window, a <strong>gap</strong> is a run of consecutive missing M1 minutes. Gaps do not span days. List every gap of at least <span class="mono">InpGapMinMinutes</span> minutes: date, start and end in London, start in server, minutes.</li>
+      <li>A weekday with no window bars at all is listed once as <span class="mono">WHOLE_DAY</span> (minutes = 481).</li>
+      <li>Per pair-year also report counts of gaps at least 5, 30 and 120 minutes, the longest gap in minutes, and the number of WHOLE_DAY weekdays.</li>
+      <li>Report the longest run of consecutive WHOLE_DAY weekdays per pair, in days, with its start and end date. This is the equivalent of the <span class="mono">gaps&gt;5d</span> figure from the crypto logs.</li>
+    </ul>
+
+    <h3>6D. Usable event days (per pair, per year)</h3>
+    <p>Usable daily days, usable daily %, month-end events (should be 12 per full year), usable month-end events. Set <span class="mono">flag = LOW</span> if the daily usable % is below <span class="mono">InpUsableFlagPct</span>, using the rounded value. Also output the totals for 2015 to 2024 per pair. Also list the date of every unusable month-end event.</p>
+
+    <h3>6E. Spread at boundary times (per pair, per year, per boundary)</h3>
+    <p>Use the spread field of the boundary bar, in points. Convert to pips: all seven pairs have 3 or 5 digits (<span class="mono">SYMBOL_DIGITS</span>), so 10 points = 1 pip. Verify the digits and abort the pair with a clear message if it is something else. Report, for each of the 8 daily boundaries and each year: bars used, count of bars with spread 0, median pips, 90th percentile pips. Exclude zero-spread bars from the median and percentile but report how many there were. If more than 20% of a pair-year's boundary bars have spread 0, print an ATTENTION line, because historical spread may not have been recorded.</p>
+
+    <h3>6F. Time-mapping validation (per pair, per year)</h3>
+    <p>The 8:30 New York US data releases must appear at <strong>15:30 server time</strong> in every year if the server convention has not changed. Test it using absolute range only:</p>
+    <ul>
+      <li>For every London weekday, for every server minute-of-day from 14:00 to 17:00, take <span class="mono">(high &minus; low)</span> in pips. Average across the weekdays of the year, separately for <span class="mono">all</span> weekdays and for <span class="mono">mismatch</span> days only (section 4).</li>
+      <li>Report per pair, year and group: number of days, the server minute with the highest mean range, its mean range, the median of the mean ranges over 14:00 to 17:00, the rank of 15:30, and the top 3 minutes.</li>
+      <li>Flag <span class="mono">TIME_MAP_SUSPECT</span> if 15:30 is not in the top 3 for that pair-year-group. If the server had followed European instead of US daylight saving, the peak would sit one hour away on mismatch days, and the mismatch group exists to show that. Report only; do not interpret.</li>
+    </ul>
+
+    <h3>6G. US500.cash</h3>
+    <p>M1. The index "close" convention is the open of the M1 bar at <strong>23:00 server time</strong> (16:00 New York, valid all year, no DST logic needed).</p>
+    <ul>
+      <li>6A first-bar and depth logic as above.</li>
+      <li>Per year: number of Monday to Friday server dates, number with a bar at 23:00, percent, first and last date in range. List every weekday without a 23:00 bar in the US500 gaps CSV (kind <span class="mono">NO_2300_BAR</span>).</li>
+      <li>Month-end rule inputs. For each calendar month M in range, with E = last Monday to Friday of M, D = the Monday to Friday before E, and P = last Monday to Friday of the previous month: report whether bars at 23:00 server time exist on E_prev (P) and on D. <span class="mono">rule_inputs_ok = Y</span> only if both exist. Output dates and Y/N only. <strong>Do not output prices or the sign of the monthly change.</strong></li>
+      <li>Sanity only: any M1 open &le; 0, and any M1-to-M1 open jump above 2% (count and dates). Print counts, no price values.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>7. Loading approach</summary>
+    <ul>
+      <li>Use <span class="mono">CopyRates</span> (prices and spread are needed, so <span class="mono">CopyTime</span> is not enough). Load <strong>one calendar year at a time</strong>, process it, free the array. A year of M1 is about 370,000 bars.</li>
+      <li>Reuse the crypto script's force-sync and "count stopped growing and synchronized" loop, with the timeout.</li>
+      <li>Look up boundary bars with a binary search over the year's sorted time array, not nested loops.</li>
+      <li>Bars from the final London dates may fall in the next server year around midnight. Make sure boundary lookups across the year edge do not silently miss.</li>
+      <li>Append CSV rows as each symbol finishes so partial results survive a stop.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>8. Output files (MQL5/Files, stamped <span class="mono">YYYYMMDD_HHMM</span>)</summary>
+    <div class="tw"><table>
+      <tr><th>File</th><th>One row per</th><th>Columns</th></tr>
+      <tr><td class="mono">fxcheck_summary_*.csv</td><td>symbol</td><td class="mono">symbol, status, first_bar_server, first_bar_local, first_bar_copy, last_bar_in_sample, m1_bars, years, usable_daily_days_total, usable_daily_pct_total, monthend_usable_total, longest_missing_run_days, longest_missing_run_start, longest_missing_run_end, issues</td></tr>
+      <tr><td class="mono">fxcheck_byyear_*.csv</td><td>pair, year</td><td class="mono">symbol, year, weekdays, window_expected, window_bars, cov_window, fix_expected, fix_bars, cov_fix, whole_days_missing, gaps_ge5, gaps_ge30, gaps_ge120, longest_gap_min, usable_daily_days, usable_daily_pct, monthend_events, monthend_usable, flag</td></tr>
+      <tr><td class="mono">fxcheck_gaps_*.csv</td><td>gap</td><td class="mono">symbol, kind (GAP / WHOLE_DAY / NO_2300_BAR), london_date, start_london, end_london, start_server, minutes</td></tr>
+      <tr><td class="mono">fxcheck_spread_*.csv</td><td>pair, year, boundary</td><td class="mono">symbol, year, boundary_london, bars_used, zero_spread_bars, median_pips, p90_pips</td></tr>
+      <tr><td class="mono">fxcheck_timemap_*.csv</td><td>pair, year, group</td><td class="mono">symbol, year, group, days, peak_server_minute, peak_range_pips, median_range_pips, rank_1530, top3, flag</td></tr>
+      <tr><td class="mono">fxcheck_monthend_*.csv</td><td>pair (or US500), month</td><td class="mono">symbol, month, event_date_E, usable (Y/N), missing_boundaries; for US500: D_date, P_date, bar_P (Y/N), bar_D (Y/N), rule_inputs_ok</td></tr>
+      <tr><td class="mono">fxcheck_us500_byyear_*.csv</td><td>year</td><td class="mono">year, weekdays, bars_2300, pct, first_date, last_date, nonpositive_opens, jumps_over_2pct</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>9. Experts-tab output and checks</summary>
+    <ul>
+      <li>Header lines (version, "no trading", server-time note), then per-symbol progress with elapsed time, as in the crypto script.</li>
+      <li>Print a coverage grid per pair (year:window coverage with * if the usable flag is clear), the summary table, and the time-map table (rank of 15:30 per pair and year).</li>
+      <li><strong>CHECKS</strong> block, each with PASS/FAIL: OOS seal (max bar time read, per symbol and overall); the time-conversion self-test vectors from section 4; independent recount of bars returned vs copy count; sum of yearly bars equals total; weekdays per year is 260, 261 or 262 (2024 has 262) and month-end events per full year equals 12; CSV row counts equal rows expected; day-of-week formula check.</li>
+      <li><strong>Worked hand-check:</strong> for EURUSD 2018, print weekdays, expected window bars, bars present, coverage, and the first three listed gaps, so Ethan can verify one pair-year by eye.</li>
+      <li>ATTENTION lines for: any symbol NOT_FOUND or LOAD_FAILED; any <span class="mono">FIRST_BAR_AFTER_START</span>; low <span class="mono">TERMINAL_MAXBARS</span>; more than 20% zero spreads; any <span class="mono">TIME_MAP_SUSPECT</span>; any LOW pair-year. Flag, never fix.</li>
+      <li>No regression block: there is no earlier FX run to compare against.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>10. Do not</summary>
+    <ul>
+      <li>Do not read any bar after the clamp, even to "check" the end.</li>
+      <li>Do not compute returns, slice changes, averages of price change, z-scores or anything that tests the trading idea.</li>
+      <li>Do not fill missing bars, roll a month-end to another day, or change any cut-off or convention without telling Ethan.</li>
+      <li>Do not add pass/fail labels to the data.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>11. What to return to Ethan with the code</summary>
+    <p>The full .mq5 file, a short list of any places where the spec was ambiguous and what was chosen, and the list of ATTENTION conditions the script can raise. Keep changes to the conventions above to zero unless there is a technical reason, and state it plainly if so.</p>
+  </details>
+
+  </div>
+</section>
+
+<p class="quiet">After the run: Ethan returns the CSVs and the Experts log to the Planning chat. Planning then sets the scaled-down pair rule, replaces the placeholder costs with the measured spreads, and writes the daily-fix event-study handoff.</p>
+
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('copyBtn'), st=document.getElementById('status'), spec=document.getElementById('spec');
+  btn.addEventListener('click',function(){
+    var text='FxDataCheck.mq5 spec (MQL5 script)\n\n'+spec.innerText;
+    function fallback(){
+      var r=document.createRange(); r.selectNodeContents(spec);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      st.textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.';
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){st.textContent='Copied.';},fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

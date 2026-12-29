@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>ST S2 P1 — BB+CMO: CMO_LEN × ARMED_EXPIRY</title>
+<style>
+:root{--bg:#0d1117;--surface:#161b22;--border:#30363d;--text:#e6edf3;--muted:#8b949e;--accent:#58a6ff;--gold:#f0c040;--green:#3fb950;font-size:14px}
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:var(--bg);color:var(--text);font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;min-height:100vh;padding:24px}
+h1{font-size:1.5rem;font-weight:700;margin-bottom:4px}
+.subtitle{color:var(--muted);font-size:.85rem;margin-bottom:18px}
+.controls{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;align-items:center}
+button{padding:6px 14px;border-radius:6px;border:1px solid var(--border);background:var(--surface);color:var(--text);cursor:pointer;font-size:.82rem;transition:all .15s}
+button.active{background:var(--accent);color:#000;border-color:var(--accent)}
+button:hover:not(.active){border-color:var(--accent);color:var(--accent)}
+.sep{color:var(--border);padding:0 4px}
+.legend-row{display:flex;align-items:center;gap:16px;margin-bottom:18px;flex-wrap:wrap}
+.legend-item{display:flex;flex-direction:column;gap:3px}
+.legend-title{font-size:.72rem;color:var(--muted)}
+.legend-labels{display:flex;justify-content:space-between;width:180px;font-size:.72rem;color:var(--muted)}
+.legend-note{font-size:.76rem;color:var(--muted);align-self:flex-end;padding-bottom:3px}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:28px}
+.panel{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:14px 14px 10px}
+.panel h2{font-size:.95rem;font-weight:600;margin-bottom:10px;color:var(--accent)}
+canvas{display:block}
+.tooltip{position:fixed;background:#1c2128;border:1px solid var(--border);border-radius:6px;padding:8px 12px;font-size:.78rem;pointer-events:none;display:none;z-index:999;box-shadow:0 4px 16px rgba(0,0,0,.6);min-width:170px}
+.tooltip strong{color:var(--accent)}
+.analysis{background:var(--surface);border:1px solid var(--border);border-radius:10px;padding:22px;margin-top:4px}
+.analysis h2{font-size:1.1rem;font-weight:700;margin-bottom:14px;color:var(--accent)}
+.analysis h3{font-size:.95rem;font-weight:600;margin:16px 0 7px;color:var(--gold)}
+.analysis p,.analysis li{font-size:.84rem;line-height:1.65;color:#cdd9e5;margin-bottom:5px}
+.analysis ul{padding-left:18px}
+.analysis li{margin-bottom:5px}
+.tag{display:inline-block;padding:2px 7px;border-radius:4px;font-size:.72rem;font-weight:700;margin-right:4px;vertical-align:middle}
+.tag-green{background:#1a3a24;color:#3fb950;border:1px solid #2ea043}
+.tag-orange{background:#3a2a12;color:#e3b341;border:1px solid #9e6a03}
+.tag-red{background:#3a1a1a;color:#f85149;border:1px solid #6e1f1f}
+.tag-blue{background:#1a2a3a;color:#58a6ff;border:1px solid #1f6feb}
+table{border-collapse:collapse;margin:8px 0;font-size:.8rem;width:100%}
+th{background:#1c2128;padding:5px 10px;text-align:left;color:var(--muted);font-weight:600;border-bottom:1px solid var(--border)}
+td{padding:5px 10px;border-bottom:1px solid #21262d}
+tr:hover td{background:#1c2128}
+.note{background:#1c2128;border-left:3px solid var(--accent);padding:8px 12px;border-radius:0 4px 4px 0;font-size:.82rem;color:#cdd9e5;margin:8px 0}
+</style>
+</head>
+<body>
+<h1>ST S2 Phase 1 — BB + CMO Filter Sweep</h1>
+<div class="subtitle">AUDUSD H12/M30 · IS 2015–2024 · BB_LEN=14, BB_MULT=1.5 fixed · Sweep: CMO_LEN (3,5,7,9,11,13) × ARMED_EXPIRY (5–29 step=2) across 4 TP levels</div>
+
+<div class="controls">
+  <span style="color:var(--muted);font-size:.82rem">Metric:</span>
+  <button id="btnPF" class="active" onclick="setMetric('pf')">Profit Factor</button>
+  <button id="btnTC" onclick="setMetric('tc')">Trade Count</button>
+  <span class="sep">|</span>
+  <span style="color:var(--muted);font-size:.82rem">Colour Scale:</span>
+  <button id="btnUnified" class="active" onclick="setScale('unified')">Unified (cross-TP)</button>
+  <button id="btnLocal" onclick="setScale('local')">Per-Panel</button>
+</div>
+
+<div class="legend-row">
+  <div class="legend-item">
+    <div class="legend-title" id="legendTitle">Profit Factor (red=low → blue=high)</div>
+    <canvas id="legendCanvas" width="180" height="12" style="border-radius:3px"></canvas>
+    <div class="legend-labels"><span id="legendMin">0.7970</span><span id="legendMax">0.9768</span></div>
+  </div>
+  <div class="legend-note">green border = panel best &nbsp;|&nbsp; gold dashed = anchor (CMO=11, ARMED=9) &nbsp;|&nbsp; hover for values</div>
+</div>
+
+<div class="grid">
+  <div class="panel"><h2>TP = 1.1&times;</h2><canvas id="c11"></canvas></div>
+  <div class="panel"><h2>TP = 1.4&times;</h2><canvas id="c14"></canvas></div>
+  <div class="panel"><h2>TP = 1.7&times;</h2><canvas id="c17"></canvas></div>
+  <div class="panel"><h2>TP = 2.0&times;</h2><canvas id="c20"></canvas></div>
+</div>
+
+<div class="tooltip" id="tip"></div>
+
+<div class="analysis">
+<h2>&#x1F4CA; S2 Phase 1 Analysis &mdash; CMO_LEN &times; ARMED_EXPIRY</h2>
+
+<h3>Context &amp; Baseline</h3>
+<p>S1 anchor: <strong>BB_LEN=14, BB_MULT=1.5, TP=1.7 &rarr; PF=0.9562, TC=1777</strong>. S2 P1 adds a Chande Momentum Oscillator (CMO) filter with an FSM arm-timer (ARMED_EXPIRY). All 312 combinations remain sub-1.0 PF, confirming S2 P1 alone is insufficient for viability &mdash; but CMO=11 shows clear directional improvement at TP=1.1 and TP=1.4.</p>
+<div class="note">&#x26A0; TC drops significantly across all combinations. Best TP=1.7 cells: TC=683&ndash;872 vs S1&rsquo;s TC=1777 &mdash; a 50&ndash;60% reduction. Fewer trades reduce statistical confidence and amplify OOS variance.</div>
+
+<h3>1 &middot; Best CMO_LEN + ARMED Values to Carry Forward</h3>
+<table>
+  <tr><th>Priority</th><th>CMO_LEN</th><th>ARMED</th><th>Best TP</th><th>PF</th><th>TC</th><th>Notes</th></tr>
+  <tr><td>&#x2605;&#x2605;&#x2605;</td><td>11</td><td>9</td><td>1.7</td><td>0.9698</td><td>828</td><td>Broad CMO=11 cluster; clean pick at TP=1.7; primary recommend</td></tr>
+  <tr><td>&#x2605;&#x2605;&#x2605;</td><td>11</td><td>11</td><td>1.4</td><td>0.9768</td><td>939</td><td>Highest PF globally; strong TC; secondary recommend</td></tr>
+  <tr><td>&#x2605;&#x2605;&#x2606;</td><td>11</td><td>7</td><td>1.4</td><td>0.9732</td><td>707</td><td>High PF but TC=707 &mdash; concentration risk</td></tr>
+  <tr><td>&#x2605;&#x2605;&#x2606;</td><td>11</td><td>17&ndash;23</td><td>1.4</td><td>~0.954</td><td>~970</td><td>Stable plateau; lower PF but more robust ARMED range</td></tr>
+  <tr><td>&#x2605;&#x2606;&#x2606;</td><td>9</td><td>5</td><td>1.7</td><td>0.9709</td><td>683</td><td>Isolated spike &mdash; HIGH overfit risk; do not carry forward</td></tr>
+</table>
+<p><span class="tag tag-green">PRIMARY</span> <strong>CMO_LEN=11, ARMED=9</strong> &mdash; inside the widest validated cluster, performs well at TP=1.7, avoids isolated CMO=9/ARMED=5 anomaly.</p>
+<p><span class="tag tag-blue">SECONDARY</span> <strong>CMO_LEN=11, ARMED=11</strong> &mdash; highest absolute PF (0.9768 at TP=1.4), TC=939. Carry as comparison candidate.</p>
+
+<h3>2 &middot; Overfit Risk, Clusters &amp; Area Assessment</h3>
+<ul>
+  <li><span class="tag tag-green">WIDE / LOW RISK</span> <strong>CMO=11 at TP=1.1 and TP=1.4:</strong> ARMED=7 through ARMED=27 (11 values) all score PF &ge;0.937. A 20-step wide plateau &mdash; extremely robust, not a cherry-picked peak. High confidence that CMO=11 is genuinely discriminatory.</li>
+  <li><span class="tag tag-red">ISOLATED / HIGH RISK</span> <strong>CMO=9, ARMED=5 at TP=1.7 (PF=0.9709):</strong> Next-best CMO=9 cell is only 0.886 (ARMED=7). A single-cell spike &mdash; 85 PF-point gap to its neighbours. Classic overfitting. Do not use.</li>
+  <li><span class="tag tag-orange">MODERATE RISK</span> <strong>CMO=5 at TP=2.0 (PF ~0.956&ndash;0.966):</strong> Wide but flat. CMO=5 is very short-period &mdash; may be fitting noise. TC ~1150 is a positive sign. Watch in OOS before committing.</li>
+  <li><span class="tag tag-orange">AVOID</span> <strong>CMO=11, ARMED=5 (all TP):</strong> Consistently lower than ARMED=7+. The FSM needs at least ARMED=7 to arm correctly. Keep ARMED &ge; 7.</li>
+  <li><span class="tag tag-red">BOUNDARY COLLAPSE</span> <strong>CMO=13, ARMED=5 and CMO=13, ARMED=29:</strong> PF collapses to 0.797&ndash;0.841. Extreme boundary effects. Avoid CMO=13 in S2.</li>
+</ul>
+
+<h3>3 &middot; Recommended Re-Run for Granularity</h3>
+<p>Current CMO_LEN step=2 (3,5,7,9,11,13). The CMO=11 peak may be a step artefact. Confirm with step=1:</p>
+<ul>
+  <li><strong>CMO_LEN:</strong> 9, 10, 11, 12, 13 (step=1) &mdash; confirm 11 is the true local maximum</li>
+  <li><strong>ARMED_EXPIRY:</strong> 5&ndash;21 step=2 &mdash; ARMED=23&ndash;29 adds little and can be dropped</li>
+  <li><strong>TP scope:</strong> TP=1.4 and TP=1.7 only &mdash; drop TP=1.1 and TP=2.0 to reduce compute</li>
+  <li><strong>Expected:</strong> If CMO=10 or 12 challenges CMO=11, broaden further. If CMO=11 is clearly the peak, lock in and proceed to S2 P2.</li>
+</ul>
+<div class="note">This granularity pass is 5 &times; 9 &times; 2 = 90 combinations &mdash; fast and low-risk. It is the critical step before committing CMO=11 to the strategy stack.</div>
+
+<h3>4 &middot; S2 Readiness &amp; Implied Next Analysis</h3>
+<p>Sub-1.0 everywhere means CMO alone is not yet sufficient. Recommended development path:</p>
+<ul>
+  <li><span class="tag tag-blue">STEP 1</span> S2 P1 granularity run (CMO_LEN=9&ndash;13 step=1) as above</li>
+  <li><span class="tag tag-blue">STEP 2</span> S2 P2 &mdash; layer a second condition. Candidates: ATR filter (volatility gate), RSI threshold (momentum confirmation), CMO threshold (require |CMO| &gt; X, not just directional)</li>
+  <li><span class="tag tag-blue">STEP 3</span> S2 P3 &mdash; combined parameter sweep (CMO + second condition)</li>
+  <li><span class="tag tag-orange">WATCH</span> TC floor. If TC falls below ~600 per panel after filtering, statistical reliability degrades. Current TP=1.7 (CMO=11/ARMED=9) at TC=828 is borderline acceptable.</li>
+</ul>
+<p>Strategy is <strong>not ready for OOS</strong>. S2 P1 is a filter selection step, not final configuration. Continue the S2 development cycle.</p>
+
+<h3>5 &middot; TP-by-TP Summary</h3>
+<ul>
+  <li><strong>TP=1.1:</strong> CMO=11 sweeps the entire top tier. ARMED=7&ndash;27 all &ge;0.937. Very wide, very consistent. PF ceiling 0.968. TC remains above 730 for ARMED&ge;7.</li>
+  <li><strong>TP=1.4:</strong> CMO=11 dominant. Absolute best PF=0.9768 (ARMED=11). Plateau ARMED=7&ndash;27 all above 0.946. Best TP level for CMO=11.</li>
+  <li><strong>TP=1.7:</strong> CMO=11/ARMED=9 (PF=0.9698) is the clean carry-forward. CMO=9/ARMED=5 (0.9709) is isolated &mdash; skip. CMO=5 cluster is wide (~0.935&ndash;0.948) but at lower PF than CMO=11.</li>
+  <li><strong>TP=2.0:</strong> CMO=5 cluster dominates (PF &asymp;0.956&ndash;0.966). CMO=11 is weak here (PF~0.87&ndash;0.93). TP=2.0 diverges from the CMO=11 story &mdash; may not belong in S2 CMO strategy.</li>
+</ul>
+</div>
+
+<script>
+
+const DATA = {"1.1": {"3_5": [0.863335, 1591], "5_5": [0.877979, 1354], "7_5": [0.869639, 1072], "9_5": [0.878283, 732], "11_5": [0.906319, 548], "13_5": [0.796962, 440], "3_7": [0.870913, 1591], "5_7": [0.865003, 1367], "7_7": [0.877026, 1226], "9_7": [0.873373, 1019], "11_7": [0.964026, 731], "13_7": [0.907175, 578], "3_9": [0.868063, 1598], "5_9": [0.859962, 1378], "7_9": [0.894235, 1240], "9_9": [0.86113, 1112], "11_9": [0.947106, 941], "13_9": [0.876655, 724], "3_11": [0.863872, 1589], "5_11": [0.86657, 1381], "7_11": [0.906052, 1244], "9_11": [0.872898, 1132], "11_11": [0.96817, 1014], "13_11": [0.846901, 885], "3_13": [0.863306, 1594], "5_13": [0.874751, 1387], "7_13": [0.910833, 1247], "9_13": [0.877796, 1140], "11_13": [0.953148, 1034], "13_13": [0.861516, 969], "3_15": [0.865747, 1585], "5_15": [0.875974, 1388], "7_15": [0.908266, 1253], "9_15": [0.878805, 1148], "11_15": [0.937088, 1041], "13_15": [0.870003, 979], "3_17": [0.866891, 1586], "5_17": [0.869481, 1385], "7_17": [0.906893, 1254], "9_17": [0.874031, 1151], "11_17": [0.957344, 1050], "13_17": [0.875901, 984], "3_19": [0.868173, 1587], "5_19": [0.873627, 1385], "7_19": [0.904252, 1254], "9_19": [0.882462, 1156], "11_19": [0.957479, 1056], "13_19": [0.881591, 987], "3_21": [0.864705, 1586], "5_21": [0.881346, 1389], "7_21": [0.902714, 1253], "9_21": [0.888292, 1156], "11_21": [0.944957, 1055], "13_21": [0.887049, 986], "3_23": [0.865007, 1588], "5_23": [0.880314, 1390], "7_23": [0.90417, 1252], "9_23": [0.876762, 1149], "11_23": [0.953025, 1048], "13_23": [0.881374, 983], "3_25": [0.865167, 1588], "5_25": [0.878611, 1387], "7_25": [0.90258, 1251], "9_25": [0.869883, 1143], "11_25": [0.942175, 1044], "13_25": [0.876411, 986], "3_27": [0.865114, 1588], "5_27": [0.876488, 1389], "7_27": [0.899955, 1253], "9_27": [0.870381, 1145], "11_27": [0.944196, 1043], "13_27": [0.875762, 982], "3_29": [0.861446, 1583], "5_29": [0.873498, 1383], "7_29": [0.892593, 1250], "9_29": [0.866875, 1141], "11_29": [0.936589, 1039], "13_29": [0.874233, 983]}, "1.4": {"3_5": [0.894429, 1499], "5_5": [0.879839, 1260], "7_5": [0.875865, 998], "9_5": [0.934829, 708], "11_5": [0.93097, 540], "13_5": [0.83906, 425], "3_7": [0.910124, 1505], "5_7": [0.86521, 1265], "7_7": [0.886305, 1128], "9_7": [0.879666, 967], "11_7": [0.973213, 707], "13_7": [0.934706, 563], "3_9": [0.900509, 1502], "5_9": [0.865057, 1278], "7_9": [0.91392, 1141], "9_9": [0.897075, 1032], "11_9": [0.969784, 890], "13_9": [0.944452, 688], "3_11": [0.896993, 1493], "5_11": [0.866458, 1274], "7_11": [0.920418, 1141], "9_11": [0.900067, 1042], "11_11": [0.976766, 939], "13_11": [0.869964, 815], "3_13": [0.897602, 1495], "5_13": [0.879765, 1280], "7_13": [0.915788, 1142], "9_13": [0.890885, 1049], "11_13": [0.953542, 956], "13_13": [0.862643, 885], "3_15": [0.895139, 1490], "5_15": [0.877361, 1282], "7_15": [0.916844, 1146], "9_15": [0.894339, 1059], "11_15": [0.949524, 963], "13_15": [0.868869, 891], "3_17": [0.895045, 1490], "5_17": [0.873292, 1283], "7_17": [0.919256, 1149], "9_17": [0.893007, 1062], "11_17": [0.954204, 969], "13_17": [0.880258, 901], "3_19": [0.896586, 1491], "5_19": [0.88664, 1285], "7_19": [0.926476, 1151], "9_19": [0.901551, 1066], "11_19": [0.954631, 976], "13_19": [0.874603, 902], "3_21": [0.894574, 1488], "5_21": [0.890792, 1286], "7_21": [0.921148, 1150], "9_21": [0.895029, 1063], "11_21": [0.946498, 976], "13_21": [0.880445, 901], "3_23": [0.892086, 1488], "5_23": [0.888684, 1288], "7_23": [0.918679, 1152], "9_23": [0.891572, 1058], "11_23": [0.956349, 970], "13_23": [0.885174, 898], "3_25": [0.888361, 1487], "5_25": [0.887979, 1286], "7_25": [0.921777, 1152], "9_25": [0.88875, 1055], "11_25": [0.953555, 967], "13_25": [0.875503, 899], "3_27": [0.888317, 1487], "5_27": [0.875143, 1280], "7_27": [0.910216, 1151], "9_27": [0.885505, 1055], "11_27": [0.953236, 965], "13_27": [0.871414, 894], "3_29": [0.887476, 1483], "5_29": [0.87535, 1275], "7_29": [0.9031, 1149], "9_29": [0.88072, 1051], "11_29": [0.946147, 962], "13_29": [0.869788, 895]}, "1.7": {"3_5": [0.916437, 1394], "5_5": [0.944779, 1194], "7_5": [0.891104, 950], "9_5": [0.970897, 683], "11_5": [0.858938, 513], "13_5": [0.820567, 411], "3_7": [0.925327, 1401], "5_7": [0.935136, 1196], "7_7": [0.914998, 1056], "9_7": [0.88592, 922], "11_7": [0.912511, 672], "13_7": [0.928862, 526], "3_9": [0.915081, 1400], "5_9": [0.918657, 1207], "7_9": [0.922733, 1060], "9_9": [0.891065, 977], "11_9": [0.9698, 828], "13_9": [0.921082, 646], "3_11": [0.902287, 1399], "5_11": [0.923426, 1200], "7_11": [0.927651, 1059], "9_11": [0.888278, 990], "11_11": [0.957249, 872], "13_11": [0.903081, 773], "3_13": [0.921414, 1391], "5_13": [0.941806, 1204], "7_13": [0.915008, 1060], "9_13": [0.880882, 993], "11_13": [0.927857, 884], "13_13": [0.901874, 827], "3_15": [0.919813, 1387], "5_15": [0.939116, 1206], "7_15": [0.920719, 1064], "9_15": [0.889028, 1004], "11_15": [0.923669, 892], "13_15": [0.919612, 833], "3_17": [0.922698, 1387], "5_17": [0.934712, 1207], "7_17": [0.921602, 1066], "9_17": [0.890987, 1005], "11_17": [0.930869, 895], "13_17": [0.925704, 840], "3_19": [0.921784, 1388], "5_19": [0.947857, 1208], "7_19": [0.920053, 1064], "9_19": [0.894917, 1008], "11_19": [0.92398, 902], "13_19": [0.913213, 839], "3_21": [0.924742, 1385], "5_21": [0.947378, 1208], "7_21": [0.916291, 1064], "9_21": [0.885841, 1006], "11_21": [0.919473, 902], "13_21": [0.924647, 838], "3_23": [0.925666, 1387], "5_23": [0.946296, 1209], "7_23": [0.907611, 1068], "9_23": [0.878454, 1003], "11_23": [0.924751, 896], "13_23": [0.913881, 836], "3_25": [0.922834, 1387], "5_25": [0.943237, 1206], "7_25": [0.906494, 1066], "9_25": [0.870947, 1000], "11_25": [0.919486, 894], "13_25": [0.89977, 836], "3_27": [0.914426, 1384], "5_27": [0.929511, 1201], "7_27": [0.904198, 1065], "9_27": [0.872418, 999], "11_27": [0.9289, 891], "13_27": [0.90504, 830], "3_29": [0.914103, 1379], "5_29": [0.929184, 1196], "7_29": [0.895809, 1063], "9_29": [0.866279, 995], "11_29": [0.920478, 888], "13_29": [0.906377, 832]}, "2.0": {"3_5": [0.910494, 1325], "5_5": [0.961235, 1140], "7_5": [0.934569, 899], "9_5": [0.962119, 655], "11_5": [0.849071, 492], "13_5": [0.805553, 393], "3_7": [0.915386, 1329], "5_7": [0.960733, 1143], "7_7": [0.942279, 991], "9_7": [0.894672, 866], "11_7": [0.871141, 635], "13_7": [0.892992, 506], "3_9": [0.91023, 1331], "5_9": [0.963348, 1156], "7_9": [0.939398, 998], "9_9": [0.905662, 911], "11_9": [0.91634, 780], "13_9": [0.840808, 611], "3_11": [0.890915, 1332], "5_11": [0.959437, 1147], "7_11": [0.933226, 1002], "9_11": [0.905716, 923], "11_11": [0.913613, 824], "13_11": [0.859632, 726], "3_13": [0.90988, 1325], "5_13": [0.96302, 1150], "7_13": [0.917818, 1001], "9_13": [0.881705, 921], "11_13": [0.891196, 832], "13_13": [0.859897, 774], "3_15": [0.910801, 1321], "5_15": [0.95649, 1152], "7_15": [0.923376, 1006], "9_15": [0.898823, 931], "11_15": [0.881843, 838], "13_15": [0.87369, 778], "3_17": [0.913961, 1321], "5_17": [0.951705, 1153], "7_17": [0.924678, 1008], "9_17": [0.898414, 934], "11_17": [0.888866, 842], "13_17": [0.876842, 785], "3_19": [0.911952, 1320], "5_19": [0.96583, 1157], "7_19": [0.933067, 1008], "9_19": [0.904643, 936], "11_19": [0.87489, 845], "13_19": [0.870709, 789], "3_21": [0.911657, 1314], "5_21": [0.960601, 1152], "7_21": [0.917459, 1007], "9_21": [0.901374, 935], "11_21": [0.878112, 846], "13_21": [0.887545, 785], "3_23": [0.914963, 1317], "5_23": [0.959466, 1153], "7_23": [0.904141, 1008], "9_23": [0.892644, 932], "11_23": [0.867887, 840], "13_23": [0.861552, 782], "3_25": [0.91186, 1317], "5_25": [0.956989, 1149], "7_25": [0.905435, 1007], "9_25": [0.879416, 929], "11_25": [0.86365, 840], "13_25": [0.859894, 783], "3_27": [0.905336, 1314], "5_27": [0.93847, 1146], "7_27": [0.897086, 1004], "9_27": [0.880842, 928], "11_27": [0.874864, 836], "13_27": [0.864222, 777], "3_29": [0.899024, 1308], "5_29": [0.932306, 1139], "7_29": [0.887502, 1002], "9_29": [0.873395, 924], "11_29": [0.863686, 834], "13_29": [0.862648, 778]}};
+const CMO_LENS=[3,5,7,9,11,13];
+const ARMED_VALS=[5,7,9,11,13,15,17,19,21,23,25,27,29];
+const TP_LABELS=['1.1','1.4','1.7','2.0'];
+const CANVAS_IDS=['c11','c14','c17','c20'];
+const ANCHOR_CMO=11,ANCHOR_ARMED=9;
+const CELL_W=52,CELL_H=26;
+const PAD_L=42,PAD_R=8,PAD_T=10,PAD_B=36;
+const W=PAD_L+CELL_W*CMO_LENS.length+PAD_R;
+const H=PAD_T+CELL_H*ARMED_VALS.length+PAD_B;
+let metric='pf',scaleMode='unified';
+
+function computeGlobal(){
+  const pf=[],tc=[];
+  TP_LABELS.forEach(tp=>{CMO_LENS.forEach(c=>{ARMED_VALS.forEach(a=>{const v=DATA[tp][c+'_'+a];if(v){pf.push(v[0]);tc.push(v[1]);}});});});
+  return{pf:[Math.min(...pf),Math.max(...pf)],tc:[Math.min(...tc),Math.max(...tc)]};
+}
+function panelRange(tp){
+  const pf=[],tc=[];
+  CMO_LENS.forEach(c=>ARMED_VALS.forEach(a=>{const v=DATA[tp][c+'_'+a];if(v){pf.push(v[0]);tc.push(v[1]);}}));
+  return{pf:[Math.min(...pf),Math.max(...pf)],tc:[Math.min(...tc),Math.max(...tc)]};
+}
+function clamp(v,lo,hi){return Math.max(lo,Math.min(hi,v));}
+function pfColor(pf,lo,hi){
+  const t=clamp((pf-lo)/(hi-lo||1),0,1);
+  if(t<0.5){const u=t*2;return 'rgb('+Math.round(180+40*u)+','+Math.round(30+130*u)+','+Math.round(30-10*u)+')';}
+  else{const u=(t-0.5)*2;return 'rgb('+Math.round(220-190*u)+','+Math.round(160-60*u)+','+Math.round(20+190*u)+')';}
+}
+function tcColor(tc,lo,hi){
+  const t=clamp((tc-lo)/(hi-lo||1),0,1);
+  return 'rgb('+Math.round(15)+','+Math.round(60+130*t)+','+Math.round(80+40*t)+')';
+}
+function drawLegend(lo,hi){
+  const lc=document.getElementById('legendCanvas');
+  const lx=lc.getContext('2d');
+  const g=lx.createLinearGradient(0,0,180,0);
+  for(let i=0;i<=20;i++){const t=i/20,v=lo+(hi-lo)*t;g.addColorStop(t,metric==='pf'?pfColor(v,lo,hi):tcColor(v,lo,hi));}
+  lx.fillStyle=g;lx.fillRect(0,0,180,12);
+  document.getElementById('legendMin').textContent=metric==='pf'?lo.toFixed(4):lo.toFixed(0);
+  document.getElementById('legendMax').textContent=metric==='pf'?hi.toFixed(4):hi.toFixed(0);
+  document.getElementById('legendTitle').textContent=metric==='pf'?'Profit Factor (red=low → blue=high)':'Trade Count (dark=low → bright=high)';
+}
+function drawPanel(tp,idx){
+  const canvas=document.getElementById(CANVAS_IDS[idx]);
+  canvas.width=W;canvas.height=H;
+  const ctx=canvas.getContext('2d');
+  const global=computeGlobal(),local=panelRange(tp);
+  const range=scaleMode==='unified'?global:local;
+  const lo=metric==='pf'?range.pf[0]:range.tc[0];
+  const hi=metric==='pf'?range.pf[1]:range.tc[1];
+  let bestKey='',bestVal=-Infinity;
+  CMO_LENS.forEach(c=>ARMED_VALS.forEach(a=>{
+    const v=DATA[tp][c+'_'+a];
+    if(v){const val=metric==='pf'?v[0]:v[1];if(val>bestVal){bestVal=val;bestKey=c+'_'+a;}}
+  }));
+  const armedDisp=[...ARMED_VALS].reverse();
+  CMO_LENS.forEach((c,ci)=>{
+    armedDisp.forEach((a,ai)=>{
+      const v=DATA[tp][c+'_'+a];if(!v)return;
+      const val=metric==='pf'?v[0]:v[1];
+      const col=metric==='pf'?pfColor(val,lo,hi):tcColor(val,lo,hi);
+      const x=PAD_L+ci*CELL_W,y=PAD_T+ai*CELL_H;
+      ctx.fillStyle=col;ctx.fillRect(x,y,CELL_W-1,CELL_H-1);
+      ctx.fillStyle='rgba(0,0,0,0.85)';ctx.font='9px monospace';
+      ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(metric==='pf'?val.toFixed(3):val.toString(),x+CELL_W/2,y+CELL_H/2);
+    });
+  });
+  if(bestKey){
+    const parts=bestKey.split('_');const bc=+parts[0],ba=+parts[1];
+    const bci=CMO_LENS.indexOf(bc),bai=armedDisp.indexOf(ba);
+    if(bci>=0&&bai>=0){ctx.strokeStyle='#3fb950';ctx.lineWidth=2;ctx.strokeRect(PAD_L+bci*CELL_W+1,PAD_T+bai*CELL_H+1,CELL_W-3,CELL_H-3);}
+  }
+  const aci=CMO_LENS.indexOf(ANCHOR_CMO),aai=armedDisp.indexOf(ANCHOR_ARMED);
+  if(aci>=0&&aai>=0){
+    ctx.strokeStyle='#f0c040';ctx.lineWidth=2;ctx.setLineDash([4,3]);
+    ctx.strokeRect(PAD_L+aci*CELL_W+1,PAD_T+aai*CELL_H+1,CELL_W-3,CELL_H-3);
+    ctx.setLineDash([]);
+  }
+  ctx.fillStyle='#8b949e';ctx.font='10px sans-serif';
+  ctx.textAlign='center';ctx.textBaseline='top';
+  CMO_LENS.forEach((c,ci)=>{ctx.fillText(c,PAD_L+ci*CELL_W+CELL_W/2,PAD_T+ARMED_VALS.length*CELL_H+4);});
+  ctx.fillStyle='#58a6ff';ctx.font='9.5px sans-serif';
+  ctx.fillText('CMO_LEN',PAD_L+CMO_LENS.length*CELL_W/2,PAD_T+ARMED_VALS.length*CELL_H+18);
+  ctx.fillStyle='#8b949e';ctx.font='10px sans-serif';
+  ctx.textAlign='right';ctx.textBaseline='middle';
+  armedDisp.forEach((a,ai)=>{ctx.fillText(a,PAD_L-5,PAD_T+ai*CELL_H+CELL_H/2);});
+  ctx.save();ctx.translate(12,PAD_T+ARMED_VALS.length*CELL_H/2);ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#58a6ff';ctx.font='9.5px sans-serif';ctx.textAlign='center';ctx.textBaseline='middle';
+  ctx.fillText('ARMED_EXPIRY',0,0);ctx.restore();
+  return{lo,hi};
+}
+function drawAll(){
+  let first=null;
+  TP_LABELS.forEach((tp,idx)=>{const r=drawPanel(tp,idx);if(idx===0)first=r;});
+  if(first)drawLegend(first.lo,first.hi);
+}
+function setupTooltip(canvasId,tp){
+  const canvas=document.getElementById(canvasId);
+  const tip=document.getElementById('tip');
+  const armedDisp=[...ARMED_VALS].reverse();
+  canvas.addEventListener('mousemove',e=>{
+    const rect=canvas.getBoundingClientRect();
+    const mx=e.clientX-rect.left,my=e.clientY-rect.top;
+    const ci=Math.floor((mx-PAD_L)/CELL_W),ai=Math.floor((my-PAD_T)/CELL_H);
+    if(ci<0||ci>=CMO_LENS.length||ai<0||ai>=ARMED_VALS.length){tip.style.display='none';return;}
+    const cmo=CMO_LENS[ci],armed=armedDisp[ai];
+    const v=DATA[tp][cmo+'_'+armed];
+    if(!v){tip.style.display='none';return;}
+    const isAnchor=(cmo===ANCHOR_CMO&&armed===ANCHOR_ARMED);
+    tip.style.display='block';
+    tip.style.left=(e.clientX+14)+'px';
+    tip.style.top=(e.clientY-10)+'px';
+    tip.innerHTML='<strong>CMO_LEN='+cmo+', ARMED_EXPIRY='+armed+'</strong> '+(isAnchor?'<span style="color:#f0c040">◎ ANCHOR</span>':'')+'<div style="margin-top:6px;line-height:1.7">PF: <strong style="color:#58a6ff">'+v[0].toFixed(6)+'</strong><br>TC: <strong style="color:#3fb950">'+v[1]+'</strong><br>TP: <strong>'+tp+'×</strong></div>';
+  });
+  canvas.addEventListener('mouseleave',()=>{tip.style.display='none';});
+}
+function setMetric(m){metric=m;document.getElementById('btnPF').classList.toggle('active',m==='pf');document.getElementById('btnTC').classList.toggle('active',m==='tc');drawAll();}
+function setScale(s){scaleMode=s;document.getElementById('btnUnified').classList.toggle('active',s==='unified');document.getElementById('btnLocal').classList.toggle('active',s==='local');drawAll();}
+CANVAS_IDS.forEach((id,i)=>setupTooltip(id,TP_LABELS[i]));
+drawAll();
+
+</script>
+</body>
+</html>

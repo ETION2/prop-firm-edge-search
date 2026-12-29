@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Event Testing Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:10px;margin:0 0 32px;flex-wrap:wrap}
+nav a{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;border-radius:4px}
+nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 4px;text-wrap:balance}
+h3{font-size:18px;margin:32px 0 8px;padding-top:6px;border-top:1px solid var(--line);text-wrap:balance}
+p,li{max-width:70ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;margin:16px 0;max-width:70ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+hr.split{border:0;border-top:2px solid var(--ink);margin:56px 0 28px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:#FFF2A8;color:#1B2430;padding:0 3px}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">FX scan &middot; Event testing</div>
+  <h1>FX Event Testing Handoff</h1>
+  <p>Part 1 is the short summary for Ethan. Part 2 is the specification for the Claude chat that writes the MQL5 scripts.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+</nav>
+
+<!-- ============ PART 1 ============ -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<h3>Purpose</h3>
+<ul>
+  <li>Measure first, build later. Before any strategy design, we test whether an FX pair behaves in a way worth building on.</li>
+  <li>The scan runs across the chosen FTMO FX pairs. A result is a <strong>candidate</strong>, not an edge. It only means a pair and timeframe is worth following up.</li>
+  <li>The AUDUSD results are prior evidence only. Mean reversion closed on frequency, and trend following closed on no persistence (0 of 64 cells).</li>
+</ul>
+
+<h3>The two tests</h3>
+<ul>
+  <li><strong>Test 1, persistence (run on every pair).</strong> If the last N bars closed net up (or down), did the next N bars also close net up (or down)? Above 50% continuation points to trend following. Below 50% points to mean reversion. One test, two possible readings.</li>
+  <li><strong>Test 2, frequency counter (run on reversion candidates only).</strong> How often a bar closes outside its own Bollinger Band. It counts opportunities. It says nothing about whether price reverts, which is why it comes second. If a pair doesn't show reversion in Test 1, its counts are not interpreted.</li>
+</ul>
+
+<h3>Settings</h3>
+<ul>
+  <li><strong>Data:</strong> 2015-01-01 to 2024-12-31 only. OOS (2025 onward) is sealed.</li>
+  <li><strong>Timeframes:</strong> M15, M30, H1, H4, H6, H8, H12, D1.</li>
+  <li><strong>N (bars):</strong> 1, 3, 5, 10. N bars on a timeframe is the time horizon (H1, N=3 is three hours).</li>
+  <li><strong>Non-overlapping windows:</strong> a single move is never counted many times. Offset 0 is the test. Offset N is a confirmation check and is never pooled with offset 0.</li>
+  <li><strong>Move size:</strong> measured in ATR units for comparing pairs, and in pips for the cost check.</li>
+  <li><strong>Pairs:</strong> <mark>shortlist to be chosen</mark>.</li>
+</ul>
+
+<h3>Evidence rules (fixed before any run)</h3>
+<ul>
+  <li>Strength: <mark>pass bar to be set before the first run</mark>. With many pairs and cells, chance passes are expected, so the bar is stricter than z = 2 (working idea: about z = 3).</li>
+  <li>Consistency: the same direction in about 7 of 10 years.</li>
+  <li>A pattern: neighbouring timeframes and Ns agree, not one lone cell.</li>
+  <li>Confirmation: a candidate is checked once on 2010&ndash;2014, which was never used for design.</li>
+  <li>Cost: follow-through must exceed the real round-trip cost. Spread is looked up per pair for candidates only (MT5 gives no historical spread).</li>
+  <li>If nothing passes, we stop. The rule is not loosened afterwards.</li>
+</ul>
+
+<h3>How you will run it</h3>
+<ol>
+  <li>Compile the script in MetaEditor (F7), then drag it onto any chart from Navigator &gt; Scripts.</li>
+  <li>Check the Experts tab (Ctrl+T) for the data-depth report and checks.</li>
+  <li>Bring the CSV files from File &gt; Open Data Folder &gt; MQL5 &gt; Files back to the planning chat.</li>
+</ol>
+
+<div class="callout">
+  <p><strong>Parked note (not in this scan):</strong> filtering events by how big the move before was (for example only moves above 2 ATR). Reversion could hide inside large moves and be averaged away in the unconditional test. Revisit only for candidates.</p>
+</div>
+
+<h3>Open items</h3>
+<ul>
+  <li>Pass bar, shortlist and the offset-N rule are decided tomorrow, before any scan is run.</li>
+  <li>Per-pair spreads are a manual lookup for candidates.</li>
+  <li>The $5 per lot commission scope (per side or per round turn) is unconfirmed.</li>
+</ul>
+</section>
+
+<hr class="split">
+
+<!-- ============ PART 2 ============ -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> update two existing MQL5 <strong>Scripts</strong> (no trading). Script A, the persistence scan, measures return persistence for a list of FX symbols across timeframes and look-back lengths. Script B, the frequency counter, counts Bollinger Band outside closes for a list of symbols.</p>
+  <p><strong>Why:</strong> A decides which pairs and timeframes are candidates. B counts reversion opportunities for candidates. Judging results is done in the planning chat, not in the scripts.</p>
+  <p>Both scripts already exist for AUDUSD. This task is a generalisation, not a rewrite: keep the existing logic and make only the changes below.</p>
+</div>
+
+<h3>1. Hard rules (both scripts)</h3>
+<ul>
+  <li><strong>OOS is sealed.</strong> 01 Jan 2025 onward must never be read or counted. Hard-clamp the end of every range to <code>2024.12.31 23:59:59</code> in code, whatever an input says, and print a warning if the clamp fires. Print the maximum bar time used.</li>
+  <li>No trading functions (<code>OrderSend</code>, <code>CTrade</code> and similar).</li>
+  <li>Ethan is learning C++. Plain, well-commented code and clear function names. No warnings on compile.</li>
+  <li>Closed bars only. The forming bar is never used. Prices are bid closes. Bars follow broker server time.</li>
+  <li>Must run with the market closed and not wait for ticks.</li>
+</ul>
+
+<h3>2. Changes common to both scripts</h3>
+<ul>
+  <li><strong>Symbol list:</strong> a comma-separated input (for example <code>AUDUSD,EURUSD,USDJPY</code>). Loop over it. Call <code>SymbolSelect</code> for each. If a symbol is not found, print a clear message, skip it and continue. The broker name may carry a suffix.</li>
+  <li><strong>One CSV per run</strong> with a <code>symbol</code> column added as the first column. The file name carries a timestamp, not a symbol.</li>
+  <li><strong>Pip size per symbol:</strong> <code>10 * point</code> if the symbol's digits are 3 or 5, otherwise <code>point</code>. This handles JPY pairs. Read it with <code>SymbolInfoInteger</code>/<code>SymbolInfoDouble</code>, not the chart's <code>_Digits</code>/<code>_Point</code>.</li>
+  <li><strong>History per symbol and timeframe:</strong> request explicitly with <code>CopyRates</code> from 2014.01.01 and retry in a loop with <code>Sleep</code> (up to about 60 s) until the bar count stops growing and <code>SERIES_SYNCHRONIZED</code> is true. This fixed the earlier M15/M30 shortfall. Never silently produce rows from partial history.</li>
+  <li><strong>Data-depth report per symbol and timeframe:</strong> bars loaded, earliest and latest bar time, bars inside 2015&ndash;2024, and gaps larger than 5 days. Add a <code>data_start_ok</code> column (true if the earliest bar is on or before 2015.01.01) to every output row, and warn in the log when false.</li>
+  <li>Keep the timeframe list, N list and similar settings as inputs with the defaults below.</li>
+</ul>
+
+<h3>3. Script A: persistence scan</h3>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Item</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>Timeframes</td><td><code>M15, M30, H1, H4, H6, H8, H12, D1</code> (8)</td></tr>
+    <tr><td>N (bars)</td><td>1, 3, 5, 10</td></tr>
+    <tr><td>Offsets</td><td>0 and N, reported separately and never pooled. Offset 0 is the test. Offset N is the confirmation check.</td></tr>
+    <tr><td>Range</td><td>2015.01.01 to 2024.12.31 23:59:59 (clamped)</td></tr>
+    <tr><td>Rows</td><td>8 &times; 4 &times; 2 = 64 per symbol</td></tr>
+  </tbody>
+</table>
+</div>
+
+<p><strong>Definitions (unchanged from the existing script):</strong></p>
+<ul>
+  <li>Test at bar <code>t</code>: <code>before = close[t] - close[t-N]</code>, <code>after = close[t+N] - close[t]</code>. Direction is the sign of each. If either is exactly 0 it is a tie, excluded from rates and counted in <code>n_ties</code>. Continuation means the same sign.</li>
+  <li>In range: the first bar of the before window opens on or after 2015.01.01 and the last bar of the after window opens on or before the clamped end.</li>
+  <li>Non-overlapping: tests are spaced <code>2N</code> bars apart, starting at the first in-range index plus the offset (0 or N).</li>
+  <li>ATR(14) is the simple average of true range over the 14 bars ending at <code>t</code>, on that timeframe. Pre-2015 history may be used for warm-up.</li>
+  <li><code>follow = sign(before) * after</code>, reported in pips and in ATR units (<code>follow / ATR[t]</code>). The ATR unit is the headline measure, because pips are not comparable across pairs.</li>
+  <li>Year is the calendar year of the open time of bar <code>t</code>.</li>
+  <li>Weekend or rollover-spanning tests are kept and counted in <code>n_weekend_span</code> (gaps over 1 day on intraday, over 3 days on D1), for information.</li>
+</ul>
+
+<p><strong>Output 1:</strong> <code>persist_summary_&lt;YYYYMMDD_HHMM&gt;.csv</code>, one row per (symbol, timeframe, N, offset).</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>symbol, tf, N, offset</code></td><td>Identifiers</td></tr>
+    <tr><td><code>data_start_ok</code></td><td>See section 2</td></tr>
+    <tr><td><code>n_events, n_ties, n_before_up, n_before_dn</code></td><td>Counts (n_events excludes ties)</td></tr>
+    <tr><td><code>cont_rate</code></td><td>Share of tests where after has the same sign as before</td></tr>
+    <tr><td><code>z_cont</code></td><td><code>(cont_rate - 0.5) / (0.5 / sqrt(n_events))</code>. Positive points to continuation, negative to reversion.</td></tr>
+    <tr><td><code>p_up_after_up, p_up_after_dn</code></td><td>P(after up | before up) and P(after up | before down)</td></tr>
+    <tr><td><code>gap, z_gap</code></td><td><code>p_up_after_up - p_up_after_dn</code>, and its z-score using <code>sqrt(p1(1-p1)/n1 + p2(1-p2)/n2)</code></td></tr>
+    <tr><td><code>mean_follow_atr, mean_follow_pips</code></td><td>Mean follow-through</td></tr>
+    <tr><td><code>mean_abs_after_pips</code></td><td>Mean absolute size of the after move</td></tr>
+    <tr><td><code>years_cont_gt50, years_cont_lt50, years_counted</code></td><td>Years with cont_rate above and below 0.5, out of years with at least 5 events (the below count is new, for reversion)</td></tr>
+    <tr><td><code>n_weekend_span</code></td><td>Informational</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>Output 2:</strong> <code>persist_byyear_&lt;YYYYMMDD_HHMM&gt;.csv</code> with columns <code>symbol, tf, N, offset, year, n_events, cont_rate, mean_follow_atr</code>.</p>
+<ul>
+  <li>Do not apply a pass or fail label in the script. The pass bar is applied in the planning chat.</li>
+  <li>Experts tab: the data-depth report, the self-test result, and a compact table per symbol (offset 0): <code>tf, N, n_events, cont_rate, z_cont</code>.</li>
+</ul>
+
+<h3>4. Script B: frequency counter</h3>
+<p>Run on reversion candidates only. Same definitions as the existing script.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Item</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>Timeframes</td><td>M15, M30, H1, H4, H6, H8, H12, D1 (M15, M30, H6 added to match Script A)</td></tr>
+    <tr><td>BB_LEN</td><td>10 to 60, step 5 (11 values)</td></tr>
+    <tr><td>BB_MULT</td><td>1.0 to 3.0, step 0.1 (21 values, integer index loop to avoid floating point drift)</td></tr>
+    <tr><td>Windows</td><td>A: 2015.01.01 to 2024.12.31. B: earliest available bar to 2024.12.31.</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><strong>Event:</strong> a closed bar whose close is strictly outside its own Bollinger Band (SMA of LEN closes &plusmn; MULT &times; population SD, divisor N) on the same timeframe. <strong>All-outside</strong> counts every such bar. <strong>Fresh</strong> counts the first outside close after a bar that was not outside on that side.</li>
+  <li>Bands use all history before the window as warm-up. A bar is counted only if its open time lies inside the window.</li>
+  <li>Prefix sums for speed (subtract a constant before squaring). Clamp tiny negative variance to 0.</li>
+  <li><strong>Output:</strong> <code>S1_counter_&lt;YYYYMMDD_HHMM&gt;.csv</code>, one row per (symbol, tf, bb_len, bb_mult), with <code>symbol</code> first and <code>data_start_ok</code> included. Keep the existing wide columns: <code>len_trading_days</code>, then <code>A_bars</code>, <code>A_all_up/dn/total</code>, <code>A_fresh_up/dn/total</code>, and the same seven columns for B. Bars per day for <code>len_trading_days</code>: M15 = 96, M30 = 48, H1 = 24, H4 = 6, H6 = 4, H8 = 3, H12 = 2, D1 = 1.</li>
+  <li>Experts tab: the data-depth report, then for LEN 20 and MULT 2.0 one line per symbol and timeframe with window A fresh total. Do not print all rows.</li>
+</ul>
+
+<h3>5. Validation (required before handing back)</h3>
+<ul class="checks">
+  <li><strong>A, hand-check:</strong> for one symbol (H12, N=3, offset 0), print the first 5 tests (times, before, after, signs) for comparison against the chart.</li>
+  <li><strong>A, event counts:</strong> <code>n_events + n_ties</code> should be close to <code>bars_in_range / (2N)</code>. Print both.</li>
+  <li><strong>A, random-walk self-test:</strong> run the same code on a synthetic random walk with the same number of bars. <code>cont_rate</code> should sit near 0.5 and <code>z_cont</code> near 0, with only an occasional |z| above 2.</li>
+  <li><strong>A, sanity:</strong> continuation plus reversal plus ties equals the number of tests.</li>
+  <li><strong>B, cross-check:</strong> one combination (H12, LEN 20, MULT 2.0) against MT5's built-in <code>iBands</code> via <code>CopyBuffer</code>. Bands should agree to about 1e-7 and counts should match. Fresh total must not exceed all total, and counts must fall as MULT rises.</li>
+  <li><strong>JPY check:</strong> run on one JPY pair and confirm the pip size is 0.01 (not 0.0001) and that pips values look sensible.</li>
+  <li><strong>OOS check (both):</strong> confirm no bar with an open time after 2024.12.31 is read or counted.</li>
+  <li>Hand back the full <code>.mq5</code> files, the compile result, and a list of assumptions. If you cannot compile or run MT5, say so and build the self-checks into the scripts, marked unverified until Ethan runs them.</li>
+</ul>
+
+<h3>6. How the results will be judged (context, not for the script)</h3>
+<div class="callout warn">
+  <p>Candidates are judged in the planning chat against rules fixed before any run: a strict pass bar (<mark>to be set</mark>) that accounts for the number of cells tested, consistency across years, agreement across neighbouring timeframes and Ns, a one-time confirmation on 2010&ndash;2014, and then a cost check against the real spread. A candidate is not an edge.</p>
+  <p>Scripts A and B must not be run until the shortlist and pass bar are fixed.</p>
+</div>
+
+<h3>7. Out of scope</h3>
+<ul>
+  <li>Entries, exits, stops, signals, position sizing and any strategy logic.</li>
+  <li>Filtering events by the size of the prior move (parked).</li>
+  <li>Higher/lower timeframe combinations and ADX (a later step, for candidates only).</li>
+  <li>Spread and cost analysis (a manual lookup for candidates).</li>
+  <li>Any data after 2024.12.31.</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

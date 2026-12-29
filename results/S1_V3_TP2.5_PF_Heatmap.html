@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S1 V3 TP 2.5 – PF Heatmap (AUDUSD)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f1117;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 40px 32px;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  h1 {
+    font-size: 20px;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+    letter-spacing: 0.02em;
+  }
+  .subtitle {
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 40px;
+  }
+  .panel {
+    background: #1e2330;
+    border: 1px solid #2d3548;
+    border-radius: 12px;
+    padding: 28px 28px 20px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  canvas { display: block; border-radius: 4px; }
+  .axis-label-x {
+    font-size: 12px;
+    color: #64748b;
+    margin-top: 8px;
+  }
+  .legend {
+    margin-top: 28px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-bar-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  #legendCanvas { border-radius: 3px; }
+  .legend-label { font-size: 12px; color: #64748b; }
+</style>
+</head>
+<body>
+
+<h1>S1 V3 · TP 2.5 – Profit Factor Heatmap (AUDUSD)</h1>
+<p class="subtitle">Bollinger Band parameter sweep · Red = low PF · Green = high PF</p>
+
+<div class="panel">
+  <canvas id="heatmap"></canvas>
+  <div class="axis-label-x">← BB_LEN →</div>
+  <div class="legend">
+    <div class="legend-bar-wrap">
+      <span id="legendMin"></span>
+      <canvas id="legendCanvas" width="260" height="16"></canvas>
+      <span id="legendMax"></span>
+    </div>
+    <div class="legend-label">Profit Factor</div>
+  </div>
+</div>
+
+<div id="tooltip" style="
+  position:fixed; background:#0f1117dd; border:1px solid #334155;
+  border-radius:6px; padding:8px 12px; font-size:12px; color:#e2e8f0;
+  pointer-events:none; display:none; z-index:100; line-height:1.7;
+  backdrop-filter:blur(4px);
+"></div>
+
+<script>
+const RAW = [{"bb_len": 30, "bb_mult": 2, "pf": 0.815458}, {"bb_len": 31, "bb_mult": 2, "pf": 0.803204}, {"bb_len": 32, "bb_mult": 2, "pf": 0.799889}, {"bb_len": 33, "bb_mult": 2, "pf": 0.835064}, {"bb_len": 34, "bb_mult": 2, "pf": 0.842785}, {"bb_len": 35, "bb_mult": 2, "pf": 0.854407}, {"bb_len": 36, "bb_mult": 2, "pf": 0.85803}, {"bb_len": 37, "bb_mult": 2, "pf": 0.877014}, {"bb_len": 38, "bb_mult": 2, "pf": 0.878981}, {"bb_len": 39, "bb_mult": 2, "pf": 0.859074}, {"bb_len": 40, "bb_mult": 2, "pf": 0.882076}, {"bb_len": 41, "bb_mult": 2, "pf": 0.864047}, {"bb_len": 42, "bb_mult": 2, "pf": 0.858204}, {"bb_len": 30, "bb_mult": 2.1, "pf": 0.815386}, {"bb_len": 31, "bb_mult": 2.1, "pf": 0.832312}, {"bb_len": 32, "bb_mult": 2.1, "pf": 0.840196}, {"bb_len": 33, "bb_mult": 2.1, "pf": 0.8277}, {"bb_len": 34, "bb_mult": 2.1, "pf": 0.843786}, {"bb_len": 35, "bb_mult": 2.1, "pf": 0.848618}, {"bb_len": 36, "bb_mult": 2.1, "pf": 0.834412}, {"bb_len": 37, "bb_mult": 2.1, "pf": 0.849632}, {"bb_len": 38, "bb_mult": 2.1, "pf": 0.865121}, {"bb_len": 39, "bb_mult": 2.1, "pf": 0.846957}, {"bb_len": 40, "bb_mult": 2.1, "pf": 0.88564}, {"bb_len": 41, "bb_mult": 2.1, "pf": 0.898292}, {"bb_len": 42, "bb_mult": 2.1, "pf": 0.908536}, {"bb_len": 30, "bb_mult": 2.2, "pf": 0.836196}, {"bb_len": 31, "bb_mult": 2.2, "pf": 0.818412}, {"bb_len": 32, "bb_mult": 2.2, "pf": 0.819832}, {"bb_len": 33, "bb_mult": 2.2, "pf": 0.84218}, {"bb_len": 34, "bb_mult": 2.2, "pf": 0.892171}, {"bb_len": 35, "bb_mult": 2.2, "pf": 0.84658}, {"bb_len": 36, "bb_mult": 2.2, "pf": 0.825008}, {"bb_len": 37, "bb_mult": 2.2, "pf": 0.830606}, {"bb_len": 38, "bb_mult": 2.2, "pf": 0.84533}, {"bb_len": 39, "bb_mult": 2.2, "pf": 0.856656}, {"bb_len": 40, "bb_mult": 2.2, "pf": 0.868467}, {"bb_len": 41, "bb_mult": 2.2, "pf": 0.872658}, {"bb_len": 42, "bb_mult": 2.2, "pf": 0.859803}, {"bb_len": 30, "bb_mult": 2.3, "pf": 0.79805}, {"bb_len": 31, "bb_mult": 2.3, "pf": 0.837841}, {"bb_len": 32, "bb_mult": 2.3, "pf": 0.884425}, {"bb_len": 33, "bb_mult": 2.3, "pf": 0.870513}, {"bb_len": 34, "bb_mult": 2.3, "pf": 0.890035}, {"bb_len": 35, "bb_mult": 2.3, "pf": 0.853104}, {"bb_len": 36, "bb_mult": 2.3, "pf": 0.858048}, {"bb_len": 37, "bb_mult": 2.3, "pf": 0.880644}, {"bb_len": 38, "bb_mult": 2.3, "pf": 0.882327}, {"bb_len": 39, "bb_mult": 2.3, "pf": 0.854705}, {"bb_len": 40, "bb_mult": 2.3, "pf": 0.871986}, {"bb_len": 41, "bb_mult": 2.3, "pf": 0.883838}, {"bb_len": 42, "bb_mult": 2.3, "pf": 0.887226}, {"bb_len": 30, "bb_mult": 2.4, "pf": 0.892915}, {"bb_len": 31, "bb_mult": 2.4, "pf": 0.88178}, {"bb_len": 32, "bb_mult": 2.4, "pf": 0.897619}, {"bb_len": 33, "bb_mult": 2.4, "pf": 0.909908}, {"bb_len": 34, "bb_mult": 2.4, "pf": 0.924219}, {"bb_len": 35, "bb_mult": 2.4, "pf": 0.895329}, {"bb_len": 36, "bb_mult": 2.4, "pf": 0.852547}, {"bb_len": 37, "bb_mult": 2.4, "pf": 0.865686}, {"bb_len": 38, "bb_mult": 2.4, "pf": 0.848052}, {"bb_len": 39, "bb_mult": 2.4, "pf": 0.895728}, {"bb_len": 40, "bb_mult": 2.4, "pf": 0.900949}, {"bb_len": 41, "bb_mult": 2.4, "pf": 0.906291}, {"bb_len": 42, "bb_mult": 2.4, "pf": 0.908513}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.878346}, {"bb_len": 31, "bb_mult": 2.5, "pf": 0.870369}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.893134}, {"bb_len": 33, "bb_mult": 2.5, "pf": 0.921638}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.926872}, {"bb_len": 35, "bb_mult": 2.5, "pf": 0.924272}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.900262}, {"bb_len": 37, "bb_mult": 2.5, "pf": 0.911908}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.915638}, {"bb_len": 39, "bb_mult": 2.5, "pf": 0.874795}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.86468}, {"bb_len": 41, "bb_mult": 2.5, "pf": 0.851886}, {"bb_len": 42, "bb_mult": 2.5, "pf": 0.87317}, {"bb_len": 30, "bb_mult": 2.6, "pf": 0.909585}, {"bb_len": 31, "bb_mult": 2.6, "pf": 0.905397}, {"bb_len": 32, "bb_mult": 2.6, "pf": 0.892098}, {"bb_len": 33, "bb_mult": 2.6, "pf": 0.937818}, {"bb_len": 34, "bb_mult": 2.6, "pf": 0.976203}, {"bb_len": 35, "bb_mult": 2.6, "pf": 0.945546}, {"bb_len": 36, "bb_mult": 2.6, "pf": 0.924723}, {"bb_len": 37, "bb_mult": 2.6, "pf": 0.909064}, {"bb_len": 38, "bb_mult": 2.6, "pf": 0.906348}, {"bb_len": 39, "bb_mult": 2.6, "pf": 0.890657}, {"bb_len": 40, "bb_mult": 2.6, "pf": 0.902165}, {"bb_len": 41, "bb_mult": 2.6, "pf": 0.895985}, {"bb_len": 42, "bb_mult": 2.6, "pf": 0.894481}, {"bb_len": 30, "bb_mult": 2.7, "pf": 0.848461}, {"bb_len": 31, "bb_mult": 2.7, "pf": 0.863872}, {"bb_len": 32, "bb_mult": 2.7, "pf": 0.923086}, {"bb_len": 33, "bb_mult": 2.7, "pf": 0.879115}, {"bb_len": 34, "bb_mult": 2.7, "pf": 0.886768}, {"bb_len": 35, "bb_mult": 2.7, "pf": 0.891068}, {"bb_len": 36, "bb_mult": 2.7, "pf": 0.909009}, {"bb_len": 37, "bb_mult": 2.7, "pf": 0.87046}, {"bb_len": 38, "bb_mult": 2.7, "pf": 0.883887}, {"bb_len": 39, "bb_mult": 2.7, "pf": 0.869664}, {"bb_len": 40, "bb_mult": 2.7, "pf": 0.840387}, {"bb_len": 41, "bb_mult": 2.7, "pf": 0.86849}, {"bb_len": 42, "bb_mult": 2.7, "pf": 0.855392}, {"bb_len": 30, "bb_mult": 2.8, "pf": 0.861318}, {"bb_len": 31, "bb_mult": 2.8, "pf": 0.906728}, {"bb_len": 32, "bb_mult": 2.8, "pf": 0.902472}, {"bb_len": 33, "bb_mult": 2.8, "pf": 0.895636}, {"bb_len": 34, "bb_mult": 2.8, "pf": 0.888575}, {"bb_len": 35, "bb_mult": 2.8, "pf": 0.879629}, {"bb_len": 36, "bb_mult": 2.8, "pf": 0.89332}, {"bb_len": 37, "bb_mult": 2.8, "pf": 0.900118}, {"bb_len": 38, "bb_mult": 2.8, "pf": 0.905718}, {"bb_len": 39, "bb_mult": 2.8, "pf": 0.946833}, {"bb_len": 40, "bb_mult": 2.8, "pf": 0.913197}, {"bb_len": 41, "bb_mult": 2.8, "pf": 0.910583}, {"bb_len": 42, "bb_mult": 2.8, "pf": 0.88996}, {"bb_len": 30, "bb_mult": 2.9, "pf": 0.884533}, {"bb_len": 31, "bb_mult": 2.9, "pf": 0.885558}, {"bb_len": 32, "bb_mult": 2.9, "pf": 0.90168}, {"bb_len": 33, "bb_mult": 2.9, "pf": 0.942383}, {"bb_len": 34, "bb_mult": 2.9, "pf": 0.905811}, {"bb_len": 35, "bb_mult": 2.9, "pf": 0.948694}, {"bb_len": 36, "bb_mult": 2.9, "pf": 0.912715}, {"bb_len": 37, "bb_mult": 2.9, "pf": 0.905334}, {"bb_len": 38, "bb_mult": 2.9, "pf": 0.959832}, {"bb_len": 39, "bb_mult": 2.9, "pf": 0.942564}, {"bb_len": 40, "bb_mult": 2.9, "pf": 0.949885}, {"bb_len": 41, "bb_mult": 2.9, "pf": 0.919142}, {"bb_len": 42, "bb_mult": 2.9, "pf": 0.935569}, {"bb_len": 30, "bb_mult": 3, "pf": 0.843423}, {"bb_len": 31, "bb_mult": 3, "pf": 0.898572}, {"bb_len": 32, "bb_mult": 3, "pf": 0.923279}, {"bb_len": 33, "bb_mult": 3, "pf": 0.91713}, {"bb_len": 34, "bb_mult": 3, "pf": 0.907886}, {"bb_len": 35, "bb_mult": 3, "pf": 0.971672}, {"bb_len": 36, "bb_mult": 3, "pf": 0.937707}, {"bb_len": 37, "bb_mult": 3, "pf": 0.964033}, {"bb_len": 38, "bb_mult": 3, "pf": 0.966411}, {"bb_len": 39, "bb_mult": 3, "pf": 0.89486}, {"bb_len": 40, "bb_mult": 3, "pf": 0.873432}, {"bb_len": 41, "bb_mult": 3, "pf": 0.852894}, {"bb_len": 42, "bb_mult": 3, "pf": 0.829963}];
+const BB_LENS  = [30, 31, 32, 33, 34, 35, 36, 37, 38, 39, 40, 41, 42];
+const BB_MULTS = [2, 2.1, 2.2, 2.3, 2.4, 2.5, 2.6, 2.7, 2.8, 2.9, 3];
+const GLOBAL_MIN = 0.79805;
+const GLOBAL_MAX = 0.976203;
+
+// Build lookup
+const lookup = {};
+for (const r of RAW) lookup[r.bb_len + '_' + r.bb_mult] = r.pf;
+
+function pfColor(pf) {
+  const t = (pf - GLOBAL_MIN) / (GLOBAL_MAX - GLOBAL_MIN);
+  let r, g, b;
+  if (t < 0.5) {
+    r = 220; g = Math.round(t * 2 * 200); b = 30;
+  } else {
+    r = Math.round((1 - (t - 0.5) * 2) * 200); g = 200; b = 30;
+  }
+  return `rgb(${r},${g},${b})`;
+}
+
+const CELL_W   = 46;
+const CELL_H   = 38;
+const PAD_LEFT = 58;
+const PAD_TOP  = 18;
+const PAD_BOT  = 44;
+const PAD_RIGHT = 12;
+
+const W = PAD_LEFT + BB_LENS.length  * CELL_W + PAD_RIGHT;
+const H = PAD_TOP  + BB_MULTS.length * CELL_H + PAD_BOT;
+
+const canvas = document.getElementById('heatmap');
+canvas.width  = W;
+canvas.height = H;
+canvas.style.cursor = 'crosshair';
+const ctx = canvas.getContext('2d');
+
+ctx.fillStyle = '#1e2330';
+ctx.fillRect(0, 0, W, H);
+
+// Cells
+for (let ri = 0; ri < BB_MULTS.length; ri++) {
+  const bbMult = BB_MULTS[ri];
+  for (let ci = 0; ci < BB_LENS.length; ci++) {
+    const bbLen = BB_LENS[ci];
+    const pf = lookup[bbLen + '_' + bbMult];
+    const x = PAD_LEFT + ci * CELL_W;
+    const y = PAD_TOP  + ri * CELL_H;
+    ctx.fillStyle = pf !== undefined ? pfColor(pf) : '#2d3548';
+    ctx.fillRect(x + 1, y + 1, CELL_W - 2, CELL_H - 2);
+    if (pf !== undefined) {
+      const t = (pf - GLOBAL_MIN) / (GLOBAL_MAX - GLOBAL_MIN);
+      ctx.fillStyle = t > 0.55 ? '#0a1a0a' : '#f8fafc';
+      ctx.font = 'bold 10px Segoe UI, system-ui, sans-serif';
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(pf.toFixed(3), x + CELL_W / 2, y + CELL_H / 2);
+    }
+  }
+}
+
+// Y-axis labels
+ctx.fillStyle = '#94a3b8';
+ctx.font = '11px Segoe UI, system-ui, sans-serif';
+ctx.textAlign = 'right';
+ctx.textBaseline = 'middle';
+for (let ri = 0; ri < BB_MULTS.length; ri++) {
+  const y = PAD_TOP + ri * CELL_H + CELL_H / 2;
+  ctx.fillText(BB_MULTS[ri].toFixed(1), PAD_LEFT - 6, y);
+}
+
+// Y-axis title
+ctx.save();
+ctx.translate(12, PAD_TOP + (BB_MULTS.length * CELL_H) / 2);
+ctx.rotate(-Math.PI / 2);
+ctx.fillStyle = '#64748b';
+ctx.font = '11px Segoe UI, system-ui, sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'middle';
+ctx.fillText('BB_MULT', 0, 0);
+ctx.restore();
+
+// X-axis labels
+ctx.fillStyle = '#94a3b8';
+ctx.font = '11px Segoe UI, system-ui, sans-serif';
+ctx.textAlign = 'center';
+ctx.textBaseline = 'top';
+for (let ci = 0; ci < BB_LENS.length; ci++) {
+  const x = PAD_LEFT + ci * CELL_W + CELL_W / 2;
+  ctx.fillText(BB_LENS[ci], x, PAD_TOP + BB_MULTS.length * CELL_H + 6);
+}
+
+// Tooltip
+const tooltip = document.getElementById('tooltip');
+canvas.addEventListener('mousemove', (e) => {
+  const rect = canvas.getBoundingClientRect();
+  const col = Math.floor((e.clientX - rect.left  - PAD_LEFT) / CELL_W);
+  const row = Math.floor((e.clientY - rect.top   - PAD_TOP)  / CELL_H);
+  if (col >= 0 && col < BB_LENS.length && row >= 0 && row < BB_MULTS.length) {
+    const bbLen  = BB_LENS[col];
+    const bbMult = BB_MULTS[row];
+    const pf = lookup[bbLen + '_' + bbMult];
+    if (pf !== undefined) {
+      tooltip.style.display = 'block';
+      tooltip.style.left = (e.clientX + 14) + 'px';
+      tooltip.style.top  = (e.clientY - 10) + 'px';
+      tooltip.innerHTML = `BB_LEN: <b>${bbLen}</b><br>BB_MULT: <b>${bbMult.toFixed(1)}</b><br>PF: <b>${pf.toFixed(6)}</b>`;
+      return;
+    }
+  }
+  tooltip.style.display = 'none';
+});
+canvas.addEventListener('mouseleave', () => { tooltip.style.display = 'none'; });
+
+// Legend
+const lc = document.getElementById('legendCanvas');
+const lx = lc.getContext('2d');
+for (let i = 0; i < lc.width; i++) {
+  const pf = GLOBAL_MIN + (i / (lc.width - 1)) * (GLOBAL_MAX - GLOBAL_MIN);
+  lx.fillStyle = pfColor(pf);
+  lx.fillRect(i, 0, 1, lc.height);
+}
+document.getElementById('legendMin').textContent = GLOBAL_MIN.toFixed(4);
+document.getElementById('legendMax').textContent = GLOBAL_MAX.toFixed(4);
+</script>
+</body>
+</html>

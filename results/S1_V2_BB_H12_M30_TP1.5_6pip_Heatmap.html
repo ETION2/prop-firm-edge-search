@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST S1 V2 BB H12/M30 TP=1.5 6pip Min — AUDUSD Heatmap</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { background: #0e1117; color: #e0e0e0; font-family: 'Segoe UI', Arial, sans-serif; padding: 24px; }
+  h1 { font-size: 1.3rem; color: #c0cfff; margin-bottom: 4px; }
+  .subtitle { font-size: 0.85rem; color: #7888aa; margin-bottom: 20px; }
+  .toggle-row { display: flex; gap: 12px; margin-bottom: 20px; align-items: center; }
+  .toggle-btn {
+    padding: 7px 22px; border: none; border-radius: 6px; cursor: pointer;
+    font-size: 0.88rem; font-weight: 600; transition: all 0.2s;
+    background: #1e2535; color: #7888aa;
+  }
+  .toggle-btn.active { background: #2a4080; color: #c0d4ff; box-shadow: 0 0 0 2px #3a5aa0; }
+  .heatmap-wrap { background: #131822; border-radius: 10px; padding: 20px; display: inline-block; }
+  canvas { display: block; cursor: crosshair; }
+  .legend-wrap { margin-top: 18px; }
+  .legend-bar { height: 14px; border-radius: 4px; width: 320px; }
+  .legend-ticks { display: flex; justify-content: space-between; width: 320px; font-size: 0.72rem; color: #7888aa; margin-top: 3px; }
+  .tooltip {
+    position: fixed; display: none; background: #1a2236; border: 1px solid #3a5080;
+    border-radius: 8px; padding: 10px 14px; font-size: 0.82rem; pointer-events: none;
+    z-index: 999; min-width: 160px; box-shadow: 0 4px 16px rgba(0,0,0,0.5);
+  }
+  .tooltip .tt-title { font-weight: 700; color: #aabfff; margin-bottom: 5px; }
+  .tooltip .tt-row { display: flex; justify-content: space-between; gap: 16px; }
+  .tooltip .tt-val { color: #ddeeff; font-weight: 600; }
+  .analysis { margin-top: 24px; background: #131822; border-radius: 10px; padding: 18px 22px; max-width: 700px; font-size: 0.85rem; line-height: 1.6; color: #b0c0d8; }
+  .analysis h2 { color: #8aaeff; font-size: 1rem; margin-bottom: 10px; }
+  .analysis strong { color: #c8daff; }
+</style>
+</head>
+<body>
+<h1>ST S1 V2 BB — H12 Signal / M30 Execution · TP=1.5 · 6pip Min</h1>
+<div class="subtitle">AUDUSD · IS 2015–2024 · BB_LEN × BB_MULT parameter sweep · 112 combinations</div>
+
+<div class="toggle-row">
+  <span style="font-size:0.82rem;color:#7888aa;">View:</span>
+  <button class="toggle-btn active" id="btn-pf" onclick="setMode('pf')">Profit Factor</button>
+  <button class="toggle-btn" id="btn-tc" onclick="setMode('tc')">Trade Count</button>
+</div>
+
+<div class="heatmap-wrap">
+  <canvas id="heatmap" width="820" height="520"></canvas>
+  <div class="legend-wrap">
+    <canvas id="legend-bar" width="320" height="14" class="legend-bar"></canvas>
+    <div class="legend-ticks" id="legend-ticks"></div>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-title" id="tt-title"></div>
+  <div class="tt-row"><span>Profit Factor</span><span class="tt-val" id="tt-pf"></span></div>
+  <div class="tt-row"><span>Trades</span><span class="tt-val" id="tt-tc"></span></div>
+</div>
+
+<div class="analysis">
+  <h2>Analysis — S1 V2 BB H12/M30, TP=1.5, 6pip Min</h2>
+  <p>
+    All 112 combinations remain <strong>below PF 1.0</strong> (range: <strong>0.7020 – 0.9297</strong>).
+    Switching execution to M30 (from M15) gives a slight lift at the top end —
+    best cell reaches <strong>PF 0.9297</strong>, up from ~0.898 on the M15/10pip run and ~0.869 on M15/6pip.
+    Still sub-breakeven, but the trend across the series is moving in the right direction.
+  </p>
+  <br>
+  <p>
+    <strong>Colour scale:</strong> Red = lowest PF (worst), Blue = highest PF (closest to 1.0).
+  </p>
+  <br>
+  <p>
+    <strong>Pattern:</strong> Blue concentration appears at lower BB_LEN / lower BB_MULT — shorter, tighter bands
+    capturing more mean-reversion entries on M30. This contrasts slightly with the M15 runs where
+    higher BB_MULT trended better, suggesting M30 execution is more sensitive to entry frequency.
+    Trade count range <strong>209–2226</strong> — M30 generates fewer trades than M15 at equivalent settings.
+  </p>
+</div>
+
+<script>
+const RAW_DATA = [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.836848, "tc": 2226}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.840481, "tc": 1973}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.929692, "tc": 1847}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.86709, "tc": 1743}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.842147, "tc": 1637}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.795206, "tc": 1540}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.843, "tc": 1466}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.824287, "tc": 1402}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.8934, "tc": 1323}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.776894, "tc": 1270}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.768596, "tc": 1235}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.755058, "tc": 1223}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.789381, "tc": 1218}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.767637, "tc": 1181}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.756592, "tc": 1148}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.828627, "tc": 1096}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.828839, "tc": 1950}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.791588, "tc": 1811}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.839795, "tc": 1683}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.830664, "tc": 1562}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.843051, "tc": 1436}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.773402, "tc": 1377}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.797247, "tc": 1300}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.751358, "tc": 1236}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.784533, "tc": 1183}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.755893, "tc": 1152}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.748535, "tc": 1119}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.829856, "tc": 1076}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.869784, "tc": 1044}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.85705, "tc": 1003}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.852137, "tc": 964}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.767882, "tc": 950}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.833518, "tc": 1658}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.848322, "tc": 1520}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.809525, "tc": 1355}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.799989, "tc": 1293}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.84131, "tc": 1229}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.782138, "tc": 1166}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.706593, "tc": 1109}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.729175, "tc": 1020}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.793992, "tc": 997}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.746066, "tc": 940}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.793697, "tc": 911}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.826922, "tc": 879}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.812499, "tc": 846}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.756147, "tc": 829}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.71914, "tc": 795}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.799521, "tc": 797}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.85432, "tc": 1342}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.801924, "tc": 1229}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.768907, "tc": 1096}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.851613, "tc": 1040}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.80927, "tc": 954}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.823914, "tc": 898}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.842858, "tc": 866}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.812722, "tc": 860}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.829217, "tc": 828}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.858436, "tc": 774}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.900257, "tc": 716}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.834893, "tc": 679}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.81633, "tc": 642}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.772021, "tc": 638}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.772077, "tc": 619}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.80041, "tc": 598}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.796012, "tc": 1086}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.742433, "tc": 945}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.764462, "tc": 850}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.853481, "tc": 810}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.813841, "tc": 721}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.825143, "tc": 702}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.771294, "tc": 643}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.798532, "tc": 628}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.917292, "tc": 610}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.872129, "tc": 582}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.836418, "tc": 539}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.863243, "tc": 523}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.914286, "tc": 493}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.840064, "tc": 477}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.915576, "tc": 450}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.888989, "tc": 417}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.701991, "tc": 800}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.761425, "tc": 700}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.856739, "tc": 624}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.842425, "tc": 577}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.800082, "tc": 549}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.810382, "tc": 521}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.76152, "tc": 473}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.767082, "tc": 452}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.742754, "tc": 419}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.741368, "tc": 391}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.720429, "tc": 381}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.835484, "tc": 371}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.784721, "tc": 350}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.833823, "tc": 334}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.79594, "tc": 319}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.831416, "tc": 300}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.710418, "tc": 600}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.759423, "tc": 510}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.826064, "tc": 463}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.811892, "tc": 431}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.760042, "tc": 362}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.778545, "tc": 349}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.854818, "tc": 324}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.756247, "tc": 304}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.73119, "tc": 279}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.788717, "tc": 272}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.888681, "tc": 266}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.803336, "tc": 245}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.768619, "tc": 229}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.852334, "tc": 233}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.885151, "tc": 217}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.848947, "tc": 209}];
+const BB_LENS = [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40];
+const BB_MULTS = [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0];
+const PF_MIN = 0.701991;
+const PF_MAX = 0.929692;
+const TC_MIN = 209;
+const TC_MAX = 2226;
+
+const lookup = {};
+RAW_DATA.forEach(d => { lookup[d.bb_len + '_' + d.bb_mult] = d; });
+
+let mode = 'pf';
+
+const MARGIN_L = 70, MARGIN_T = 50, MARGIN_R = 20, MARGIN_B = 50;
+const canvas = document.getElementById('heatmap');
+const ctx = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const gridW = W - MARGIN_L - MARGIN_R;
+const gridH = H - MARGIN_T - MARGIN_B;
+const cellW = gridW / BB_LENS.length;
+const cellH = gridH / BB_MULTS.length;
+
+// Red → Blue colour scale
+function pfColor(pf) {
+  const t = (pf - PF_MIN) / (PF_MAX - PF_MIN);
+  const r = Math.round(220 - t * 180);
+  const g = Math.round(40 + t * 40);
+  const b = Math.round(40 + t * 180);
+  return `rgb(${r},${g},${b})`;
+}
+
+function tcColor(tc) {
+  const t = (tc - TC_MIN) / (TC_MAX - TC_MIN);
+  return `rgb(${Math.round(30 + (1-t)*120)},${Math.round(100 + (1-t)*60)},${Math.round(150 + (1-t)*30)})`;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#131822';
+  ctx.fillRect(0, 0, W, H);
+
+  BB_LENS.forEach((bl, xi) => {
+    BB_MULTS.slice().reverse().forEach((bm, yi) => {
+      const key = bl + '_' + bm;
+      const d = lookup[key];
+      if (!d) return;
+      const x = MARGIN_L + xi * cellW;
+      const y = MARGIN_T + yi * cellH;
+      ctx.fillStyle = mode === 'pf' ? pfColor(d.pf) : tcColor(d.tc);
+      ctx.fillRect(x, y, cellW - 1, cellH - 1);
+      const val = mode === 'pf' ? d.pf.toFixed(3) : d.tc.toString();
+      ctx.fillStyle = 'rgba(255,255,255,0.85)';
+      ctx.font = `bold ${Math.min(11, cellW * 0.28)}px Segoe UI, Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(val, x + cellW/2, y + cellH/2);
+    });
+  });
+
+  // X axis
+  ctx.fillStyle = '#8899bb';
+  ctx.font = '11px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  BB_LENS.forEach((bl, xi) => {
+    ctx.fillText(bl, MARGIN_L + xi * cellW + cellW/2, H - MARGIN_B + 8);
+  });
+  ctx.fillStyle = '#6677aa';
+  ctx.font = '12px Segoe UI, Arial';
+  ctx.fillText('BB_LEN', W/2, H - 14);
+
+  // Y axis
+  const revMults = BB_MULTS.slice().reverse();
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  revMults.forEach((bm, yi) => {
+    ctx.fillStyle = '#8899bb';
+    ctx.font = '11px Segoe UI, Arial';
+    ctx.fillText(bm.toFixed(2), MARGIN_L - 8, MARGIN_T + yi * cellH + cellH/2);
+  });
+  ctx.save();
+  ctx.translate(14, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#6677aa';
+  ctx.font = '12px Segoe UI, Arial';
+  ctx.fillText('BB_MULT', 0, 0);
+  ctx.restore();
+
+  // Title
+  ctx.fillStyle = '#c0cfff';
+  ctx.font = 'bold 13px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(mode === 'pf' ? 'Profit Factor' : 'Trade Count', W/2, 14);
+
+  drawLegend();
+}
+
+function drawLegend() {
+  const lb = document.getElementById('legend-bar');
+  const lc = lb.getContext('2d');
+  const grad = lc.createLinearGradient(0, 0, 320, 0);
+  const ticks = document.getElementById('legend-ticks');
+
+  if (mode === 'pf') {
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      const r = Math.round(220 - t * 180);
+      const g = Math.round(40 + t * 40);
+      const b = Math.round(40 + t * 180);
+      grad.addColorStop(t, `rgb(${r},${g},${b})`);
+    }
+    lc.fillStyle = grad;
+    lc.fillRect(0, 0, 320, 14);
+    ticks.innerHTML = Array.from({length: 6}, (_, i) => {
+      const v = PF_MIN + i * (PF_MAX - PF_MIN) / 5;
+      return `<span>${v.toFixed(3)}</span>`;
+    }).join('');
+  } else {
+    for (let i = 0; i <= 10; i++) {
+      const t = i / 10;
+      grad.addColorStop(t, `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`);
+    }
+    lc.fillStyle = grad;
+    lc.fillRect(0, 0, 320, 14);
+    ticks.innerHTML = Array.from({length: 6}, (_, i) => {
+      const v = Math.round(TC_MIN + i * (TC_MAX - TC_MIN) / 5);
+      return `<span>${v}</span>`;
+    }).join('');
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-pf').classList.toggle('active', m === 'pf');
+  document.getElementById('btn-tc').classList.toggle('active', m === 'tc');
+  draw();
+}
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const mx = e.clientX - rect.left;
+  const my = e.clientY - rect.top;
+  const xi = Math.floor((mx - MARGIN_L) / cellW);
+  const yi = Math.floor((my - MARGIN_T) / cellH);
+  const tt = document.getElementById('tooltip');
+  if (xi >= 0 && xi < BB_LENS.length && yi >= 0 && yi < BB_MULTS.length) {
+    const bl = BB_LENS[xi];
+    const bm = BB_MULTS.slice().reverse()[yi];
+    const d = lookup[bl + '_' + bm];
+    if (d) {
+      document.getElementById('tt-title').textContent = `BB_LEN=${bl}, BB_MULT=${bm.toFixed(2)}`;
+      document.getElementById('tt-pf').textContent = d.pf.toFixed(6);
+      document.getElementById('tt-tc').textContent = d.tc.toLocaleString();
+      tt.style.display = 'block';
+      tt.style.left = (e.clientX + 16) + 'px';
+      tt.style.top = (e.clientY - 10) + 'px';
+    }
+  } else {
+    tt.style.display = 'none';
+  }
+});
+canvas.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display = 'none'; });
+
+draw();
+</script>
+</body>
+</html>

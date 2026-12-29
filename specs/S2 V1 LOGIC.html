@@ -1,0 +1,1600 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 2 Signal Test — BB + CMO Gate (D1/M30)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:ital,wght@0,400;0,500;0,600;1,400&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens: light (default) ── */
+  :root {
+    --ground:     #FFFFFF;
+    --surface:    #F6F8FA;
+    --surface-2:  #EAEEF2;
+    --border:     #D0D7DE;
+    --border-sub: #E8EAED;
+    --text:       #1F2328;
+    --text-muted: #59636E;
+    --text-faint: #8C959F;
+    --accent:     #0969DA;
+    --accent-sub: #DDF4FF;
+    --green:      #1A7F37;
+    --green-sub:  #DCFFE4;
+    --amber:      #9A6700;
+    --amber-sub:  #FFF8C5;
+    --red:        #CF222E;
+    --red-sub:    #FFEBE9;
+    --purple:     #6639BA;
+    --purple-sub: #EEE8F8;
+    --mono:       'IBM Plex Mono', 'Courier New', monospace;
+    --sans:       'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:     #0D1117;
+      --surface:    #161B22;
+      --surface-2:  #21262D;
+      --border:     #30363D;
+      --border-sub: #21262D;
+      --text:       #E6EDF3;
+      --text-muted: #848D97;
+      --text-faint: #545D68;
+      --accent:     #4493F8;
+      --accent-sub: #0C2D6B;
+      --green:      #3FB950;
+      --green-sub:  #0D290F;
+      --amber:      #D29922;
+      --amber-sub:  #2D1E00;
+      --red:        #F85149;
+      --red-sub:    #300B0A;
+      --purple:     #A371F7;
+      --purple-sub: #2B1F5E;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:     #0D1117;
+    --surface:    #161B22;
+    --surface-2:  #21262D;
+    --border:     #30363D;
+    --border-sub: #21262D;
+    --text:       #E6EDF3;
+    --text-muted: #848D97;
+    --text-faint: #545D68;
+    --accent:     #4493F8;
+    --accent-sub: #0C2D6B;
+    --green:      #3FB950;
+    --green-sub:  #0D290F;
+    --amber:      #D29922;
+    --amber-sub:  #2D1E00;
+    --red:        #F85149;
+    --red-sub:    #300B0A;
+    --purple:     #A371F7;
+    --purple-sub: #2B1F5E;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-wrap {
+    max-width: 880px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+  }
+
+  /* ── Doc header ── */
+  .doc-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 40px;
+  }
+
+  .doc-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .doc-title {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+    text-wrap: balance;
+    margin-bottom: 16px;
+  }
+
+  .doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+  }
+
+  .meta-item {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .meta-item span { color: var(--text-faint); margin-right: 4px; }
+
+  .theme-toggle {
+    float: right;
+    margin-top: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .theme-toggle:hover { color: var(--text); background: var(--surface-2); }
+
+  /* ── Changed badge ── */
+  .new {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--green);
+    background: var(--green-sub);
+    border: 1px solid var(--green);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+    opacity: 0.85;
+  }
+
+  .changed {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: var(--amber-sub);
+    border: 1px solid var(--amber);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+    opacity: 0.85;
+  }
+
+  /* ── Section ── */
+  .section { margin-bottom: 44px; }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .section-index {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    min-width: 24px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .section-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border-sub);
+  }
+
+  p {
+    color: var(--text);
+    margin-bottom: 10px;
+    max-width: 72ch;
+  }
+
+  p:last-child { margin-bottom: 0; }
+
+  /* ── Callout ── */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+    padding: 14px 16px;
+    margin-bottom: 16px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    max-width: 72ch;
+    line-height: 1.6;
+  }
+
+  .callout strong { color: var(--text); font-weight: 600; }
+  .callout.green  { border-left-color: var(--green); }
+  .callout.amber  { border-left-color: var(--amber); }
+  .callout.red    { border-left-color: var(--red); }
+  .callout.purple { border-left-color: var(--purple); }
+
+  /* ── Inline code ── */
+  code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* ── CMO formula block ── */
+  .formula-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 24px;
+    margin-bottom: 18px;
+    max-width: 72ch;
+  }
+
+  .formula-eq {
+    font-family: var(--mono);
+    font-size: 17px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 14px;
+    letter-spacing: 0.02em;
+  }
+
+  .formula-row {
+    display: grid;
+    grid-template-columns: 120px 1fr;
+    gap: 6px 12px;
+    font-size: 13px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+  }
+
+  .formula-row span { font-family: var(--mono); font-size: 12px; color: var(--text); }
+
+  /* ── Gate logic block ── */
+  .gate-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    max-width: 72ch;
+  }
+
+  .gate-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface-2);
+    padding: 8px 16px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .gate-row {
+    display: grid;
+    grid-template-columns: 90px 1fr;
+    padding: 10px 16px;
+    border-bottom: 1px solid var(--border-sub);
+    gap: 12px;
+    font-size: 13.5px;
+    align-items: start;
+  }
+
+  .gate-row:last-child { border-bottom: none; }
+
+  .gate-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+    padding-top: 2px;
+  }
+
+  .gate-cond { color: var(--text); line-height: 1.55; }
+  .gate-cond code { font-size: 12px; }
+
+  /* ── States grid ── */
+  .states-grid {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .states-grid-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .state-row { display: contents; }
+
+  .state-row > div {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-sub);
+    font-size: 14px;
+  }
+
+  .state-row:last-child > div { border-bottom: none; }
+
+  .state-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+
+  .state-desc { color: var(--text); line-height: 1.5; font-size: 14px; }
+
+  /* ── Transitions ── */
+  .transition-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .transition-item {
+    display: grid;
+    grid-template-columns: 220px 1fr;
+    gap: 0;
+    border: 1px solid var(--border-sub);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .transition-from {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--border-sub);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .state-tag { font-family: var(--mono); font-size: 10px; font-weight: 600; }
+  .state-tag.idle   { color: var(--text-faint); }
+  .state-tag.armed  { color: var(--amber); }
+  .state-tag.locked { color: var(--accent); }
+
+  .arrow { color: var(--text-faint); font-size: 13px; }
+
+  .transition-cond {
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .note-inline {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 4px;
+    font-style: italic;
+  }
+
+  /* ── Priority list ── */
+  .priority-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 18px;
+    max-width: 72ch;
+  }
+
+  .priority-item {
+    display: grid;
+    grid-template-columns: 36px 1fr;
+    border-bottom: 1px solid var(--border-sub);
+  }
+
+  .priority-item:last-child { border-bottom: none; }
+
+  .priority-num {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--text-faint);
+    background: var(--surface);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-right: 1px solid var(--border-sub);
+    padding: 10px 0;
+  }
+
+  .priority-text {
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .priority-text em { color: var(--text-muted); font-style: normal; font-size: 12px; display: block; margin-top: 2px; }
+
+  /* ── Trade mechanics ── */
+  .mechanic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mechanic-item {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-sub);
+  }
+
+  .mechanic-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .mechanic-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    padding-top: 2px;
+  }
+
+  .mechanic-value {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  /* ── Parameters ── */
+  .param-section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+    margin-top: 24px;
+  }
+
+  .param-section-label:first-child { margin-top: 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface);
+    padding: 8px 12px;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border: 1px solid var(--border-sub);
+    color: var(--text);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  td.param-name { font-family: var(--mono); font-size: 12px; font-weight: 500; color: var(--accent); white-space: nowrap; }
+  td.param-val-locked { font-family: var(--mono); font-size: 12px; color: var(--green); }
+  td.param-val-swept  { font-family: var(--mono); font-size: 12px; color: var(--amber); }
+  td.param-val-fixed  { font-family: var(--mono); font-size: 12px; color: var(--text-muted); }
+
+  /* ── TP chips ── */
+  .tp-runs-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    margin-top: 24px;
+  }
+
+  .tp-runs { display: flex; gap: 8px; flex-wrap: wrap; }
+
+  .tp-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 4px;
+    background: var(--accent-sub);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    letter-spacing: 0.04em;
+  }
+
+  /* ── Phase grid ── */
+  .phase-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-bottom: 4px;
+  }
+
+  @media (max-width: 640px) { .phase-grid { grid-template-columns: 1fr; } }
+
+  .phase-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 16px 18px;
+  }
+
+  .phase-num {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 4px;
+  }
+
+  .phase-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  .phase-body {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .phase-body strong { color: var(--text); }
+
+  /* ── Risk list ── */
+  .risk-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .risk-list li {
+    font-size: 13.5px;
+    color: var(--text);
+    padding-left: 22px;
+    position: relative;
+    line-height: 1.55;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border-sub);
+  }
+
+  .risk-list li:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .risk-list li::before {
+    content: '⚠';
+    position: absolute;
+    left: 0;
+    color: var(--amber);
+    font-size: 11px;
+    top: 2px;
+  }
+
+  .risk-list li strong { color: var(--text); }
+  .risk-list li .risk-sub { display: block; font-size: 12.5px; color: var(--text-muted); margin-top: 3px; }
+
+  /* ── Metric block ── */
+  .metric-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 22px;
+    margin-bottom: 16px;
+    max-width: 72ch;
+  }
+
+  .metric-formula {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .metric-note { font-size: 13px; color: var(--text-muted); line-height: 1.6; }
+
+  /* ── Criteria cards ── */
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 620px) { .criteria-grid { grid-template-columns: 1fr; } }
+
+  .criteria-card {
+    border-radius: 6px;
+    padding: 16px 18px;
+    border-left: 3px solid;
+  }
+
+  .criteria-card.pass { background: var(--green-sub); border-color: var(--green); }
+  .criteria-card.warn { background: var(--amber-sub); border-color: var(--amber); }
+  .criteria-card.kill { background: var(--red-sub);   border-color: var(--red);   }
+
+  .criteria-threshold {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .criteria-card.pass .criteria-threshold { color: var(--green); }
+  .criteria-card.warn .criteria-threshold { color: var(--amber); }
+  .criteria-card.kill .criteria-threshold { color: var(--red); }
+
+  .criteria-action { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+  /* ── Baseline reference ── */
+  .baseline-table {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-top: 18px;
+  }
+
+  .baseline-table-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface-2);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .baseline-table table { margin: 0; }
+
+  .baseline-table tbody td {
+    padding: 8px 14px;
+    font-size: 13px;
+    border: none;
+    border-bottom: 1px solid var(--border-sub);
+  }
+
+  .baseline-table tbody tr:last-child td { border-bottom: none; }
+
+  /* ── Results log ── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 680px) { .results-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 380px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .result-card-head {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .result-rows { padding: 10px 12px; display: flex; flex-direction: column; gap: 7px; }
+
+  .result-row { display: flex; justify-content: space-between; align-items: baseline; font-size: 12px; }
+
+  .result-key { font-family: var(--mono); font-size: 10px; color: var(--text-faint); }
+
+  .result-blank { display: block; width: 44px; height: 1px; background: var(--border); margin-top: 3px; }
+
+  /* ── Locked params box ── */
+  .locked-box {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .locked-box-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .locked-params {
+    display: flex;
+    gap: 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .locked-params div span { color: var(--accent); }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-sub);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+
+  @media (max-width: 600px) {
+    .doc-wrap { padding: 28px 16px 60px; }
+    .transition-item { grid-template-columns: 1fr; }
+    .transition-from { border-right: none; border-bottom: 1px solid var(--border-sub); }
+    .phase-grid { grid-template-columns: 1fr; }
+    .mechanic-item { grid-template-columns: 1fr; gap: 4px; }
+  }
+</style>
+</head>
+<body>
+<div class="doc-wrap">
+
+  <!-- ── Header ── -->
+  <div class="doc-header">
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">◑ theme</button>
+    <div class="doc-label">MR+ME Strategy · Signal Testing Pipeline</div>
+    <div class="doc-title">Stage 2 — BB + CMO Gate</div>
+    <div class="doc-meta">
+      <div class="meta-item"><span>pair</span>AUDUSD</div>
+      <div class="meta-item"><span>IS period</span>01 Jan 2015 – 31 Dec 2024</div>
+      <div class="meta-item"><span>EA timeframe</span>M30</div>
+      <div class="meta-item"><span>anchor TF</span>D1</div>
+      <div class="meta-item"><span>version</span>ST-3.0 <span class="new">new</span></div>
+      <div class="meta-item"><span>produced</span>2026-09-22</div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 01 Purpose                                                   -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">01</div>
+      <div class="section-title">Purpose</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="callout">
+      <strong>This is not a search for a tradeable edge.</strong> It tests whether a Chande Momentum Oscillator gate — applied after a D1 BB pierce — adds meaningful directional signal content beyond the Stage 1 baseline. A positive result is a necessary condition for Stage 3, not a sufficient one.
+    </div>
+
+    <p>Stage 1 confirmed that the D1 BB pierce event carries non-random directional content at M30 execution resolution (PF cluster 0.915–0.976 at BB_LEN=38, BB_MULT=2.25 across 4 TP runs). That result allows BB to be used as an anchor. It does not produce a tradeable edge on its own.</p>
+
+    <p>Stage 2 tests whether the CMO — computed on M30 bars after the pierce — can function as a two-part reversal confirmation gate. The gate must confirm that (a) prior directional momentum was genuinely present at the extreme, and (b) that momentum has subsequently turned. If this produces a material lift in PF above the Stage 1 baseline, the CMO is confirmed as a valid signal layer and its parameters are locked for Stage 3.</p>
+
+    <p>If the CMO gate cannot lift PF above 1.10 across any stable parameter cluster, it does not add sufficient signal value and an alternative confirmation method should be evaluated before proceeding to Stage 3.</p>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 02 CMO Mechanics                                             -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">02</div>
+      <div class="section-title">CMO Mechanics</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="formula-block">
+      <div class="formula-eq">CMO = 100 × (sumUp − sumDown) / (sumUp + sumDown)</div>
+      <div class="formula-row"><span>sumUp</span> sum of positive close-to-close moves over CMO_LEN M30 bars</div>
+      <div class="formula-row"><span>sumDown</span> sum of absolute negative close-to-close moves over CMO_LEN M30 bars</div>
+      <div class="formula-row" style="margin-top:8px;"><span>Range</span> −100 to +100</div>
+      <div class="formula-row"><span>+100</span> all price movement over the window was upward (pure up momentum)</div>
+      <div class="formula-row"><span>−100</span> all price movement over the window was downward (pure down momentum)</div>
+      <div class="formula-row"><span>0</span> equal up and down movement — no net directional bias</div>
+    </div>
+
+    <p>CMO is a normalised net directional measure — it measures how much of total price travel went in one direction over the window, not price level or rate of change. After a bearish D1 BB pierce, CMO on M30 will be deeply negative (downward momentum dominated recent bars). As the reversal builds and upward M30 bars accumulate, CMO climbs toward zero and beyond. A cross through <code>+CMO_THRESH</code> from below signals that net upward momentum has reached a conviction level.</p>
+
+    <p>CMO is calculated directly from M30 close prices at bar position 0 (current bar). <code>CMO_LEN</code> M30 bars of close history are required — computed via <code>CopyClose(_Symbol, PERIOD_M30, ...)</code>.</p>
+
+    <h3 style="font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;margin:20px 0 10px;">2-Part Gate Logic (Option C)</h3>
+
+    <p>A single CMO cross from any level would fire too easily. The 2-part gate ensures the original directional momentum was genuinely present before any reversal cross is accepted.</p>
+
+    <div class="gate-block">
+      <div class="gate-head">Bull Setup (pierce below D1 lower BB)</div>
+      <div class="gate-row">
+        <div class="gate-label">Gate ARM</div>
+        <div class="gate-cond">
+          At the pierce bar, or at any subsequent new-extreme bar while ARMED: check if <code>cmo &lt; −CMO_THRESH</code>. If true → <code>primedGate = true</code>. Confirms that downward momentum dominated the M30 bars leading into the extreme.
+        </div>
+      </div>
+      <div class="gate-row">
+        <div class="gate-label">Gate FIRE</div>
+        <div class="gate-cond">
+          On any non-extreme ARMED bar: if <code>primedGate == true</code> AND <code>prevCMO &lt; +CMO_THRESH</code> AND <code>currCMO ≥ +CMO_THRESH</code> → entry signal. Trade placed at next M30 bar open (N+1).
+        </div>
+      </div>
+    </div>
+
+    <div class="gate-block">
+      <div class="gate-head">Bear Setup (pierce above D1 upper BB)</div>
+      <div class="gate-row">
+        <div class="gate-label">Gate ARM</div>
+        <div class="gate-cond">
+          At pierce bar or new-extreme bar while ARMED: check if <code>cmo &gt; +CMO_THRESH</code>. If true → <code>primedGate = true</code>. Confirms that upward momentum dominated M30 bars leading into the extreme.
+        </div>
+      </div>
+      <div class="gate-row">
+        <div class="gate-label">Gate FIRE</div>
+        <div class="gate-cond">
+          On any non-extreme ARMED bar: if <code>primedGate == true</code> AND <code>prevCMO &gt; −CMO_THRESH</code> AND <code>currCMO ≤ −CMO_THRESH</code> → entry signal. Trade placed at next M30 bar open (N+1).
+        </div>
+      </div>
+    </div>
+
+    <div class="callout amber">
+      <strong>New-extreme reset behaviour:</strong> When a new price extreme is set while ARMED, the gate resets — <code>primedGate = false</code> — and is immediately re-evaluated at that bar. If CMO qualifies at the new extreme, the gate re-arms on the same bar. If CMO does not qualify, the gate stays false until either another new extreme is set or the window expires. This prevents stale ARM state from carrying forward after further price extension.
+    </div>
+
+    <p style="font-size:13px;color:var(--text-muted);">
+      <strong style="color:var(--text);">Example sequence (bull setup, CMO_THRESH = 10):</strong> Pierce bar — CMO = −18 → gate arms. Subsequent bars: CMO = −9 → −2 → +4 → +11. The bar where CMO crosses from +4 to +11 (cross of +10 threshold) fires the gate. Entry at the open of the following M30 bar.
+    </p>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 03 FSM Architecture                                          -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">03</div>
+      <div class="section-title">Finite State Machine</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <p>Three states: <code>IDLE (0)</code>, <code>ARMED (1)</code>, <code>LOCKED (3)</code>. The 2-part CMO gate lives entirely within ARMED — there is no separate PRIMED state. LOCKED is reached via a CMO gate fire (trade opens) or via ARMED_EXPIRY (cooldown, no trade). The same LOCKED → IDLE exit condition handles both paths.</p>
+
+    <div class="states-grid">
+      <div class="states-grid-head">State</div>
+      <div class="states-grid-head">Definition</div>
+      <div class="state-row">
+        <div class="state-name">IDLE</div>
+        <div class="state-desc">Neutral. No active trade <em>and</em> current M30 bar is inside the D1 BB bands. Only state from which a new setup can begin.</div>
+      </div>
+      <div class="state-row">
+        <div class="state-name">ARMED</div>
+        <div class="state-desc">A D1 band pierce has occurred on an M30 bar wick. Tracking the extension leg — updating the SL anchor and resetting bar count on new extremes. CMO gate (arm + fire) is active. Waiting for gate to fire or window to expire.</div>
+      </div>
+      <div class="state-row">
+        <div class="state-name">LOCKED</div>
+        <div class="state-desc">Trade is active (CMO gate fired) or setup expired with no trade. Cannot begin new setups. Waiting for exit conditions before resetting to IDLE.</div>
+      </div>
+    </div>
+
+    <div class="transition-list">
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag idle">IDLE</span>
+          <span class="arrow">→</span>
+          <span class="state-tag armed">ARMED</span>
+        </div>
+        <div class="transition-cond">
+          M30 bar wick crosses D1 BB band — bar low &lt; D1 lower band (bull setup) or bar high &gt; D1 upper band (bear setup). D1 BB read from last closed D1 bar (position 1). Sets <code>slAnchor</code> to pierce bar wick extreme. Resets <code>barCount = 0</code>. Evaluates gate ARM immediately on this bar.
+          <span class="note-inline">D1 BB values are fixed for the trading day — updated only when a new D1 bar closes. Position 1 (yesterday's closed bar) is always used, never position 0 (forming bar).</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag armed">ARMED</span>
+          <span style="color:var(--amber);font-size:10px;margin-left:4px;">new extreme</span>
+        </div>
+        <div class="transition-cond">
+          New price extreme recorded — bar low &lt; slAnchor (bull) or bar high &gt; slAnchor (bear). Update <code>slAnchor</code> to new extreme wick. Reset <code>barCount = 0</code>. Reset <code>primedGate = false</code>. Immediately re-evaluate gate ARM on this bar. <strong>New extreme always takes priority — gate fire cannot trigger on a bar that also sets a new extreme.</strong>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag locked">LOCKED</span>
+          <span style="color:var(--green);font-size:10px;margin-left:4px;">CMO entry</span>
+        </div>
+        <div class="transition-cond">
+          CMO gate fires: <code>primedGate == true</code> AND CMO crosses the fire threshold on a non-extreme bar. Trade placed at the open of bar N+1. SL and TP calculated at entry fill.
+          <span class="note-inline">Entry is later than Stage 1 — price has already started returning from the extreme before the gate fires. This is by design: the cross confirms momentum is genuine.</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag locked">LOCKED</span>
+          <span style="color:var(--amber);font-size:10px;margin-left:4px;">expired</span>
+        </div>
+        <div class="transition-cond">
+          <code>barCount ≥ ARMED_EXPIRY</code> with no gate fire. Unlike Stage 1, ARMED_EXPIRY is a swept parameter — it defines how long the system waits for the CMO cross before abandoning the setup. Note: barCount resets on every new extreme, so expiry accumulates only during flat, directionless price action.
+          <span class="note-inline">No trade placed. Move to LOCKED and await band containment before resetting.</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag locked">LOCKED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag idle">IDLE</span>
+        </div>
+        <div class="transition-cond">
+          Both conditions met simultaneously: (1) no active trade, and (2) current M30 bar is inside D1 BB bands (bar high &lt; D1 upper AND bar low &gt; D1 lower). Applies whether LOCKED was entered via CMO entry or ARMED expiry. Resets all FSM globals.
+        </div>
+      </div>
+
+    </div>
+
+    <h3 style="font-family:var(--mono);font-size:12px;font-weight:600;color:var(--text-muted);letter-spacing:0.05em;text-transform:uppercase;margin:20px 0 10px;">ARMED Per-Bar Priority Order</h3>
+
+    <ul class="priority-list">
+      <li class="priority-item">
+        <div class="priority-num">1</div>
+        <div class="priority-text">New extreme check — if new extreme, update slAnchor, reset barCount, reset + re-evaluate primedGate. Stop here for this bar. Gate fire cannot trigger on same bar as a new extreme.
+          <em>Priority 1 because an extension leg must always capture the worst wick.</em></div>
+      </li>
+      <li class="priority-item">
+        <div class="priority-num">2</div>
+        <div class="priority-text">Gate fire check — if <code>primedGate == true</code> and CMO crosses fire threshold → transition to LOCKED, schedule entry at N+1 open.
+          <em>Checked before re-arm so a simultaneous arm+fire in the same bar doesn't trigger entry.</em></div>
+      </li>
+      <li class="priority-item">
+        <div class="priority-num">3</div>
+        <div class="priority-text">Gate arm check — if <code>primedGate == false</code> and CMO qualifies (below −THRESH for bull, above +THRESH for bear) → <code>primedGate = true</code>.
+          <em>Can arm on any non-extreme bar. Will then await the cross on a future bar.</em></div>
+      </li>
+      <li class="priority-item">
+        <div class="priority-num">4</div>
+        <div class="priority-text">Expiry check — if <code>barCount ≥ ARMED_EXPIRY</code> → transition to LOCKED (no trade).
+          <em>Only reached if no new extreme, no fire, no arm transition occurred above.</em></div>
+      </li>
+      <li class="priority-item">
+        <div class="priority-num">5</div>
+        <div class="priority-text">Default — increment <code>barCount</code>, stay ARMED.</div>
+      </li>
+    </ul>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 04 Trade Mechanics                                           -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">04</div>
+      <div class="section-title">Trade Mechanics</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="mechanic-list">
+      <div class="mechanic-item">
+        <div class="mechanic-label">Entry Trigger</div>
+        <div class="mechanic-value">
+          CMO gate fire on bar N (see Section 02). Trade placed at the open of bar N+1 — current ask (long) or bid (short) at time of call. <strong>This is a later entry than Stage 1</strong> — price has already moved some distance from the slAnchor extreme toward the target before the cross fires.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Direction</div>
+        <div class="mechanic-value">
+          D1 upper band pierce → short. D1 lower band pierce → long. Set at IDLE→ARMED and fixed through LOCKED.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Stop Loss</div>
+        <div class="mechanic-value">
+          Anchored to <code>slAnchor</code> — the most extreme M30 bar wick seen during the ARMED window (walk-and-stay, updated on every new extreme). Buffer: <code>max(D1_ATR14 × 0.15, 3.0 pips)</code> <span class="changed">3.0 pips vs S1 10.0</span>. D1 ATR read from position 1 (last closed D1 bar). Static through LOCKED — no trailing. SL distance is typically smaller than Stage 1 because entry occurs at a better price relative to the anchor.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Take Profit</div>
+        <div class="mechanic-value">
+          Multiple of R distance from confirmed fill price. <strong>4 separate optimisation runs</strong>: TP_R_MULT = 1.0, 1.3, 1.6, 2.0 <span class="changed">range shifted lower vs old S2</span>. Each run is independent. The lower end reflects that the CMO fire entry may consume some of the available mean reversion move before entry. TP is recalculated from actual fill price at execution.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Concurrency</div>
+        <div class="mechanic-value">
+          One trade at a time. New setups cannot begin while LOCKED.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Filters</div>
+        <div class="mechanic-value">
+          All environmental filters OFF. Session filter OFF. The CMO gate is the only addition to Stage 1. Isolation is the point of Stage 2.
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 05 Parameters                                                -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">05</div>
+      <div class="section-title">Parameters</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="param-section-label">Locked from Stage 1 — not re-swept</div>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Value</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">BB_LEN</td>
+          <td class="param-val-locked">38</td>
+          <td>D1 Bollinger Band period. Locked at Stage 1 (cluster 38/2.25 — highest PF across 4 TP runs).</td>
+        </tr>
+        <tr>
+          <td class="param-name">BB_MULT</td>
+          <td class="param-val-locked">2.25</td>
+          <td>D1 BB std-dev multiplier. Locked at Stage 1.</td>
+        </tr>
+        <tr>
+          <td class="param-name">ATR_LEN</td>
+          <td class="param-val-locked">14</td>
+          <td>D1 ATR period for SL buffer (Wilder standard).</td>
+        </tr>
+        <tr>
+          <td class="param-name">ATR_MULT</td>
+          <td class="param-val-locked">0.15</td>
+          <td>D1 ATR multiplier for SL buffer.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="param-section-label" style="margin-top:24px;">Fixed for Stage 2 — not swept</div>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Value</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">ATR_MIN_PIPS</td>
+          <td class="param-val-fixed">3.0</td>
+          <td>SL minimum pip floor. Reduced from 10.0 (Stage 1) — CMO gate confirmation makes a small SL less likely to be a false entry. 3.0 pip floor is a safety net only; D1 ATR × 0.15 will almost always exceed it.</td>
+        </tr>
+        <tr>
+          <td class="param-name">CMO_THRESH</td>
+          <td class="param-val-fixed">10</td>
+          <td>Gate threshold (Phase 1 fixed). ARM fires when |CMO| exceeds this in the setup direction. FIRE triggers when CMO crosses this in the reversal direction. Swept in Phase 2 — range {5, 10, 15, 20, 25}.</td>
+        </tr>
+        <tr>
+          <td class="param-name">MAGIC</td>
+          <td class="param-val-fixed">20260922</td>
+          <td>EA magic number. Unique to this stage build.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="param-section-label" style="margin-top:24px;">Swept — optimiser varies these (Phase 1)</div>
+    <div style="overflow-x:auto;">
+    <table>
+      <thead>
+        <tr><th>Parameter</th><th>Default</th><th>Sweep</th><th>Description</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">CMO_LEN</td>
+          <td class="param-val-fixed">5</td>
+          <td class="param-val-swept">{3, 5, 7, 10, 14}</td>
+          <td>M30 bars used to calculate CMO. Range represents 90 min to 7 hours of M30 history. Same bar counts as old S2 code (M5), now applied at M30 resolution.</td>
+        </tr>
+        <tr>
+          <td class="param-name">ARMED_EXPIRY</td>
+          <td class="param-val-fixed">15</td>
+          <td class="param-val-swept">5 – 30, step 1</td>
+          <td>Max M30 bars ARMED can wait for CMO gate to fire. Unlike Stage 1, this is a signal parameter (swept) — not a fixed guardrail. Range: 2.5 to 15 hours at M30. barCount resets on every new extreme.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <p style="margin-top:12px;font-size:13px;color:var(--text-muted);">Phase 1 combinations: 5 CMO_LEN values × 26 EXPIRY values (5–30 step 1) = <strong style="color:var(--text);">130 combinations per TP document</strong>. Run 4 TP documents for full Phase 1 output.</p>
+
+    <div class="tp-runs-label">TP runs — 4 separate optimisation passes (Phase 1)</div>
+    <div class="tp-runs">
+      <div class="tp-chip">1.0 R</div>
+      <div class="tp-chip">1.3 R</div>
+      <div class="tp-chip">1.6 R</div>
+      <div class="tp-chip">2.0 R</div>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--text-muted);">Range shifted lower than Stage 1 ({1.1, 1.5, 1.75, 2.0}) to account for the later entry — price has already begun its mean reversion before the CMO cross fires, leaving less pip distance available. Each TP run sweeps the full CMO_LEN × ARMED_EXPIRY surface independently. Cluster must appear across the majority of TP values.</p>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 06 Optimization Sequence                                     -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">06</div>
+      <div class="section-title">Optimisation Sequence</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <p>Parameters interact — do not sweep them jointly across all phases at once. Follow this order strictly.</p>
+
+    <div class="phase-grid">
+      <div class="phase-card">
+        <div class="phase-num">Phase 1</div>
+        <div class="phase-title">CMO_LEN × ARMED_EXPIRY</div>
+        <div class="phase-body">
+          <strong>Sweep:</strong> CMO_LEN {3,5,7,10,14} × ARMED_EXPIRY {5–30 step 1}<br>
+          <strong>Fixed:</strong> CMO_THRESH = 10<br>
+          <strong>TP docs:</strong> 1.0 / 1.3 / 1.6 / 2.0 → 4 documents<br>
+          <strong>Combos per doc:</strong> 130<br>
+          <strong>Output:</strong> Heatmap (CMO_LEN axis, EXPIRY axis) per TP run. Identify cluster that appears consistently across all 4 TP values. Lock CMO_LEN and ARMED_EXPIRY.
+        </div>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 2</div>
+        <div class="phase-title">CMO_THRESH sweep</div>
+        <div class="phase-body">
+          <strong>Lock from Phase 1:</strong> CMO_LEN, ARMED_EXPIRY<br>
+          <strong>Sweep:</strong> CMO_THRESH {5, 10, 15, 20, 25}<br>
+          <strong>TP:</strong> Best from Phase 1 (or all 4 for cross-check)<br>
+          <strong>Output:</strong> PF vs threshold plot. Identify optimal threshold. Lock CMO_THRESH.
+          <br><br>
+          Note: CMO_THRESH is shared by both the ARM condition (|CMO| &gt; THRESH) and the FIRE condition (cross of THRESH). Moving it changes both simultaneously — consider this when interpreting results.
+        </div>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 3</div>
+        <div class="phase-title">Fine TP sweep</div>
+        <div class="phase-body">
+          <strong>Lock from Phase 2:</strong> CMO_THRESH<br>
+          <strong>Sweep:</strong> TP around best Phase 1 discrete value ±0.4, step 0.1<br>
+          <strong>Fixed:</strong> All CMO params<br>
+          <strong>Output:</strong> PF vs TP curve. Lock optimal TP_R_MULT.
+        </div>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 4</div>
+        <div class="phase-title">Re-sweep CMO_LEN × ARMED_EXPIRY</div>
+        <div class="phase-body">
+          <strong>Lock from Phase 3:</strong> CMO_THRESH, TP_R_MULT<br>
+          <strong>Sweep:</strong> CMO_LEN {3,5,7,10,14} × ARMED_EXPIRY {5–30 step 1}<br>
+          <strong>Purpose:</strong> Confirm Phase 1 cluster holds with the now-locked TP. Mirrors Stage 1 methodology (BB params re-swept after TP lock).<br>
+          <strong>Output:</strong> Final CMO_LEN and ARMED_EXPIRY locked.
+        </div>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 07 Known Risks                                               -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">07</div>
+      <div class="section-title">Known Risks &amp; Limitations</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <ul class="risk-list">
+      <li>
+        <strong>Short CMO_LEN sensitivity to noise.</strong> At CMO_LEN = 3 (6 × 30min = 90 minutes), CMO responds to very short bursts. A brief consolidation or 2–3 rapid bars after the pierce can produce a cross that fires entry before genuine reversal momentum is established. The threshold (Phase 2) is the primary mitigation — a low THRESH with a short LEN is the highest-noise combination.
+        <span class="risk-sub">Flag: if Phase 1 results show short LEN / low EXPIRY consistently outperforming, inspect individual trades for plausibility.</span>
+      </li>
+      <li>
+        <strong>Late CMO cross can exhaust available reversal distance.</strong> The CMO must arm and then fire — it fires after price has already started moving from the extreme. If the cross occurs several M30 bars after the pierce, entry is materially further from slAnchor. The SL distance (entry to slAnchor) shrinks, but the TP target in pips may require a reversal size that is no longer realistic given how much of the move has already occurred.
+        <span class="risk-sub">This is the structural reason for the lower TP range (1.0–2.0R) vs Stage 1 (1.1–2.0R).</span>
+      </li>
+      <li>
+        <strong>No exhaustion confirmation.</strong> Gate ARM confirms prior directional momentum was present, but does not confirm it has stalled. CMO crossing −10 means downward movement dominated recent M30 bars — it does not rule out the move accelerating further. CMO alone does not screen for trend continuation risk.
+      </li>
+      <li>
+        <strong>Dual timing constraint reduces trade count.</strong> Both ARMED_EXPIRY and the CMO cross must be satisfied within the same window. Setups that develop slowly expire before the gate fires. Trade count will be measurably lower than Stage 1. The 50-trade minimum in OnTester() must be monitored — certain CMO_LEN and EXPIRY combinations may fall below it at restrictive TP values.
+      </li>
+      <li>
+        <strong>CMO_LEN × CMO_THRESH interaction.</strong> Short LEN + low THRESH → fires very easily (high trade count, noisy). Long LEN + high THRESH → rarely fires (low trade count, potentially below minimum). Phase 1 uses a fixed THRESH = 10 to isolate the LEN × EXPIRY relationship — an unlucky default THRESH could mask the true cluster. If Phase 1 results are flat or inconclusive, re-running with THRESH = 15 or 20 fixed is a reasonable diagnostic before concluding the signal is weak.
+      </li>
+      <li>
+        <strong>ARMED_EXPIRY reset behaviour changes the effective window.</strong> Because barCount resets on every new extreme, ARMED_EXPIRY does not count clock time — it counts bars where no extension occurs. A setup that repeatedly makes new extremes can remain ARMED far longer than ARMED_EXPIRY M30 bars in wall-clock time. This is by design but means interpreting EXPIRY values at face value (e.g. EXPIRY=10 ≠ exactly 5 hours) can be misleading when reading heatmaps.
+      </li>
+    </ul>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 08 Evaluation Metric                                         -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">08</div>
+      <div class="section-title">Optimisation Metric</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="metric-block">
+      <div class="metric-formula">OnTester() = WR × PF &nbsp;|&nbsp; trades ≥ 50</div>
+      <div class="metric-note">
+        Returns <code>WR × PF</code> when trade count ≥ 50, otherwise returns <code>0</code> to discard under-sampled sets. Minimum of 50 trades carried forward from Stage 1 (was 30 in old S2 code). Set criterion to <code>Custom max</code>. Inspect full distribution — do not rely on optimiser to filter bad results.
+      </div>
+    </div>
+
+    <div style="overflow-x:auto;margin-top:4px;">
+    <table>
+      <thead>
+        <tr>
+          <th>TP Multiple</th>
+          <th>Break-Even WR</th>
+          <th>Formula</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">1.0 R</td>
+          <td>50.0%</td>
+          <td>1 / (1 + 1.0)</td>
+          <td>Highest WR requirement — confirms gate quality at tight R</td>
+        </tr>
+        <tr>
+          <td class="param-name">1.3 R</td>
+          <td>43.5%</td>
+          <td>1 / (1 + 1.3)</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="param-name">1.6 R</td>
+          <td>38.5%</td>
+          <td>1 / (1 + 1.6)</td>
+          <td></td>
+        </tr>
+        <tr>
+          <td class="param-name">2.0 R</td>
+          <td>33.3%</td>
+          <td>1 / (1 + 2.0)</td>
+          <td>Stage 1 showed PF uptick at 2.0R — keep for comparison</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 09 Proceed / Kill                                            -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">09</div>
+      <div class="section-title">Proceed / Kill Framework</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="criteria-grid">
+      <div class="criteria-card pass">
+        <div class="criteria-threshold">PF ≥ 1.20</div>
+        <div class="criteria-action">Proceed to Stage 3. CMO gate demonstrates a material and stable lift over Stage 1 baseline. Cluster must appear across the majority of TP runs — not a single isolated peak.</div>
+      </div>
+      <div class="criteria-card warn">
+        <div class="criteria-threshold">1.10 ≤ PF &lt; 1.20</div>
+        <div class="criteria-action">Soft hold. CMO adds positive signal but not conclusively. Review cluster stability and trade count before deciding. Flat cluster across all 4 TPs at 1.10–1.15 may still warrant proceeding with caution to Stage 3.</div>
+      </div>
+      <div class="criteria-card kill">
+        <div class="criteria-threshold">PF &lt; 1.10</div>
+        <div class="criteria-action">Kill. CMO gate does not add meaningful signal value over Stage 1 baseline. Reassess signal architecture before Stage 3 — do not proceed with a sub-1.10 gate as the sole confirmation layer.</div>
+      </div>
+    </div>
+
+    <div class="baseline-table">
+      <div class="baseline-table-head">Stage 1 Baseline Reference (BB_LEN=38, BB_MULT=2.25)</div>
+      <table>
+        <thead>
+          <tr><th>TP Run</th><th>PF</th><th>Trades</th><th>WR</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="param-name">TP = 1.1 R</td>
+            <td>0.9151</td>
+            <td>444</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td class="param-name">TP = 1.5 R</td>
+            <td>0.9674</td>
+            <td>424</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td class="param-name">TP = 1.75 R</td>
+            <td>0.9473</td>
+            <td>404</td>
+            <td>—</td>
+          </tr>
+          <tr>
+            <td class="param-name">TP = 2.0 R</td>
+            <td>0.9764</td>
+            <td>397</td>
+            <td>—</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+    <p style="margin-top:12px;font-size:13px;color:var(--text-muted);">The CMO gate should produce trade counts materially lower than Stage 1 (CMO filtering reduces setups). A CMO result of PF 1.20 on 200–300 trades is a stronger result than PF 1.25 on 80 trades — factor trade count into the cluster assessment alongside PF.</p>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 10 Notes                                                     -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">10</div>
+      <div class="section-title">Notes</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <ul class="risk-list" style="">
+      <li style="list-style:none;">
+        D1 BB and D1 ATR handles use <code>iBands(_Symbol, PERIOD_D1, ...)</code> and <code>iATR(_Symbol, PERIOD_D1, ...)</code>. EA runs on M30. Position 1 (last closed D1 bar) is always used for both — never position 0. D1 bar values are effectively constant for the full trading day and update only on D1 bar close.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        CMO is calculated from M30 close prices via <code>CopyClose(_Symbol, PERIOD_M30, start_pos, count, closes)</code> on each M30 bar. The function requires <code>CMO_LEN + 1</code> bars of history. Calculation at bar position 0 (current forming bar) is intentional — CMO must be evaluated on the live bar to detect the cross as it happens, not one bar late.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        Pierce detection uses the M30 bar wick (LOW for bull, HIGH for bear) against the D1 band. IDLE → ARMED fires on a wick pierce even if the M30 bar closes back inside the band. The wick is where price actually went.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        IS period for all signal testing: <code>01 Jan 2015 – 31 Dec 2024</code>. OOS period (<code>01 Jan 2025 – present</code>) is not touched until the full 3-stage stack is assembled and assessed.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        Higher TP values will produce fewer completed trades — setups expire or are filtered out. At 2.0R with the CMO gate active, some CMO_LEN × EXPIRY combinations may fall below the 50-trade floor and return 0. This is expected and should be noted when comparing heatmaps across TP runs.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        BB parameters (BB_LEN=38, BB_MULT=2.25) are fixed and not re-swept at Stage 2. They were locked at Stage 1 and carry forward unchanged to all subsequent stages.
+        <span class="risk-sub"></span>
+      </li>
+      <li style="list-style:none;">
+        Per-asset rule: AUDUSD parameters are not assumed to transfer to other pairs. Each asset runs its own independent signal testing pipeline from Stage 1.
+        <span class="risk-sub"></span>
+      </li>
+    </ul>
+  </div>
+
+
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <!-- 11 Results Log                                               -->
+  <!-- ═══════════════════════════════════════════════════════════ -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">11</div>
+      <div class="section-title">Results Log</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <p style="margin-bottom:16px;font-size:13.5px;color:var(--text-muted);">Record best-cluster result per TP run after Phase 1 optimisation. Cross-reference all four — look for the same CMO_LEN and ARMED_EXPIRY region appearing consistently. Record Phase 2 THRESH result and Phase 3 fine TP separately below.</p>
+
+    <div style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);margin-bottom:10px;">Phase 1 — Best cluster per TP document</div>
+
+    <div class="results-grid">
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.0 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">CMO_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">ARMED_EXPIRY</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Cluster?</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.3 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">CMO_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">ARMED_EXPIRY</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Cluster?</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.6 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">CMO_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">ARMED_EXPIRY</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Cluster?</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 2.0 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">CMO_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">ARMED_EXPIRY</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Cluster?</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);margin-top:24px;margin-bottom:10px;">Phase 2 — CMO_THRESH result</div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px 18px;font-size:13px;color:var(--text-muted);max-width:72ch;">
+      <div class="locked-params">
+        <div>CMO_THRESH = <span>—</span></div>
+        <div>PF at best THRESH = <span>—</span></div>
+        <div>Trades = <span>—</span></div>
+      </div>
+    </div>
+
+    <div style="font-family:var(--mono);font-size:11px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--text-faint);margin-top:24px;margin-bottom:10px;">Phase 3 — Fine TP result</div>
+
+    <div style="background:var(--surface);border:1px solid var(--border);border-radius:6px;padding:14px 18px;font-size:13px;color:var(--text-muted);max-width:72ch;">
+      <div class="locked-params">
+        <div>TP_R_MULT = <span>—</span></div>
+        <div>PF = <span>—</span></div>
+        <div>Trades = <span>—</span></div>
+      </div>
+    </div>
+
+    <div class="locked-box" style="margin-top:18px;">
+      <span class="locked-box-label">Parameters Locked → Stage 3</span>
+      From Phase 4 re-sweep (CMO_LEN × ARMED_EXPIRY confirmed with locked TP and THRESH):
+      <div class="locked-params" style="margin-top:10px;">
+        <div>CMO_LEN = <span>—</span></div>
+        <div>CMO_THRESH = <span>—</span></div>
+        <div>ARMED_EXPIRY = <span>—</span></div>
+        <div>TP_R_MULT = <span>—</span></div>
+      </div>
+    </div>
+  </div>
+
+
+  <div class="doc-footer">
+    <div>MR+ME · AUDUSD · ST-3.0</div>
+    <div>Signal Testing Pipeline — Stage 2 of 3</div>
+    <div>IS 2015.01.01 – 2024.12.31 · OOS 2025.01.01 → present</div>
+  </div>
+
+</div>
+
+<script>
+  function toggleTheme() {
+    const root = document.documentElement;
+    const current = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>

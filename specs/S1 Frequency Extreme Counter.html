@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>S1 Frequency Counter Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:10px;margin:0 0 32px;flex-wrap:wrap}
+nav a{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  text-decoration:none;font-weight:600;font-size:14px;border-radius:4px}
+nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+section.part{margin-top:12px}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 4px;text-wrap:balance}
+h3{font-size:18px;margin:32px 0 8px;padding-top:6px;border-top:1px solid var(--line);text-wrap:balance}
+p,li{max-width:70ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;margin:16px 0;max-width:70ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{font-variant-numeric:tabular-nums}
+pre{background:var(--code-bg);padding:14px 16px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;margin:12px 0}
+hr.split{border:0;border-top:2px solid var(--ink);margin:56px 0 28px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">AUDUSD mean reversion EA &middot; Signal 1 testing</div>
+  <h1>S1 Frequency Counter Handoff</h1>
+  <p>Part 1 is the plain summary for Ethan. Part 2 is the full specification for the Claude chat that writes the MQL5 script.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+</nav>
+
+<!-- ===================== PART 1 ===================== -->
+<section class="part" id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<h3>Where we are</h3>
+<ul>
+  <li>We are testing <strong>Signal 1 (S1)</strong> of an AUDUSD mean reversion system: the signal that says price is at an extreme. Nothing else (S2, S3, filters) is being built until S1 stands on its own.</li>
+  <li>The old S1 attempts did not reach PF &gt; 1.0 and their implementation is being discarded. Nothing from them is reused here.</li>
+  <li>Research says AUDUSD mean-reverts on a daily close-to-close scale and trends within the day. That is why the extreme should come from a high timeframe.</li>
+</ul>
+
+<h3>The problem we found</h3>
+<ul>
+  <li>S2, S3 and the filters will each remove some of S1's trades. By the end, enough trades must remain to trust the result (the CLT point). So S1 needs a <strong>large</strong> number of events to begin with.</li>
+  <li>Rough arithmetic: about 200&ndash;400 final trades are needed, and four more stages keep only about 6&ndash;24% of S1's trades. That means S1 needs roughly <strong>1,500 or more</strong> events over 2015&ndash;2024. These figures are estimates, not rules.</li>
+  <li>My estimate for H12 at 2.0 standard deviations is only about 250 events, but that was back-of-envelope arithmetic, not data. We have not measured it.</li>
+</ul>
+
+<h3>What we decided</h3>
+<ul>
+  <li><strong>Before writing any trading code, we count how often an extreme happens.</strong> If the count is far below the line, we don't spend time on SL, TP or entry design for that setup.</li>
+  <li>The counter is a <strong>Script</strong>, not an EA. It runs once on a chart, trades nothing and writes numbers to a file.</li>
+  <li>The extreme is a bar that <strong>closes</strong> beyond its own Bollinger Band on the same timeframe. An M15 bar closing beyond an H12 band is not used, because it is not a daily-scale extreme.</li>
+  <li>It counts two things: every outside close, and "fresh" events (the first outside close after a bar that was inside).</li>
+  <li>Timeframes: D1, H12, H8, H4, H1. BB_MULT 1.0 to 3.0. BB_LEN 10 to 60. Two date windows: 2015&ndash;2024 and the full history.</li>
+  <li>The OOS period (1 Jan 2025 onward) is sealed. The script cannot read past 31 Dec 2024.</li>
+</ul>
+
+<h3>How you will run it</h3>
+<ol>
+  <li>The MQL5 chat writes the script. Save it in MetaEditor and press Compile.</li>
+  <li>In MT5, open an AUDUSD chart. Find the script in Navigator &gt; Scripts and drag it onto the chart.</li>
+  <li>Click OK on the settings dialog. It runs straight away, even with the market closed.</li>
+  <li>Watch the Experts tab (Toolbox, Ctrl+T) for the progress and data-check lines.</li>
+  <li>Open File &gt; Open Data Folder &gt; MQL5 &gt; Files, take the CSV and bring it back to the planning chat.</li>
+</ol>
+
+<h3>What happens next</h3>
+<ul>
+  <li><strong>If a setup is near or above the line:</strong> we design the S1 test properly (entry, SL, TP) for that timeframe.</li>
+  <li><strong>If everything is well below the line:</strong> the MR extreme as defined can't feed a multi-stage system. The options are a lower timeframe, longer history, or the trend-following pivot (which needs its own idea generation).</li>
+  <li>Even a high count only means the idea is worth testing. It says nothing about edge.</li>
+</ul>
+
+<h3>Open items</h3>
+<ul>
+  <li>From your chart check, H12 goes back to 29 Mar 2000 and H1 to 18 Oct 2010. M15 is probably shorter and is not yet checked. The execution timeframe limits how far back a full system can be tested.</li>
+  <li>Whether to extend the in-sample start before 2015 is parked until we see the counts.</li>
+  <li>M15 as the execution timeframe is a keep-for-now choice. It has no research behind it and gets reviewed when S3 exists.</li>
+  <li>Sweep ranges for the real strategy are a later discussion.</li>
+</ul>
+</section>
+
+<hr class="split">
+
+<!-- ===================== PART 2 ===================== -->
+<section class="part" id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> write one MQL5 <strong>Script</strong> (not an EA) that counts how often a bar on timeframe X closes outside a Bollinger Band computed on timeframe X, for a grid of timeframes, band lengths and multipliers. It must not trade. It writes results to the Experts log and to a CSV file.</p>
+  <p><strong>Why:</strong> the counts decide whether an H12 (or similar) extreme gives enough S1 events to be worth building a test on. See the trade-budget section below.</p>
+</div>
+
+<h3>1. Project context</h3>
+<ul>
+  <li>Strategy: AUDUSD mean reversion for an FTMO $10k account. Broker feed is FTMO's MT5.</li>
+  <li>Planned structure: S1 identifies an extreme, S2 says the old momentum is gone, S3 says new momentum is building, then 1&ndash;2 filters. Each stage is tested only after the previous one clears PF &gt; 1.0.</li>
+  <li>This task covers only the frequency of S1 events. No PF, SL, TP or entries.</li>
+  <li>Do not reuse logic from earlier EAs (FSM, ARMED state, walk-and-stay SL). They are being discarded.</li>
+</ul>
+
+<h3>2. Hard rules</h3>
+<ul>
+  <li><strong>OOS is sealed.</strong> The period 01 Jan 2025 onward must never be read or counted. Hard-clamp the end of every window to <code>2024.12.31 23:59:59</code> in code, even if an input says otherwise, and print a warning if the clamp fires.</li>
+  <li>No trading functions at all (<code>OrderSend</code>, <code>CTrade</code> and similar).</li>
+  <li>Ethan is learning C++. Use plain, well-commented code and clear function names. Avoid clever tricks.</li>
+  <li>The script must compile with no warnings.</li>
+</ul>
+
+<h3>3. Run mode</h3>
+<ul>
+  <li>Script with <code>OnStart()</code>, run by dragging onto an AUDUSD chart. It must not wait for ticks or bars, because the market may be closed.</li>
+  <li>Use <code>#property script_show_inputs</code> so the settings dialog appears.</li>
+  <li>The symbol is the chart's symbol. Print it, and warn if it is not AUDUSD (the FTMO name may carry a suffix).</li>
+  <li>Expected run time is seconds to a minute. Use the prefix-sum approach in section 6.</li>
+</ul>
+
+<h3>4. Parameter grid</h3>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Item</th><th>Values</th><th>Count</th></tr></thead>
+  <tbody>
+    <tr><td>Timeframes</td><td><code>PERIOD_D1</code>, <code>PERIOD_H12</code>, <code>PERIOD_H8</code>, <code>PERIOD_H4</code>, <code>PERIOD_H1</code></td><td class="num">5</td></tr>
+    <tr><td>BB_LEN (bars)</td><td>10, 15, 20, &hellip; 60 (step 5)</td><td class="num">11</td></tr>
+    <tr><td>BB_MULT</td><td>1.0, 1.1, &hellip; 3.0 (step 0.1)</td><td class="num">21</td></tr>
+    <tr><td>Combinations</td><td>5 &times; 11 &times; 21</td><td class="num">1,155</td></tr>
+    <tr><td>Windows</td><td>A: 2015.01.01 &rarr; 2024.12.31; B: earliest available bar &rarr; 2024.12.31</td><td class="num">2</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>Loop the multiplier with an integer index (10 to 30, divided by 10) so floating point drift does not create values like 1.0999999.</li>
+  <li>Expose the lists as inputs (start, end and step for LEN and MULT, plus a flag per timeframe) with the defaults above.</li>
+</ul>
+
+<h3>5. Definition of an event</h3>
+<p>All bars are <strong>closed</strong> bars only. The forming bar is never used.</p>
+<ul>
+  <li>For bar <code>i</code>: <code>SMA = mean(close[i-LEN+1 .. i])</code>, <code>SD = population standard deviation</code> of the same LEN closes (divisor N, to match MT5's built-in Bands), <code>upper = SMA + MULT*SD</code>, <code>lower = SMA - MULT*SD</code>.</li>
+  <li><code>outside_up(i)</code> = <code>close[i] &gt; upper</code>. <code>outside_dn(i)</code> = <code>close[i] &lt; lower</code>. Strict inequalities.</li>
+  <li><strong>All-outside count:</strong> number of bars where <code>outside_up</code> (or <code>outside_dn</code>) is true.</li>
+  <li><strong>Fresh count:</strong> number of bars where <code>outside_up(i)</code> is true and <code>outside_up(i-1)</code> is false (and likewise for down). Each bar's outside status uses that bar's own band. A bar immediately after a bar outside on the opposite side is fresh.</li>
+  <li>The first evaluable bar is index <code>LEN-1</code>. Treat the previous bar of the first evaluable bar as not outside.</li>
+  <li><strong>Windows:</strong> the bands use all available history before the window, so the warm-up is never lost. A bar is counted only if its open time lies inside the window. State this choice in a comment.</li>
+</ul>
+
+<h3>6. Implementation notes</h3>
+<ul>
+  <li>Load closes and times with <code>CopyRates</code> (or <code>CopyClose</code> and <code>CopyTime</code>) for the whole history up to the end clamp. Sort ascending in time (set series to non-series, oldest first).</li>
+  <li>History may not be loaded when the script starts. Retry in a loop with <code>Sleep</code> (for example up to 30 s per timeframe) until the bar count stops growing. Never fail silently.</li>
+  <li>Use prefix sums of <code>close</code> and <code>close^2</code> so each SMA and SD is O(1) per bar. Subtract a constant (for example the first close) before squaring to avoid floating point cancellation.</li>
+  <li>Guard against a tiny negative variance from rounding: <code>if(var &lt; 0) var = 0</code>.</li>
+  <li>Loop order: timeframe, then LEN, then MULT. Load each timeframe's data once.</li>
+</ul>
+
+<h3>7. Data-depth report (before the grid runs)</h3>
+<p>For each of D1, H12, H8, H4, H1, <strong>and also M15 and M30 for information only</strong>, print:</p>
+<ul>
+  <li>total closed bars loaded, earliest bar time, latest bar time used;</li>
+  <li>bars inside window A and inside window B;</li>
+  <li>number of gaps larger than 5 days between consecutive bars (a crude data-quality check);</li>
+  <li>a clear warning if the earliest bar is after 2015.01.01 for any timeframe in the grid.</li>
+</ul>
+<p>Ethan has checked by scrolling charts that H12 reaches 29 Mar 2000 and H1 reaches 18 Oct 2010. The report should confirm or contradict this.</p>
+
+<h3>8. Output</h3>
+<p>Write a CSV to the terminal's <code>MQL5/Files</code> folder named <code>S1_counter_&lt;SYMBOL&gt;_&lt;YYYYMMDD_HHMM&gt;.csv</code>, comma separated, header row, one row per combination (wide format, both windows on the same row).</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>tf</code></td><td>Timeframe label (D1, H12, H8, H4, H1)</td></tr>
+    <tr><td><code>bb_len</code>, <code>bb_mult</code></td><td>Parameters (mult printed with one decimal)</td></tr>
+    <tr><td><code>len_trading_days</code></td><td>LEN divided by bars per trading day (D1=1, H12=2, H8=3, H4=6, H1=24)</td></tr>
+    <tr><td><code>A_bars</code></td><td>Bars evaluated in window A</td></tr>
+    <tr><td><code>A_all_up</code>, <code>A_all_dn</code>, <code>A_all_total</code></td><td>Every outside close, upper, lower and total</td></tr>
+    <tr><td><code>A_fresh_up</code>, <code>A_fresh_dn</code>, <code>A_fresh_total</code></td><td>Fresh events, upper, lower and total</td></tr>
+    <tr><td><code>B_*</code></td><td>The same seven columns for window B</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>Also <code>Print</code> a short summary to the Experts tab: the data-depth report, then for BB_LEN=20 and BB_MULT=2.0 one line per timeframe with window A fresh total, then the file name written and the row count.</li>
+  <li>Do not print all 1,155 rows to the Experts tab.</li>
+</ul>
+
+<h3>9. Validation (required before handing back)</h3>
+<ul class="checks">
+  <li>Cross-check one combination (H12, LEN 20, MULT 2.0) against MT5's built-in <code>iBands</code> using <code>CopyBuffer</code>. The upper and lower values should agree to about 1e-7, and the counts should match. If they differ, explain why.</li>
+  <li>Confirm that no bar with an open time after 2024.12.31 is ever read or counted.</li>
+  <li>Sanity: for any combination, <code>fresh_total &le; all_total</code>, and counts fall as MULT rises.</li>
+  <li>Run it with the market closed and confirm it finishes without waiting for a tick.</li>
+  <li>Hand back the full <code>.mq5</code> file, the compile result, and a list of any assumptions made.</li>
+</ul>
+
+<h3>10. How the results will be judged (for context, not for the script)</h3>
+<div class="callout warn">
+  <p><strong>Trade budget.</strong> A final system needs roughly 200&ndash;400 trades over the in-sample period to detect a modest edge (PF around 1.2&ndash;1.3). Each added stage (S2, S3, one or two filters) keeps perhaps 50&ndash;70% of trades. Four stages keep about 6&ndash;24%. Back-solving gives roughly 800 to 6,000 S1 events, so the working target is <strong>about 1,500 or more fresh events in window A</strong>, with about 800 as a floor.</p>
+  <p>These numbers are rough estimates from the planning chat, not rules. Ethan has said that 250 and 500 are too low to accept as a pass line.</p>
+  <p>The planning chat expects H12 at MULT 2.0 to fall well short. A high count shows frequency only. It does not show edge.</p>
+</div>
+<ul>
+  <li>Window B is for information. Extending the in-sample start before 2015 is a separate decision for Ethan, and it needs the execution timeframe's data depth (M15 is probably shorter than H1) and data quality checked first.</li>
+  <li>If no setup reaches the line, the options are a lower extreme timeframe, longer history, or pivoting to a trend-following design.</li>
+</ul>
+
+<h3>11. Out of scope</h3>
+<ul>
+  <li>Entries, exits, SL, TP, position sizing, FSM logic.</li>
+  <li>S2, S3 and any filters.</li>
+  <li>PF or any performance statistic.</li>
+  <li>Sweep ranges for the real strategy.</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

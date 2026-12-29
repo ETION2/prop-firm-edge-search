@@ -1,0 +1,314 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST S1 V2 BB H12/M30 6pip — Extended Range Combined</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0c0f18; color: #dde4f0; font-family: 'Segoe UI', Arial, sans-serif; padding: 28px 32px; }
+.page-title { font-size: 1.3rem; color: #b8cdff; font-weight: 700; margin-bottom: 4px; }
+.page-sub   { font-size: 0.82rem; color: #5d6e90; margin-bottom: 22px; }
+
+.controls { display: flex; gap: 20px; align-items: center; margin-bottom: 20px; flex-wrap: wrap; }
+.ctrl-label { font-size: 0.78rem; color: #5d6e90; text-transform: uppercase; letter-spacing: 0.06em; }
+.toggle-btn {
+  padding: 6px 18px; border: none; border-radius: 5px; cursor: pointer;
+  font-size: 0.82rem; font-weight: 600; transition: all 0.18s;
+  background: #161c2e; color: #5d6e90; border: 1px solid #212840;
+}
+.toggle-btn.active { background: #1e3464; color: #a8c0ff; border-color: #2d4a80; }
+
+.heatmap-wrap { background: #111522; border-radius: 10px; padding: 20px 20px 14px 20px; display: inline-block; border: 1px solid #1a2038; }
+canvas { display: block; cursor: crosshair; }
+
+.legend-wrap { margin-top: 10px; }
+.legend-bar  { height: 12px; border-radius: 3px; }
+.legend-ticks { display: flex; justify-content: space-between; font-size: 0.7rem; color: #4a5878; margin-top: 3px; }
+
+.key-row { display: flex; gap: 18px; margin-top: 12px; font-size: 0.75rem; color: #5d6e90; align-items: center; }
+.key-box { width: 14px; height: 14px; border-radius: 3px; flex-shrink: 0; }
+.key-empty { background: #1a1f30; border: 1px dashed #2a3050; }
+
+.tooltip {
+  position: fixed; display: none; background: #131d33; border: 1px solid #2a3d6a;
+  border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; pointer-events: none;
+  z-index: 9999; min-width: 170px; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+}
+.tt-head { font-weight: 700; color: #8aaeff; margin-bottom: 6px; }
+.tt-row  { display: flex; justify-content: space-between; gap: 14px; line-height: 1.75; }
+.tt-key  { color: #6878a0; }
+.tt-val  { color: #c8daff; font-weight: 600; }
+.tt-src  { font-size: 0.72rem; color: #4a5878; margin-top: 4px; }
+
+.analysis { margin-top: 24px; background: #111522; border-radius: 10px; padding: 20px 24px;
+             max-width: 960px; border: 1px solid #1a2038; font-size: 0.86rem; line-height: 1.75; color: #8899be; }
+.analysis h2 { color: #7a9aee; font-size: 0.95rem; font-weight: 700; margin-bottom: 8px; margin-top: 16px; }
+.analysis h2:first-child { margin-top: 0; }
+.analysis strong { color: #c0d0f0; }
+.analysis em { color: #ffcc77; font-style: normal; }
+</style>
+</head>
+<body>
+
+<div class="page-title">ST S1 V2 BB — H12/M30 Execution · TP=1.5 · 6pip Min · Extended Range</div>
+<div class="page-sub">
+  AUDUSD · IS 2015–2024 · BB_LEN (6–40, step 2) × BB_MULT (1.00–3.00) ·
+  128 / 162 cells filled · Original sweep (10–40 × 1.50–3.00) + EXT range (6–16 × 1.00–1.75)
+</div>
+
+<div class="controls">
+  <span class="ctrl-label">View:</span>
+  <button class="toggle-btn active" id="btn-pf" onclick="setMode('pf')">Profit Factor</button>
+  <button class="toggle-btn" id="btn-tc" onclick="setMode('tc')">Trade Count</button>
+</div>
+
+<div class="heatmap-wrap">
+  <canvas id="heatmap" width="980" height="560"></canvas>
+  <div class="legend-wrap">
+    <canvas id="legend-bar" width="980" height="12" class="legend-bar"></canvas>
+    <div class="legend-ticks" id="legend-ticks"></div>
+  </div>
+  <div class="key-row">
+    <div class="key-box key-empty"></div><span>No data (region not swept)</span>
+    <span style="color:#3d4d6a;margin-left:8px;">|</span>
+    <span style="color:#4a5878;">EXT RANGE adds BB_LEN 6–8 and BB_MULT 1.00–1.25 · dashed outline = new cells</span>
+  </div>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-head" id="tt-head"></div>
+  <div class="tt-row"><span class="tt-key">Profit Factor</span><span class="tt-val" id="tt-pf"></span></div>
+  <div class="tt-row"><span class="tt-key">Trades</span><span class="tt-val" id="tt-tc"></span></div>
+  <div class="tt-src" id="tt-src"></div>
+</div>
+
+<div class="analysis">
+  <h2>What the Extended Range Shows</h2>
+  <p>
+    Extending into shorter bands (<strong>BB_LEN 6–8</strong>) and tighter multipliers
+    (<strong>BB_MULT 1.00–1.25</strong>) does not improve on the existing peak.
+    The best cell remains <strong>BB_LEN=14, BB_MULT=1.50 at PF 0.9297</strong> — the new region
+    tops out at <em>BB_LEN=8, BB_MULT=1.50, PF 0.877</em>, a full 0.053 below the existing champion.
+  </p>
+  <p>
+    The lowest BB_MULT rows (1.00, 1.25) produce mid-pack results in the 0.79–0.86 range with
+    very high trade counts (up to 2,801), which is consistent with what you'd expect: very tight bands
+    trigger too often and generate noise trades that drag down PF.
+    <strong>The data suggests there is no edge hiding in the lower-left corner of the parameter space.</strong>
+  </p>
+  <h2>Takeaway for Parameter Selection</h2>
+  <p>
+    The peak at BB_LEN=14, BB_MULT=1.50 now looks structurally isolated in an interesting way —
+    it's not at an edge of the sweep (14 is well inside 6–40), and BB_MULT=1.50 has data on both
+    sides (1.25 below at 0.817, 1.75 above at 0.840). The location is interior, not a boundary artifact.
+    That's a modest positive signal for robustness, but the sharp drop to neighbours
+    (BB_LEN=12 at 0.840, BB_LEN=16 at 0.867) still warrants caution.
+  </p>
+  <p>
+    The extended range confirms: <strong>don't go below BB_MULT=1.50 or BB_LEN=10 for this strategy.</strong>
+    The viable zone appears to be roughly BB_LEN 12–18 × BB_MULT 1.50–2.00 based on where the
+    higher-PF cells cluster. The S2 CMO filter is the next lever to test on top of this.
+  </p>
+</div>
+
+<script>
+const RAW_DATA   = [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.836848, "tc": 2226}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.840481, "tc": 1973}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.929692, "tc": 1847}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.86709, "tc": 1743}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.842147, "tc": 1637}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.795206, "tc": 1540}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.843, "tc": 1466}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.824287, "tc": 1402}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.8934, "tc": 1323}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.776894, "tc": 1270}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.768596, "tc": 1235}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.755058, "tc": 1223}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.789381, "tc": 1218}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.767637, "tc": 1181}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.756592, "tc": 1148}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.828627, "tc": 1096}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.828839, "tc": 1950}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.791588, "tc": 1811}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.839795, "tc": 1683}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.830664, "tc": 1562}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.843051, "tc": 1436}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.773402, "tc": 1377}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.797247, "tc": 1300}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.751358, "tc": 1236}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.784533, "tc": 1183}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.755893, "tc": 1152}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.748535, "tc": 1119}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.829856, "tc": 1076}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.869784, "tc": 1044}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.85705, "tc": 1003}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.852137, "tc": 964}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.767882, "tc": 950}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.833518, "tc": 1658}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.848322, "tc": 1520}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.809525, "tc": 1355}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.799989, "tc": 1293}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.84131, "tc": 1229}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.782138, "tc": 1166}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.706593, "tc": 1109}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.729175, "tc": 1020}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.793992, "tc": 997}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.746066, "tc": 940}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.793697, "tc": 911}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.826922, "tc": 879}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.812499, "tc": 846}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.756147, "tc": 829}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.71914, "tc": 795}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.799521, "tc": 797}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.85432, "tc": 1342}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.801924, "tc": 1229}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.768907, "tc": 1096}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.851613, "tc": 1040}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.80927, "tc": 954}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.823914, "tc": 898}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.842858, "tc": 866}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.812722, "tc": 860}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.829217, "tc": 828}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.858436, "tc": 774}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.900257, "tc": 716}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.834893, "tc": 679}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.81633, "tc": 642}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.772021, "tc": 638}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.772077, "tc": 619}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.80041, "tc": 598}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.796012, "tc": 1086}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.742433, "tc": 945}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.764462, "tc": 850}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.853481, "tc": 810}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.813841, "tc": 721}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.825143, "tc": 702}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.771294, "tc": 643}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.798532, "tc": 628}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.917292, "tc": 610}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.872129, "tc": 582}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.836418, "tc": 539}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.863243, "tc": 523}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.914286, "tc": 493}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.840064, "tc": 477}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.915576, "tc": 450}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.888989, "tc": 417}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.701991, "tc": 800}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.761425, "tc": 700}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.856739, "tc": 624}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.842425, "tc": 577}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.800082, "tc": 549}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.810382, "tc": 521}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.76152, "tc": 473}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.767082, "tc": 452}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.742754, "tc": 419}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.741368, "tc": 391}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.720429, "tc": 381}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.835484, "tc": 371}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.784721, "tc": 350}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.833823, "tc": 334}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.79594, "tc": 319}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.831416, "tc": 300}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.710418, "tc": 600}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.759423, "tc": 510}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.826064, "tc": 463}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.811892, "tc": 431}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.760042, "tc": 362}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.778545, "tc": 349}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.854818, "tc": 324}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.756247, "tc": 304}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.73119, "tc": 279}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.788717, "tc": 272}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.888681, "tc": 266}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.803336, "tc": 245}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.768619, "tc": 229}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.852334, "tc": 233}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.885151, "tc": 217}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.848947, "tc": 209}, {"bb_len": 6, "bb_mult": 1.0, "pf": 0.842693, "tc": 2621}, {"bb_len": 8, "bb_mult": 1.0, "pf": 0.83381, "tc": 2407}, {"bb_len": 10, "bb_mult": 1.0, "pf": 0.788748, "tc": 2230}, {"bb_len": 12, "bb_mult": 1.0, "pf": 0.824924, "tc": 2047}, {"bb_len": 14, "bb_mult": 1.0, "pf": 0.831516, "tc": 1890}, {"bb_len": 16, "bb_mult": 1.0, "pf": 0.81489, "tc": 1785}, {"bb_len": 6, "bb_mult": 1.25, "pf": 0.859588, "tc": 2801}, {"bb_len": 8, "bb_mult": 1.25, "pf": 0.795599, "tc": 2494}, {"bb_len": 10, "bb_mult": 1.25, "pf": 0.845416, "tc": 2292}, {"bb_len": 12, "bb_mult": 1.25, "pf": 0.834741, "tc": 2125}, {"bb_len": 14, "bb_mult": 1.25, "pf": 0.817074, "tc": 1972}, {"bb_len": 16, "bb_mult": 1.25, "pf": 0.858264, "tc": 1800}, {"bb_len": 6, "bb_mult": 1.5, "pf": 0.846848, "tc": 2769}, {"bb_len": 8, "bb_mult": 1.5, "pf": 0.877036, "tc": 2381}, {"bb_len": 6, "bb_mult": 1.75, "pf": 0.86666, "tc": 2559}, {"bb_len": 8, "bb_mult": 1.75, "pf": 0.841502, "tc": 2199}];
+const BB_LENS    = [6, 8, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40];
+const BB_MULTS   = [1.0, 1.25, 1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0];
+const PF_MIN     = 0.701991;
+const PF_MAX     = 0.929692;
+const TC_MIN     = 209;
+const TC_MAX     = 2801;
+
+// Which cells are from the ext range (new)
+const EXT_LENS   = [6, 8];
+const EXT_MULTS  = [1.00, 1.25];
+function isNew(bl, bm) {
+  return EXT_LENS.includes(bl) || EXT_MULTS.includes(bm);
+}
+
+const lookup = {};
+RAW_DATA.forEach(d => { lookup[d.bb_len + '_' + d.bb_mult] = d; });
+
+let mode = 'pf';
+
+const ML = 66, MT = 44, MR = 14, MB = 46;
+const canvas  = document.getElementById('heatmap');
+const ctx     = canvas.getContext('2d');
+const W = canvas.width, H = canvas.height;
+const gW = W - ML - MR, gH = H - MT - MB;
+const cW = gW / BB_LENS.length;
+const cH = gH / BB_MULTS.length;
+
+function pfColor(pf) {
+  const t = Math.max(0, Math.min(1, (pf - PF_MIN) / (PF_MAX - PF_MIN)));
+  return `rgb(${Math.round(220 - t*180)},${Math.round(40 + t*40)},${Math.round(40 + t*180)})`;
+}
+function tcColor(tc) {
+  const t = Math.max(0, Math.min(1, (tc - TC_MIN) / (TC_MAX - TC_MIN)));
+  return `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`;
+}
+
+function draw() {
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#111522';
+  ctx.fillRect(0, 0, W, H);
+
+  const revMults = BB_MULTS.slice().reverse();
+
+  BB_LENS.forEach((bl, xi) => {
+    revMults.forEach((bm, yi) => {
+      const x = ML + xi * cW, y = MT + yi * cH;
+      const d = lookup[bl + '_' + bm];
+      const newCell = isNew(bl, bm);
+
+      if (!d) {
+        // Empty cell
+        ctx.fillStyle = '#131825';
+        ctx.fillRect(x, y, cW - 1, cH - 1);
+        // Subtle crosshatch to mark as empty
+        ctx.strokeStyle = '#1c2238';
+        ctx.lineWidth = 0.5;
+        ctx.beginPath();
+        for (let i = -cH; i < cW; i += 6) {
+          ctx.moveTo(x + i, y);
+          ctx.lineTo(x + i + cH, y + cH);
+        }
+        ctx.stroke();
+        return;
+      }
+
+      // Filled cell
+      ctx.fillStyle = mode === 'pf' ? pfColor(d.pf) : tcColor(d.tc);
+      ctx.fillRect(x, y, cW - 1, cH - 1);
+
+      // Dashed outline for ext-range new cells
+      if (newCell) {
+        ctx.strokeStyle = 'rgba(255,255,255,0.35)';
+        ctx.lineWidth = 1;
+        ctx.setLineDash([3, 3]);
+        ctx.strokeRect(x + 0.5, y + 0.5, cW - 2, cH - 2);
+        ctx.setLineDash([]);
+      }
+
+      // Value label
+      const val = mode === 'pf' ? d.pf.toFixed(3) : (d.tc >= 1000 ? (d.tc/1000).toFixed(1)+'k' : d.tc);
+      const fs  = Math.min(10, cW * 0.25);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = `bold ${fs}px Segoe UI, Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(val, x + cW/2, y + cH/2);
+    });
+  });
+
+  // X axis
+  ctx.fillStyle = '#4a5878';
+  ctx.font = '9.5px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  BB_LENS.forEach((bl, xi) => {
+    const x = ML + xi * cW + cW/2;
+    // Highlight ext-range labels
+    ctx.fillStyle = EXT_LENS.includes(bl) ? '#7a90cc' : '#4a5878';
+    ctx.fillText(bl, x, H - MB + 7);
+  });
+  ctx.fillStyle = '#3a4868';
+  ctx.font = '11px Segoe UI, Arial';
+  ctx.fillText('BB_LEN', W/2, H - 14);
+
+  // Y axis
+  const revMults2 = BB_MULTS.slice().reverse();
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  revMults2.forEach((bm, yi) => {
+    ctx.fillStyle = EXT_MULTS.includes(bm) ? '#7a90cc' : '#4a5878';
+    ctx.font = '9.5px Segoe UI, Arial';
+    ctx.fillText(bm.toFixed(2), ML - 6, MT + yi * cH + cH/2);
+  });
+  ctx.save();
+  ctx.translate(13, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#3a4868';
+  ctx.font = '11px Segoe UI, Arial';
+  ctx.fillText('BB_MULT', 0, 0);
+  ctx.restore();
+
+  // Column header
+  ctx.fillStyle = '#6a80aa';
+  ctx.font = 'bold 12px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(mode === 'pf' ? 'Profit Factor (red = low, blue = high)' : 'Trade Count', W/2, 12);
+
+  drawLegend();
+}
+
+function drawLegend() {
+  const lb = document.getElementById('legend-bar');
+  const lc = lb.getContext('2d');
+  const W2 = lb.width;
+  const grad = lc.createLinearGradient(0, 0, W2, 0);
+  const ticks = document.getElementById('legend-ticks');
+
+  if (mode === 'pf') {
+    for (let i = 0; i <= 20; i++) {
+      const t = i/20;
+      grad.addColorStop(t, `rgb(${Math.round(220-t*180)},${Math.round(40+t*40)},${Math.round(40+t*180)})`);
+    }
+    lc.fillStyle = grad; lc.fillRect(0, 0, W2, 12);
+    ticks.innerHTML = Array.from({length:6}, (_,i) => {
+      const v = PF_MIN + i*(PF_MAX-PF_MIN)/5;
+      return `<span>${v.toFixed(3)}</span>`;
+    }).join('');
+  } else {
+    for (let i = 0; i <= 20; i++) {
+      const t = i/20;
+      grad.addColorStop(t, `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`);
+    }
+    lc.fillStyle = grad; lc.fillRect(0, 0, W2, 12);
+    ticks.innerHTML = Array.from({length:6}, (_,i) => {
+      const v = Math.round(TC_MIN + i*(TC_MAX-TC_MIN)/5);
+      return `<span>${v}</span>`;
+    }).join('');
+  }
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-pf').classList.toggle('active', m==='pf');
+  document.getElementById('btn-tc').classList.toggle('active', m==='tc');
+  draw();
+}
+
+canvas.addEventListener('mousemove', e => {
+  const rect = canvas.getBoundingClientRect();
+  const sx = canvas.width / rect.width, sy = canvas.height / rect.height;
+  const mx = (e.clientX - rect.left) * sx, my = (e.clientY - rect.top) * sy;
+  const xi = Math.floor((mx - ML) / cW), yi = Math.floor((my - MT) / cH);
+  const tt = document.getElementById('tooltip');
+  if (xi >= 0 && xi < BB_LENS.length && yi >= 0 && yi < BB_MULTS.length) {
+    const bl = BB_LENS[xi], bm = BB_MULTS.slice().reverse()[yi];
+    const d  = lookup[bl + '_' + bm];
+    if (d) {
+      document.getElementById('tt-head').textContent = `BB_LEN=${bl}  BB_MULT=${bm.toFixed(2)}`;
+      document.getElementById('tt-pf').textContent   = d.pf.toFixed(6);
+      document.getElementById('tt-tc').textContent   = d.tc.toLocaleString();
+      document.getElementById('tt-src').textContent  = isNew(bl,bm) ? '📌 EXT RANGE (new)' : 'Original sweep';
+      tt.style.display = 'block';
+      tt.style.left = (e.clientX + 18) + 'px';
+      tt.style.top  = (e.clientY - 12) + 'px';
+    } else {
+      tt.style.display = 'none';
+    }
+  } else { tt.style.display = 'none'; }
+});
+canvas.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display = 'none'; });
+
+draw();
+</script>
+</body>
+</html>

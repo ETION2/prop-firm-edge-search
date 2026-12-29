@@ -1,0 +1,233 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S2 V2 P1 – CMO Profit Factor Heatmaps (AUDUSD)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f1117;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 32px 24px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 20px;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-bottom: 6px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 13px;
+    color: #64748b;
+    margin-bottom: 36px;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 28px;
+    max-width: 1400px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: #1e2330;
+    border: 1px solid #2d3548;
+    border-radius: 12px;
+    padding: 22px 20px 16px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .panel-title {
+    font-size: 15px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 16px;
+    letter-spacing: 0.03em;
+  }
+  canvas { display: block; border-radius: 4px; }
+  .axis-label-x {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 6px;
+  }
+  .legend-wrap {
+    margin-top: 32px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 6px;
+  }
+  .legend-bar-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 12px;
+    color: #94a3b8;
+  }
+  #legendCanvas { border-radius: 3px; }
+  .legend-sub { font-size: 12px; color: #64748b; }
+  #tooltip {
+    position: fixed;
+    background: #0f1117dd;
+    border: 1px solid #334155;
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    color: #e2e8f0;
+    pointer-events: none;
+    display: none;
+    z-index: 100;
+    line-height: 1.7;
+    backdrop-filter: blur(4px);
+  }
+</style>
+</head>
+<body>
+
+<h1>S2 V2 P1 – Profit Factor Heatmaps (AUDUSD)</h1>
+<p class="subtitle">CMO_LEN × ARMED_EXPIRY sweep · 4 TP multiples · Red = low PF · Green = high PF · Shared scale</p>
+
+<div class="grid" id="grid"></div>
+
+<div style="display:flex;justify-content:center;margin-top:28px;">
+  <div class="legend-wrap">
+    <div class="legend-bar-row">
+      <span id="legendMin"></span>
+      <canvas id="legendCanvas" width="260" height="16"></canvas>
+      <span id="legendMax"></span>
+    </div>
+    <div class="legend-sub">Profit Factor (shared scale across all panels)</div>
+  </div>
+</div>
+
+<div id="tooltip"></div>
+
+<script>
+const RAW        = {"TP 1.1": [{"armed": 5, "cmo": 3, "pf": 0.704819}, {"armed": 6, "cmo": 3, "pf": 0.704343}, {"armed": 7, "cmo": 3, "pf": 0.70213}, {"armed": 8, "cmo": 3, "pf": 0.714176}, {"armed": 9, "cmo": 3, "pf": 0.714275}, {"armed": 10, "cmo": 3, "pf": 0.719404}, {"armed": 11, "cmo": 3, "pf": 0.718751}, {"armed": 12, "cmo": 3, "pf": 0.711675}, {"armed": 13, "cmo": 3, "pf": 0.719224}, {"armed": 14, "cmo": 3, "pf": 0.727195}, {"armed": 15, "cmo": 3, "pf": 0.728294}, {"armed": 16, "cmo": 3, "pf": 0.729157}, {"armed": 17, "cmo": 3, "pf": 0.724286}, {"armed": 18, "cmo": 3, "pf": 0.723974}, {"armed": 19, "cmo": 3, "pf": 0.723093}, {"armed": 20, "cmo": 3, "pf": 0.725688}, {"armed": 21, "cmo": 3, "pf": 0.724599}, {"armed": 22, "cmo": 3, "pf": 0.72381}, {"armed": 23, "cmo": 3, "pf": 0.722179}, {"armed": 24, "cmo": 3, "pf": 0.720281}, {"armed": 25, "cmo": 3, "pf": 0.720281}, {"armed": 26, "cmo": 3, "pf": 0.720281}, {"armed": 27, "cmo": 3, "pf": 0.721078}, {"armed": 28, "cmo": 3, "pf": 0.721078}, {"armed": 29, "cmo": 3, "pf": 0.721078}, {"armed": 30, "cmo": 3, "pf": 0.721078}, {"armed": 5, "cmo": 5, "pf": 0.717071}, {"armed": 6, "cmo": 5, "pf": 0.708526}, {"armed": 7, "cmo": 5, "pf": 0.708513}, {"armed": 8, "cmo": 5, "pf": 0.714516}, {"armed": 9, "cmo": 5, "pf": 0.713536}, {"armed": 10, "cmo": 5, "pf": 0.706421}, {"armed": 11, "cmo": 5, "pf": 0.708882}, {"armed": 12, "cmo": 5, "pf": 0.710141}, {"armed": 13, "cmo": 5, "pf": 0.712757}, {"armed": 14, "cmo": 5, "pf": 0.711484}, {"armed": 15, "cmo": 5, "pf": 0.715262}, {"armed": 16, "cmo": 5, "pf": 0.714963}, {"armed": 17, "cmo": 5, "pf": 0.719782}, {"armed": 18, "cmo": 5, "pf": 0.721747}, {"armed": 19, "cmo": 5, "pf": 0.72354}, {"armed": 20, "cmo": 5, "pf": 0.724872}, {"armed": 21, "cmo": 5, "pf": 0.72425}, {"armed": 22, "cmo": 5, "pf": 0.724368}, {"armed": 23, "cmo": 5, "pf": 0.725085}, {"armed": 24, "cmo": 5, "pf": 0.727807}, {"armed": 25, "cmo": 5, "pf": 0.727789}, {"armed": 26, "cmo": 5, "pf": 0.731636}, {"armed": 27, "cmo": 5, "pf": 0.732857}, {"armed": 28, "cmo": 5, "pf": 0.737082}, {"armed": 29, "cmo": 5, "pf": 0.737504}, {"armed": 30, "cmo": 5, "pf": 0.738694}, {"armed": 5, "cmo": 7, "pf": 0.80258}, {"armed": 6, "cmo": 7, "pf": 0.788081}, {"armed": 7, "cmo": 7, "pf": 0.774622}, {"armed": 8, "cmo": 7, "pf": 0.773126}, {"armed": 9, "cmo": 7, "pf": 0.774524}, {"armed": 10, "cmo": 7, "pf": 0.760117}, {"armed": 11, "cmo": 7, "pf": 0.762205}, {"armed": 12, "cmo": 7, "pf": 0.761486}, {"armed": 13, "cmo": 7, "pf": 0.769156}, {"armed": 14, "cmo": 7, "pf": 0.760775}, {"armed": 15, "cmo": 7, "pf": 0.760414}, {"armed": 16, "cmo": 7, "pf": 0.762339}, {"armed": 17, "cmo": 7, "pf": 0.765005}, {"armed": 18, "cmo": 7, "pf": 0.768001}, {"armed": 19, "cmo": 7, "pf": 0.770565}, {"armed": 20, "cmo": 7, "pf": 0.768247}, {"armed": 21, "cmo": 7, "pf": 0.767066}, {"armed": 22, "cmo": 7, "pf": 0.772723}, {"armed": 23, "cmo": 7, "pf": 0.776706}, {"armed": 24, "cmo": 7, "pf": 0.772803}, {"armed": 25, "cmo": 7, "pf": 0.772115}, {"armed": 26, "cmo": 7, "pf": 0.765952}, {"armed": 27, "cmo": 7, "pf": 0.769795}, {"armed": 28, "cmo": 7, "pf": 0.76912}, {"armed": 29, "cmo": 7, "pf": 0.772544}, {"armed": 30, "cmo": 7, "pf": 0.771604}, {"armed": 5, "cmo": 9, "pf": 0.880541}, {"armed": 6, "cmo": 9, "pf": 0.899914}, {"armed": 7, "cmo": 9, "pf": 0.852812}, {"armed": 8, "cmo": 9, "pf": 0.852135}, {"armed": 9, "cmo": 9, "pf": 0.842284}, {"armed": 10, "cmo": 9, "pf": 0.842891}, {"armed": 11, "cmo": 9, "pf": 0.840801}, {"armed": 12, "cmo": 9, "pf": 0.840442}, {"armed": 13, "cmo": 9, "pf": 0.845264}, {"armed": 14, "cmo": 9, "pf": 0.846583}, {"armed": 15, "cmo": 9, "pf": 0.841529}, {"armed": 16, "cmo": 9, "pf": 0.84207}, {"armed": 17, "cmo": 9, "pf": 0.836171}, {"armed": 18, "cmo": 9, "pf": 0.830643}, {"armed": 19, "cmo": 9, "pf": 0.82802}, {"armed": 20, "cmo": 9, "pf": 0.832699}, {"armed": 21, "cmo": 9, "pf": 0.834081}, {"armed": 22, "cmo": 9, "pf": 0.838654}, {"armed": 23, "cmo": 9, "pf": 0.843091}, {"armed": 24, "cmo": 9, "pf": 0.841704}, {"armed": 25, "cmo": 9, "pf": 0.840798}, {"armed": 26, "cmo": 9, "pf": 0.839753}, {"armed": 27, "cmo": 9, "pf": 0.843929}, {"armed": 28, "cmo": 9, "pf": 0.838892}, {"armed": 29, "cmo": 9, "pf": 0.836153}, {"armed": 30, "cmo": 9, "pf": 0.840143}, {"armed": 5, "cmo": 11, "pf": 0.852584}, {"armed": 6, "cmo": 11, "pf": 0.869595}, {"armed": 7, "cmo": 11, "pf": 0.849533}, {"armed": 8, "cmo": 11, "pf": 0.846059}, {"armed": 9, "cmo": 11, "pf": 0.84101}, {"armed": 10, "cmo": 11, "pf": 0.826665}, {"armed": 11, "cmo": 11, "pf": 0.823499}, {"armed": 12, "cmo": 11, "pf": 0.827476}, {"armed": 13, "cmo": 11, "pf": 0.825305}, {"armed": 14, "cmo": 11, "pf": 0.824818}, {"armed": 15, "cmo": 11, "pf": 0.818345}, {"armed": 16, "cmo": 11, "pf": 0.817009}, {"armed": 17, "cmo": 11, "pf": 0.821619}, {"armed": 18, "cmo": 11, "pf": 0.826621}, {"armed": 19, "cmo": 11, "pf": 0.823845}, {"armed": 20, "cmo": 11, "pf": 0.822679}, {"armed": 21, "cmo": 11, "pf": 0.825561}, {"armed": 22, "cmo": 11, "pf": 0.826451}, {"armed": 23, "cmo": 11, "pf": 0.82608}, {"armed": 24, "cmo": 11, "pf": 0.827225}, {"armed": 25, "cmo": 11, "pf": 0.823853}, {"armed": 26, "cmo": 11, "pf": 0.822631}, {"armed": 27, "cmo": 11, "pf": 0.82639}, {"armed": 28, "cmo": 11, "pf": 0.821599}, {"armed": 29, "cmo": 11, "pf": 0.820126}, {"armed": 30, "cmo": 11, "pf": 0.824684}, {"armed": 5, "cmo": 13, "pf": 0.849533}, {"armed": 6, "cmo": 13, "pf": 0.848842}, {"armed": 7, "cmo": 13, "pf": 0.853573}, {"armed": 8, "cmo": 13, "pf": 0.844437}, {"armed": 9, "cmo": 13, "pf": 0.816688}, {"armed": 10, "cmo": 13, "pf": 0.815109}, {"armed": 11, "cmo": 13, "pf": 0.847765}, {"armed": 12, "cmo": 13, "pf": 0.84421}, {"armed": 13, "cmo": 13, "pf": 0.844108}, {"armed": 14, "cmo": 13, "pf": 0.851974}, {"armed": 15, "cmo": 13, "pf": 0.845883}, {"armed": 16, "cmo": 13, "pf": 0.842885}, {"armed": 17, "cmo": 13, "pf": 0.835902}, {"armed": 18, "cmo": 13, "pf": 0.83569}, {"armed": 19, "cmo": 13, "pf": 0.840843}, {"armed": 20, "cmo": 13, "pf": 0.841816}, {"armed": 21, "cmo": 13, "pf": 0.842139}, {"armed": 22, "cmo": 13, "pf": 0.844375}, {"armed": 23, "cmo": 13, "pf": 0.849154}, {"armed": 24, "cmo": 13, "pf": 0.850022}, {"armed": 25, "cmo": 13, "pf": 0.848671}, {"armed": 26, "cmo": 13, "pf": 0.853591}, {"armed": 27, "cmo": 13, "pf": 0.848118}, {"armed": 28, "cmo": 13, "pf": 0.852909}, {"armed": 29, "cmo": 13, "pf": 0.860387}, {"armed": 30, "cmo": 13, "pf": 0.855395}], "TP 1.5": [{"armed": 5, "cmo": 3, "pf": 0.737839}, {"armed": 6, "cmo": 3, "pf": 0.730093}, {"armed": 7, "cmo": 3, "pf": 0.713087}, {"armed": 8, "cmo": 3, "pf": 0.717522}, {"armed": 9, "cmo": 3, "pf": 0.716666}, {"armed": 10, "cmo": 3, "pf": 0.716598}, {"armed": 11, "cmo": 3, "pf": 0.716537}, {"armed": 12, "cmo": 3, "pf": 0.710787}, {"armed": 13, "cmo": 3, "pf": 0.721407}, {"armed": 14, "cmo": 3, "pf": 0.7327}, {"armed": 15, "cmo": 3, "pf": 0.732661}, {"armed": 16, "cmo": 3, "pf": 0.728744}, {"armed": 17, "cmo": 3, "pf": 0.730901}, {"armed": 18, "cmo": 3, "pf": 0.731756}, {"armed": 19, "cmo": 3, "pf": 0.732404}, {"armed": 20, "cmo": 3, "pf": 0.733118}, {"armed": 21, "cmo": 3, "pf": 0.731617}, {"armed": 22, "cmo": 3, "pf": 0.73086}, {"armed": 23, "cmo": 3, "pf": 0.728628}, {"armed": 24, "cmo": 3, "pf": 0.726433}, {"armed": 25, "cmo": 3, "pf": 0.726433}, {"armed": 26, "cmo": 3, "pf": 0.728678}, {"armed": 27, "cmo": 3, "pf": 0.732447}, {"armed": 28, "cmo": 3, "pf": 0.732447}, {"armed": 29, "cmo": 3, "pf": 0.732447}, {"armed": 30, "cmo": 3, "pf": 0.732447}, {"armed": 5, "cmo": 5, "pf": 0.738402}, {"armed": 6, "cmo": 5, "pf": 0.742544}, {"armed": 7, "cmo": 5, "pf": 0.743334}, {"armed": 8, "cmo": 5, "pf": 0.73583}, {"armed": 9, "cmo": 5, "pf": 0.736815}, {"armed": 10, "cmo": 5, "pf": 0.733401}, {"armed": 11, "cmo": 5, "pf": 0.739471}, {"armed": 12, "cmo": 5, "pf": 0.749372}, {"armed": 13, "cmo": 5, "pf": 0.753136}, {"armed": 14, "cmo": 5, "pf": 0.753128}, {"armed": 15, "cmo": 5, "pf": 0.753977}, {"armed": 16, "cmo": 5, "pf": 0.75519}, {"armed": 17, "cmo": 5, "pf": 0.75745}, {"armed": 18, "cmo": 5, "pf": 0.75903}, {"armed": 19, "cmo": 5, "pf": 0.759944}, {"armed": 20, "cmo": 5, "pf": 0.765413}, {"armed": 21, "cmo": 5, "pf": 0.762668}, {"armed": 22, "cmo": 5, "pf": 0.760804}, {"armed": 23, "cmo": 5, "pf": 0.762372}, {"armed": 24, "cmo": 5, "pf": 0.762947}, {"armed": 25, "cmo": 5, "pf": 0.763815}, {"armed": 26, "cmo": 5, "pf": 0.769275}, {"armed": 27, "cmo": 5, "pf": 0.769294}, {"armed": 28, "cmo": 5, "pf": 0.772069}, {"armed": 29, "cmo": 5, "pf": 0.771238}, {"armed": 30, "cmo": 5, "pf": 0.772803}, {"armed": 5, "cmo": 7, "pf": 0.841749}, {"armed": 6, "cmo": 7, "pf": 0.846968}, {"armed": 7, "cmo": 7, "pf": 0.822598}, {"armed": 8, "cmo": 7, "pf": 0.819851}, {"armed": 9, "cmo": 7, "pf": 0.820584}, {"armed": 10, "cmo": 7, "pf": 0.80792}, {"armed": 11, "cmo": 7, "pf": 0.812403}, {"armed": 12, "cmo": 7, "pf": 0.81146}, {"armed": 13, "cmo": 7, "pf": 0.807669}, {"armed": 14, "cmo": 7, "pf": 0.800515}, {"armed": 15, "cmo": 7, "pf": 0.805709}, {"armed": 16, "cmo": 7, "pf": 0.804236}, {"armed": 17, "cmo": 7, "pf": 0.807027}, {"armed": 18, "cmo": 7, "pf": 0.814298}, {"armed": 19, "cmo": 7, "pf": 0.817879}, {"armed": 20, "cmo": 7, "pf": 0.817308}, {"armed": 21, "cmo": 7, "pf": 0.816423}, {"armed": 22, "cmo": 7, "pf": 0.820828}, {"armed": 23, "cmo": 7, "pf": 0.825036}, {"armed": 24, "cmo": 7, "pf": 0.819821}, {"armed": 25, "cmo": 7, "pf": 0.816854}, {"armed": 26, "cmo": 7, "pf": 0.807937}, {"armed": 27, "cmo": 7, "pf": 0.821295}, {"armed": 28, "cmo": 7, "pf": 0.822798}, {"armed": 29, "cmo": 7, "pf": 0.826804}, {"armed": 30, "cmo": 7, "pf": 0.82512}, {"armed": 5, "cmo": 9, "pf": 0.910856}, {"armed": 6, "cmo": 9, "pf": 0.917236}, {"armed": 7, "cmo": 9, "pf": 0.874801}, {"armed": 8, "cmo": 9, "pf": 0.890493}, {"armed": 9, "cmo": 9, "pf": 0.870082}, {"armed": 10, "cmo": 9, "pf": 0.875084}, {"armed": 11, "cmo": 9, "pf": 0.872374}, {"armed": 12, "cmo": 9, "pf": 0.86374}, {"armed": 13, "cmo": 9, "pf": 0.865175}, {"armed": 14, "cmo": 9, "pf": 0.860569}, {"armed": 15, "cmo": 9, "pf": 0.861294}, {"armed": 16, "cmo": 9, "pf": 0.861331}, {"armed": 17, "cmo": 9, "pf": 0.854152}, {"armed": 18, "cmo": 9, "pf": 0.844879}, {"armed": 19, "cmo": 9, "pf": 0.842479}, {"armed": 20, "cmo": 9, "pf": 0.848833}, {"armed": 21, "cmo": 9, "pf": 0.845914}, {"armed": 22, "cmo": 9, "pf": 0.850022}, {"armed": 23, "cmo": 9, "pf": 0.858029}, {"armed": 24, "cmo": 9, "pf": 0.856747}, {"armed": 25, "cmo": 9, "pf": 0.85638}, {"armed": 26, "cmo": 9, "pf": 0.85638}, {"armed": 27, "cmo": 9, "pf": 0.87297}, {"armed": 28, "cmo": 9, "pf": 0.867627}, {"armed": 29, "cmo": 9, "pf": 0.866954}, {"armed": 30, "cmo": 9, "pf": 0.871273}, {"armed": 5, "cmo": 11, "pf": 0.836936}, {"armed": 6, "cmo": 11, "pf": 0.90169}, {"armed": 7, "cmo": 11, "pf": 0.885168}, {"armed": 8, "cmo": 11, "pf": 0.816968}, {"armed": 9, "cmo": 11, "pf": 0.815387}, {"armed": 10, "cmo": 11, "pf": 0.823138}, {"armed": 11, "cmo": 11, "pf": 0.821759}, {"armed": 12, "cmo": 11, "pf": 0.825693}, {"armed": 13, "cmo": 11, "pf": 0.826112}, {"armed": 14, "cmo": 11, "pf": 0.821114}, {"armed": 15, "cmo": 11, "pf": 0.817095}, {"armed": 16, "cmo": 11, "pf": 0.812524}, {"armed": 17, "cmo": 11, "pf": 0.816832}, {"armed": 18, "cmo": 11, "pf": 0.819262}, {"armed": 19, "cmo": 11, "pf": 0.8154}, {"armed": 20, "cmo": 11, "pf": 0.814882}, {"armed": 21, "cmo": 11, "pf": 0.814949}, {"armed": 22, "cmo": 11, "pf": 0.819746}, {"armed": 23, "cmo": 11, "pf": 0.819424}, {"armed": 24, "cmo": 11, "pf": 0.820794}, {"armed": 25, "cmo": 11, "pf": 0.816245}, {"armed": 26, "cmo": 11, "pf": 0.815075}, {"armed": 27, "cmo": 11, "pf": 0.819028}, {"armed": 28, "cmo": 11, "pf": 0.819343}, {"armed": 29, "cmo": 11, "pf": 0.812883}, {"armed": 30, "cmo": 11, "pf": 0.813822}, {"armed": 5, "cmo": 13, "pf": 0.856512}, {"armed": 6, "cmo": 13, "pf": 0.885939}, {"armed": 7, "cmo": 13, "pf": 0.928762}, {"armed": 8, "cmo": 13, "pf": 0.910079}, {"armed": 9, "cmo": 13, "pf": 0.837214}, {"armed": 10, "cmo": 13, "pf": 0.823643}, {"armed": 11, "cmo": 13, "pf": 0.849672}, {"armed": 12, "cmo": 13, "pf": 0.859042}, {"armed": 13, "cmo": 13, "pf": 0.856381}, {"armed": 14, "cmo": 13, "pf": 0.853834}, {"armed": 15, "cmo": 13, "pf": 0.849716}, {"armed": 16, "cmo": 13, "pf": 0.848457}, {"armed": 17, "cmo": 13, "pf": 0.846591}, {"armed": 18, "cmo": 13, "pf": 0.846352}, {"armed": 19, "cmo": 13, "pf": 0.848085}, {"armed": 20, "cmo": 13, "pf": 0.845546}, {"armed": 21, "cmo": 13, "pf": 0.846398}, {"armed": 22, "cmo": 13, "pf": 0.836247}, {"armed": 23, "cmo": 13, "pf": 0.840407}, {"armed": 24, "cmo": 13, "pf": 0.83748}, {"armed": 25, "cmo": 13, "pf": 0.836252}, {"armed": 26, "cmo": 13, "pf": 0.837587}, {"armed": 27, "cmo": 13, "pf": 0.832621}, {"armed": 28, "cmo": 13, "pf": 0.837445}, {"armed": 29, "cmo": 13, "pf": 0.842701}, {"armed": 30, "cmo": 13, "pf": 0.839116}], "TP 2.0": [{"armed": 5, "cmo": 3, "pf": 0.788263}, {"armed": 6, "cmo": 3, "pf": 0.779335}, {"armed": 7, "cmo": 3, "pf": 0.772244}, {"armed": 8, "cmo": 3, "pf": 0.776603}, {"armed": 9, "cmo": 3, "pf": 0.780956}, {"armed": 10, "cmo": 3, "pf": 0.782139}, {"armed": 11, "cmo": 3, "pf": 0.773253}, {"armed": 12, "cmo": 3, "pf": 0.762654}, {"armed": 13, "cmo": 3, "pf": 0.77451}, {"armed": 14, "cmo": 3, "pf": 0.790582}, {"armed": 15, "cmo": 3, "pf": 0.79062}, {"armed": 16, "cmo": 3, "pf": 0.787679}, {"armed": 17, "cmo": 3, "pf": 0.791275}, {"armed": 18, "cmo": 3, "pf": 0.794448}, {"armed": 19, "cmo": 3, "pf": 0.801612}, {"armed": 20, "cmo": 3, "pf": 0.801049}, {"armed": 21, "cmo": 3, "pf": 0.79714}, {"armed": 22, "cmo": 3, "pf": 0.796323}, {"armed": 23, "cmo": 3, "pf": 0.793545}, {"armed": 24, "cmo": 3, "pf": 0.793605}, {"armed": 25, "cmo": 3, "pf": 0.793605}, {"armed": 26, "cmo": 3, "pf": 0.797327}, {"armed": 27, "cmo": 3, "pf": 0.801756}, {"armed": 28, "cmo": 3, "pf": 0.801756}, {"armed": 29, "cmo": 3, "pf": 0.801756}, {"armed": 30, "cmo": 3, "pf": 0.801756}, {"armed": 5, "cmo": 5, "pf": 0.786521}, {"armed": 6, "cmo": 5, "pf": 0.799793}, {"armed": 7, "cmo": 5, "pf": 0.796709}, {"armed": 8, "cmo": 5, "pf": 0.791009}, {"armed": 9, "cmo": 5, "pf": 0.797555}, {"armed": 10, "cmo": 5, "pf": 0.79022}, {"armed": 11, "cmo": 5, "pf": 0.792977}, {"armed": 12, "cmo": 5, "pf": 0.797881}, {"armed": 13, "cmo": 5, "pf": 0.812217}, {"armed": 14, "cmo": 5, "pf": 0.810381}, {"armed": 15, "cmo": 5, "pf": 0.813948}, {"armed": 16, "cmo": 5, "pf": 0.813792}, {"armed": 17, "cmo": 5, "pf": 0.811448}, {"armed": 18, "cmo": 5, "pf": 0.812602}, {"armed": 19, "cmo": 5, "pf": 0.808215}, {"armed": 20, "cmo": 5, "pf": 0.807691}, {"armed": 21, "cmo": 5, "pf": 0.805704}, {"armed": 22, "cmo": 5, "pf": 0.801724}, {"armed": 23, "cmo": 5, "pf": 0.805939}, {"armed": 24, "cmo": 5, "pf": 0.80533}, {"armed": 25, "cmo": 5, "pf": 0.805345}, {"armed": 26, "cmo": 5, "pf": 0.811545}, {"armed": 27, "cmo": 5, "pf": 0.811564}, {"armed": 28, "cmo": 5, "pf": 0.815308}, {"armed": 29, "cmo": 5, "pf": 0.814458}, {"armed": 30, "cmo": 5, "pf": 0.816542}, {"armed": 5, "cmo": 7, "pf": 0.883523}, {"armed": 6, "cmo": 7, "pf": 0.881577}, {"armed": 7, "cmo": 7, "pf": 0.859576}, {"armed": 8, "cmo": 7, "pf": 0.862789}, {"armed": 9, "cmo": 7, "pf": 0.856535}, {"armed": 10, "cmo": 7, "pf": 0.839854}, {"armed": 11, "cmo": 7, "pf": 0.844312}, {"armed": 12, "cmo": 7, "pf": 0.841408}, {"armed": 13, "cmo": 7, "pf": 0.840542}, {"armed": 14, "cmo": 7, "pf": 0.829241}, {"armed": 15, "cmo": 7, "pf": 0.8236}, {"armed": 16, "cmo": 7, "pf": 0.825197}, {"armed": 17, "cmo": 7, "pf": 0.827776}, {"armed": 18, "cmo": 7, "pf": 0.831679}, {"armed": 19, "cmo": 7, "pf": 0.839445}, {"armed": 20, "cmo": 7, "pf": 0.831163}, {"armed": 21, "cmo": 7, "pf": 0.82677}, {"armed": 22, "cmo": 7, "pf": 0.831379}, {"armed": 23, "cmo": 7, "pf": 0.83591}, {"armed": 24, "cmo": 7, "pf": 0.829105}, {"armed": 25, "cmo": 7, "pf": 0.8337}, {"armed": 26, "cmo": 7, "pf": 0.820616}, {"armed": 27, "cmo": 7, "pf": 0.823145}, {"armed": 28, "cmo": 7, "pf": 0.822142}, {"armed": 29, "cmo": 7, "pf": 0.825592}, {"armed": 30, "cmo": 7, "pf": 0.823403}, {"armed": 5, "cmo": 9, "pf": 0.930168}, {"armed": 6, "cmo": 9, "pf": 0.928851}, {"armed": 7, "cmo": 9, "pf": 0.863018}, {"armed": 8, "cmo": 9, "pf": 0.869932}, {"armed": 9, "cmo": 9, "pf": 0.850069}, {"armed": 10, "cmo": 9, "pf": 0.861297}, {"armed": 11, "cmo": 9, "pf": 0.860601}, {"armed": 12, "cmo": 9, "pf": 0.852652}, {"armed": 13, "cmo": 9, "pf": 0.855339}, {"armed": 14, "cmo": 9, "pf": 0.848941}, {"armed": 15, "cmo": 9, "pf": 0.848417}, {"armed": 16, "cmo": 9, "pf": 0.842439}, {"armed": 17, "cmo": 9, "pf": 0.842742}, {"armed": 18, "cmo": 9, "pf": 0.832248}, {"armed": 19, "cmo": 9, "pf": 0.830014}, {"armed": 20, "cmo": 9, "pf": 0.832643}, {"armed": 21, "cmo": 9, "pf": 0.832703}, {"armed": 22, "cmo": 9, "pf": 0.83717}, {"armed": 23, "cmo": 9, "pf": 0.844437}, {"armed": 24, "cmo": 9, "pf": 0.843921}, {"armed": 25, "cmo": 9, "pf": 0.844223}, {"armed": 26, "cmo": 9, "pf": 0.844223}, {"armed": 27, "cmo": 9, "pf": 0.852088}, {"armed": 28, "cmo": 9, "pf": 0.848784}, {"armed": 29, "cmo": 9, "pf": 0.845193}, {"armed": 30, "cmo": 9, "pf": 0.849898}, {"armed": 5, "cmo": 11, "pf": 0.793573}, {"armed": 6, "cmo": 11, "pf": 0.877844}, {"armed": 7, "cmo": 11, "pf": 0.875617}, {"armed": 8, "cmo": 11, "pf": 0.833792}, {"armed": 9, "cmo": 11, "pf": 0.815948}, {"armed": 10, "cmo": 11, "pf": 0.850357}, {"armed": 11, "cmo": 11, "pf": 0.848398}, {"armed": 12, "cmo": 11, "pf": 0.840995}, {"armed": 13, "cmo": 11, "pf": 0.837443}, {"armed": 14, "cmo": 11, "pf": 0.829071}, {"armed": 15, "cmo": 11, "pf": 0.824603}, {"armed": 16, "cmo": 11, "pf": 0.813561}, {"armed": 17, "cmo": 11, "pf": 0.814866}, {"armed": 18, "cmo": 11, "pf": 0.820248}, {"armed": 19, "cmo": 11, "pf": 0.817487}, {"armed": 20, "cmo": 11, "pf": 0.819984}, {"armed": 21, "cmo": 11, "pf": 0.822532}, {"armed": 22, "cmo": 11, "pf": 0.825412}, {"armed": 23, "cmo": 11, "pf": 0.824544}, {"armed": 24, "cmo": 11, "pf": 0.824172}, {"armed": 25, "cmo": 11, "pf": 0.81979}, {"armed": 26, "cmo": 11, "pf": 0.818657}, {"armed": 27, "cmo": 11, "pf": 0.824076}, {"armed": 28, "cmo": 11, "pf": 0.83037}, {"armed": 29, "cmo": 11, "pf": 0.822843}, {"armed": 30, "cmo": 11, "pf": 0.827945}, {"armed": 5, "cmo": 13, "pf": 0.814269}, {"armed": 6, "cmo": 13, "pf": 0.866697}, {"armed": 7, "cmo": 13, "pf": 0.937747}, {"armed": 8, "cmo": 13, "pf": 0.93739}, {"armed": 9, "cmo": 13, "pf": 0.896072}, {"armed": 10, "cmo": 13, "pf": 0.870752}, {"armed": 11, "cmo": 13, "pf": 0.884254}, {"armed": 12, "cmo": 13, "pf": 0.889846}, {"armed": 13, "cmo": 13, "pf": 0.888966}, {"armed": 14, "cmo": 13, "pf": 0.876725}, {"armed": 15, "cmo": 13, "pf": 0.876738}, {"armed": 16, "cmo": 13, "pf": 0.878256}, {"armed": 17, "cmo": 13, "pf": 0.87412}, {"armed": 18, "cmo": 13, "pf": 0.868943}, {"armed": 19, "cmo": 13, "pf": 0.867781}, {"armed": 20, "cmo": 13, "pf": 0.86248}, {"armed": 21, "cmo": 13, "pf": 0.863998}, {"armed": 22, "cmo": 13, "pf": 0.851819}, {"armed": 23, "cmo": 13, "pf": 0.853328}, {"armed": 24, "cmo": 13, "pf": 0.849932}, {"armed": 25, "cmo": 13, "pf": 0.848708}, {"armed": 26, "cmo": 13, "pf": 0.848645}, {"armed": 27, "cmo": 13, "pf": 0.843712}, {"armed": 28, "cmo": 13, "pf": 0.847783}, {"armed": 29, "cmo": 13, "pf": 0.854046}, {"armed": 30, "cmo": 13, "pf": 0.858105}], "TP 2.5": [{"armed": 5, "cmo": 3, "pf": 0.806685}, {"armed": 6, "cmo": 3, "pf": 0.793847}, {"armed": 7, "cmo": 3, "pf": 0.790321}, {"armed": 8, "cmo": 3, "pf": 0.795032}, {"armed": 9, "cmo": 3, "pf": 0.793229}, {"armed": 10, "cmo": 3, "pf": 0.781254}, {"armed": 11, "cmo": 3, "pf": 0.774468}, {"armed": 12, "cmo": 3, "pf": 0.768837}, {"armed": 13, "cmo": 3, "pf": 0.782353}, {"armed": 14, "cmo": 3, "pf": 0.781033}, {"armed": 15, "cmo": 3, "pf": 0.781985}, {"armed": 16, "cmo": 3, "pf": 0.772949}, {"armed": 17, "cmo": 3, "pf": 0.776437}, {"armed": 18, "cmo": 3, "pf": 0.7719}, {"armed": 19, "cmo": 3, "pf": 0.779423}, {"armed": 20, "cmo": 3, "pf": 0.779411}, {"armed": 21, "cmo": 3, "pf": 0.782153}, {"armed": 22, "cmo": 3, "pf": 0.781336}, {"armed": 23, "cmo": 3, "pf": 0.778004}, {"armed": 24, "cmo": 3, "pf": 0.778064}, {"armed": 25, "cmo": 3, "pf": 0.778064}, {"armed": 26, "cmo": 3, "pf": 0.782336}, {"armed": 27, "cmo": 3, "pf": 0.78567}, {"armed": 28, "cmo": 3, "pf": 0.78567}, {"armed": 29, "cmo": 3, "pf": 0.78567}, {"armed": 30, "cmo": 3, "pf": 0.78567}, {"armed": 5, "cmo": 5, "pf": 0.749961}, {"armed": 6, "cmo": 5, "pf": 0.761992}, {"armed": 7, "cmo": 5, "pf": 0.755515}, {"armed": 8, "cmo": 5, "pf": 0.768213}, {"armed": 9, "cmo": 5, "pf": 0.766591}, {"armed": 10, "cmo": 5, "pf": 0.756688}, {"armed": 11, "cmo": 5, "pf": 0.754887}, {"armed": 12, "cmo": 5, "pf": 0.766839}, {"armed": 13, "cmo": 5, "pf": 0.783103}, {"armed": 14, "cmo": 5, "pf": 0.777961}, {"armed": 15, "cmo": 5, "pf": 0.783431}, {"armed": 16, "cmo": 5, "pf": 0.785103}, {"armed": 17, "cmo": 5, "pf": 0.798118}, {"armed": 18, "cmo": 5, "pf": 0.792656}, {"armed": 19, "cmo": 5, "pf": 0.789387}, {"armed": 20, "cmo": 5, "pf": 0.790537}, {"armed": 21, "cmo": 5, "pf": 0.790605}, {"armed": 22, "cmo": 5, "pf": 0.784068}, {"armed": 23, "cmo": 5, "pf": 0.792927}, {"armed": 24, "cmo": 5, "pf": 0.792887}, {"armed": 25, "cmo": 5, "pf": 0.792902}, {"armed": 26, "cmo": 5, "pf": 0.797153}, {"armed": 27, "cmo": 5, "pf": 0.797181}, {"armed": 28, "cmo": 5, "pf": 0.801063}, {"armed": 29, "cmo": 5, "pf": 0.802952}, {"armed": 30, "cmo": 5, "pf": 0.805746}, {"armed": 5, "cmo": 7, "pf": 0.851911}, {"armed": 6, "cmo": 7, "pf": 0.854977}, {"armed": 7, "cmo": 7, "pf": 0.833877}, {"armed": 8, "cmo": 7, "pf": 0.836239}, {"armed": 9, "cmo": 7, "pf": 0.823508}, {"armed": 10, "cmo": 7, "pf": 0.815074}, {"armed": 11, "cmo": 7, "pf": 0.818202}, {"armed": 12, "cmo": 7, "pf": 0.821552}, {"armed": 13, "cmo": 7, "pf": 0.813952}, {"armed": 14, "cmo": 7, "pf": 0.807219}, {"armed": 15, "cmo": 7, "pf": 0.797491}, {"armed": 16, "cmo": 7, "pf": 0.801586}, {"armed": 17, "cmo": 7, "pf": 0.809577}, {"armed": 18, "cmo": 7, "pf": 0.817941}, {"armed": 19, "cmo": 7, "pf": 0.821761}, {"armed": 20, "cmo": 7, "pf": 0.814222}, {"armed": 21, "cmo": 7, "pf": 0.815908}, {"armed": 22, "cmo": 7, "pf": 0.824576}, {"armed": 23, "cmo": 7, "pf": 0.831233}, {"armed": 24, "cmo": 7, "pf": 0.824471}, {"armed": 25, "cmo": 7, "pf": 0.838364}, {"armed": 26, "cmo": 7, "pf": 0.836053}, {"armed": 27, "cmo": 7, "pf": 0.837144}, {"armed": 28, "cmo": 7, "pf": 0.836118}, {"armed": 29, "cmo": 7, "pf": 0.835074}, {"armed": 30, "cmo": 7, "pf": 0.834369}, {"armed": 5, "cmo": 9, "pf": 0.934164}, {"armed": 6, "cmo": 9, "pf": 0.961837}, {"armed": 7, "cmo": 9, "pf": 0.934049}, {"armed": 8, "cmo": 9, "pf": 0.937788}, {"armed": 9, "cmo": 9, "pf": 0.905107}, {"armed": 10, "cmo": 9, "pf": 0.906388}, {"armed": 11, "cmo": 9, "pf": 0.907188}, {"armed": 12, "cmo": 9, "pf": 0.901205}, {"armed": 13, "cmo": 9, "pf": 0.907611}, {"armed": 14, "cmo": 9, "pf": 0.894073}, {"armed": 15, "cmo": 9, "pf": 0.894445}, {"armed": 16, "cmo": 9, "pf": 0.889368}, {"armed": 17, "cmo": 9, "pf": 0.888561}, {"armed": 18, "cmo": 9, "pf": 0.874819}, {"armed": 19, "cmo": 9, "pf": 0.872426}, {"armed": 20, "cmo": 9, "pf": 0.874096}, {"armed": 21, "cmo": 9, "pf": 0.881903}, {"armed": 22, "cmo": 9, "pf": 0.882429}, {"armed": 23, "cmo": 9, "pf": 0.889767}, {"armed": 24, "cmo": 9, "pf": 0.887774}, {"armed": 25, "cmo": 9, "pf": 0.885468}, {"armed": 26, "cmo": 9, "pf": 0.884261}, {"armed": 27, "cmo": 9, "pf": 0.886923}, {"armed": 28, "cmo": 9, "pf": 0.883542}, {"armed": 29, "cmo": 9, "pf": 0.879274}, {"armed": 30, "cmo": 9, "pf": 0.879806}, {"armed": 5, "cmo": 11, "pf": 0.802798}, {"armed": 6, "cmo": 11, "pf": 0.886398}, {"armed": 7, "cmo": 11, "pf": 0.890922}, {"armed": 8, "cmo": 11, "pf": 0.846812}, {"armed": 9, "cmo": 11, "pf": 0.851271}, {"armed": 10, "cmo": 11, "pf": 0.872139}, {"armed": 11, "cmo": 11, "pf": 0.86661}, {"armed": 12, "cmo": 11, "pf": 0.850066}, {"armed": 13, "cmo": 11, "pf": 0.84645}, {"armed": 14, "cmo": 11, "pf": 0.837255}, {"armed": 15, "cmo": 11, "pf": 0.831325}, {"armed": 16, "cmo": 11, "pf": 0.822436}, {"armed": 17, "cmo": 11, "pf": 0.821243}, {"armed": 18, "cmo": 11, "pf": 0.822313}, {"armed": 19, "cmo": 11, "pf": 0.817496}, {"armed": 20, "cmo": 11, "pf": 0.820636}, {"armed": 21, "cmo": 11, "pf": 0.825014}, {"armed": 22, "cmo": 11, "pf": 0.829206}, {"armed": 23, "cmo": 11, "pf": 0.826871}, {"armed": 24, "cmo": 11, "pf": 0.82664}, {"armed": 25, "cmo": 11, "pf": 0.825257}, {"armed": 26, "cmo": 11, "pf": 0.824035}, {"armed": 27, "cmo": 11, "pf": 0.827327}, {"armed": 28, "cmo": 11, "pf": 0.839899}, {"armed": 29, "cmo": 11, "pf": 0.830902}, {"armed": 30, "cmo": 11, "pf": 0.836763}, {"armed": 5, "cmo": 13, "pf": 0.79752}, {"armed": 6, "cmo": 13, "pf": 0.93382}, {"armed": 7, "cmo": 13, "pf": 0.968983}, {"armed": 8, "cmo": 13, "pf": 0.935493}, {"armed": 9, "cmo": 13, "pf": 0.912657}, {"armed": 10, "cmo": 13, "pf": 0.862766}, {"armed": 11, "cmo": 13, "pf": 0.847705}, {"armed": 12, "cmo": 13, "pf": 0.868125}, {"armed": 13, "cmo": 13, "pf": 0.858443}, {"armed": 14, "cmo": 13, "pf": 0.845281}, {"armed": 15, "cmo": 13, "pf": 0.846143}, {"armed": 16, "cmo": 13, "pf": 0.847127}, {"armed": 17, "cmo": 13, "pf": 0.841846}, {"armed": 18, "cmo": 13, "pf": 0.835235}, {"armed": 19, "cmo": 13, "pf": 0.839679}, {"armed": 20, "cmo": 13, "pf": 0.835002}, {"armed": 21, "cmo": 13, "pf": 0.833629}, {"armed": 22, "cmo": 13, "pf": 0.822904}, {"armed": 23, "cmo": 13, "pf": 0.825147}, {"armed": 24, "cmo": 13, "pf": 0.813307}, {"armed": 25, "cmo": 13, "pf": 0.812133}, {"armed": 26, "cmo": 13, "pf": 0.812065}, {"armed": 27, "cmo": 13, "pf": 0.807335}, {"armed": 28, "cmo": 13, "pf": 0.812867}, {"armed": 29, "cmo": 13, "pf": 0.825048}, {"armed": 30, "cmo": 13, "pf": 0.830949}]};
+const ARMED_VALS = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+const CMO_VALS   = [3, 5, 7, 9, 11, 13];
+const G_MIN      = 0.70213;
+const G_MAX      = 0.968983;
+
+function pfColor(pf) {
+  const t = (pf - G_MIN) / (G_MAX - G_MIN);
+  let r, g, b;
+  if (t < 0.5) { r = 220; g = Math.round(t * 2 * 200); b = 30; }
+  else         { r = Math.round((1-(t-0.5)*2)*200); g = 200; b = 30; }
+  return `rgb(${r},${g},${b})`;
+}
+
+const CW = 34, CH = 36;
+const PL = 52, PT = 18, PB = 42, PR = 10;
+const W  = PL + ARMED_VALS.length * CW + PR;
+const H  = PT + CMO_VALS.length   * CH + PB;
+
+const tooltip = document.getElementById('tooltip');
+const grid    = document.getElementById('grid');
+
+for (const label of ['TP 1.1','TP 1.5','TP 2.0','TP 2.5']) {
+  const rows = RAW[label];
+  const lookup = {};
+  for (const r of rows) lookup[r.armed + '_' + r.cmo] = r.pf;
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  const title = document.createElement('div');
+  title.className = 'panel-title';
+  title.textContent = 'S2 V2 · ' + label;
+  panel.appendChild(title);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  canvas.style.cursor = 'crosshair';
+  panel.appendChild(canvas);
+
+  const axX = document.createElement('div');
+  axX.className = 'axis-label-x';
+  axX.textContent = '← ARMED_EXPIRY →';
+  panel.appendChild(axX);
+  grid.appendChild(panel);
+
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1e2330';
+  ctx.fillRect(0, 0, W, H);
+
+  // Cells — y = CMO row, x = ARMED col
+  for (let ri = 0; ri < CMO_VALS.length; ri++) {
+    for (let ci = 0; ci < ARMED_VALS.length; ci++) {
+      const pf = lookup[ARMED_VALS[ci] + '_' + CMO_VALS[ri]];
+      const x = PL + ci * CW, y = PT + ri * CH;
+      ctx.fillStyle = pf !== undefined ? pfColor(pf) : '#2d3548';
+      ctx.fillRect(x+1, y+1, CW-2, CH-2);
+      if (pf !== undefined) {
+        const t = (pf - G_MIN) / (G_MAX - G_MIN);
+        ctx.fillStyle = t > 0.55 ? '#0a1a0a' : '#f8fafc';
+        ctx.font = 'bold 9px Segoe UI,system-ui,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(pf.toFixed(3), x + CW/2, y + CH/2);
+      }
+    }
+  }
+
+  // Y-axis labels (CMO_LEN)
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '11px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+  for (let ri = 0; ri < CMO_VALS.length; ri++)
+    ctx.fillText(CMO_VALS[ri], PL-5, PT + ri*CH + CH/2);
+
+  // Y-axis title
+  ctx.save();
+  ctx.translate(12, PT + CMO_VALS.length*CH/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.fillStyle = '#64748b'; ctx.font = '11px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+  ctx.fillText('CMO_LEN', 0, 0);
+  ctx.restore();
+
+  // X-axis labels (ARMED_EXPIRY) — every other to avoid clutter
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let ci = 0; ci < ARMED_VALS.length; ci++) {
+    if (ci % 2 === 0)
+      ctx.fillText(ARMED_VALS[ci], PL + ci*CW + CW/2, PT + CMO_VALS.length*CH + 5);
+  }
+
+  // Tooltip
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const col  = Math.floor((e.clientX - rect.left  - PL) / CW);
+    const row  = Math.floor((e.clientY - rect.top   - PT) / CH);
+    if (col >= 0 && col < ARMED_VALS.length && row >= 0 && row < CMO_VALS.length) {
+      const pf = lookup[ARMED_VALS[col] + '_' + CMO_VALS[row]];
+      if (pf !== undefined) {
+        tooltip.style.display = 'block';
+        tooltip.style.left = (e.clientX+14)+'px';
+        tooltip.style.top  = (e.clientY-10)+'px';
+        tooltip.innerHTML  = label + '<br>ARMED_EXPIRY: <b>'+ARMED_VALS[col]+'</b><br>CMO_LEN: <b>'+CMO_VALS[row]+'</b><br>PF: <b>'+pf.toFixed(6)+'</b>';
+        return;
+      }
+    }
+    tooltip.style.display = 'none';
+  });
+  canvas.addEventListener('mouseleave', () => tooltip.style.display='none');
+}
+
+// Legend
+const lc = document.getElementById('legendCanvas');
+const lx = lc.getContext('2d');
+for (let i = 0; i < lc.width; i++) {
+  lx.fillStyle = pfColor(G_MIN + (i/(lc.width-1))*(G_MAX-G_MIN));
+  lx.fillRect(i,0,1,lc.height);
+}
+document.getElementById('legendMin').textContent = G_MIN.toFixed(4);
+document.getElementById('legendMax').textContent = G_MAX.toFixed(4);
+</script>
+</body>
+</html>

@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Signal Testing — Stage 1 Reworked (BB Close-Pierce)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c27;
+    --border:    #252a38;
+    --text:      #e2e6f0;
+    --muted:     #7a8099;
+    --accent:    #4f8ef7;
+    --accent-dim:#1e3460;
+    --green:     #3ecf82;
+    --green-dim: #0e3320;
+    --amber:     #f5a623;
+    --amber-dim: #3a2800;
+    --red:       #f56060;
+    --red-dim:   #3a1010;
+    --tag-bg:    #1e2436;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg:        #f4f6fb;
+      --surface:   #ffffff;
+      --border:    #dde2ee;
+      --text:      #1a1f2e;
+      --muted:     #6b7390;
+      --accent:    #2563eb;
+      --accent-dim:#dbeafe;
+      --green:     #16a34a;
+      --green-dim: #dcfce7;
+      --amber:     #d97706;
+      --amber-dim: #fef3c7;
+      --red:       #dc2626;
+      --red-dim:   #fee2e2;
+      --tag-bg:    #eef2ff;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:        #f4f6fb;
+    --surface:   #ffffff;
+    --border:    #dde2ee;
+    --text:      #1a1f2e;
+    --muted:     #6b7390;
+    --accent:    #2563eb;
+    --accent-dim:#dbeafe;
+    --green:     #16a34a;
+    --green-dim: #dcfce7;
+    --amber:     #d97706;
+    --amber-dim: #fef3c7;
+    --red:       #dc2626;
+    --red-dim:   #fee2e2;
+    --tag-bg:    #eef2ff;
+  }
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.65;
+    padding: 40px 16px 80px;
+  }
+  .page { max-width: 880px; margin: 0 auto; }
+
+  /* Header */
+  .header { border-bottom: 1px solid var(--border); padding-bottom: 24px; margin-bottom: 32px; }
+  .header-eyebrow { font-size: 11px; font-weight: 600; letter-spacing: .1em; text-transform: uppercase; color: var(--accent); margin-bottom: 8px; }
+  .header h1 { font-size: 26px; font-weight: 700; line-height: 1.2; margin-bottom: 6px; }
+  .header-meta { font-size: 12px; color: var(--muted); display: flex; gap: 20px; flex-wrap: wrap; }
+
+  /* Change badge */
+  .change-banner {
+    background: var(--amber-dim);
+    border: 1px solid var(--amber);
+    border-radius: 8px;
+    padding: 14px 20px;
+    margin-bottom: 28px;
+    font-size: 12px;
+    color: var(--text);
+  }
+  .change-banner strong { color: var(--amber); }
+  .change-list { margin-top: 8px; padding-left: 18px; }
+  .change-list li { margin-bottom: 4px; }
+
+  /* At a Glance */
+  .glance { background: var(--accent-dim); border: 1px solid var(--accent); border-radius: 8px; padding: 20px 24px; margin-bottom: 36px; }
+  .glance h2 { font-size: 12px; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: var(--accent); margin-bottom: 14px; }
+  .glance-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px 24px; }
+  .glance-label { font-size: 11px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: .06em; margin-bottom: 2px; }
+  .glance-value { font-size: 13px; font-weight: 600; color: var(--text); font-family: 'JetBrains Mono', monospace; }
+
+  /* Sections */
+  .section { background: var(--surface); border: 1px solid var(--border); border-radius: 8px; margin-bottom: 20px; overflow: hidden; }
+  .section-header { display: flex; align-items: center; gap: 10px; padding: 14px 20px; border-bottom: 1px solid var(--border); }
+  .section-number { font-size: 11px; font-weight: 700; color: var(--muted); font-family: 'JetBrains Mono', monospace; min-width: 24px; }
+  .section-title { font-size: 13px; font-weight: 700; flex: 1; text-transform: uppercase; letter-spacing: .06em; }
+  .section-status { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 20px; }
+  .status-locked  { background: var(--green-dim);  color: var(--green); }
+  .status-fixed   { background: var(--accent-dim); color: var(--accent); }
+  .status-sweep   { background: var(--amber-dim);  color: var(--amber); }
+  .section-body { padding: 20px; }
+
+  /* Q&A */
+  .qa { margin-bottom: 18px; }
+  .qa:last-child { margin-bottom: 0; }
+  .qa-q { font-size: 12px; font-weight: 600; color: var(--muted); margin-bottom: 4px; }
+  .qa-a { font-size: 13px; color: var(--text); line-height: 1.6; }
+  .qa-a ul, .qa-a ol { padding-left: 20px; margin-top: 6px; }
+  .qa-a li { margin-bottom: 4px; }
+
+  /* Callouts */
+  .callout { border-left: 3px solid var(--accent); background: var(--accent-dim); padding: 10px 14px; border-radius: 0 6px 6px 0; margin: 10px 0; font-size: 13px; }
+  .callout.amber { border-color: var(--amber); background: var(--amber-dim); }
+  .callout.green { border-color: var(--green); background: var(--green-dim); }
+  .callout.red   { border-color: var(--red);   background: var(--red-dim); }
+
+  /* Tag */
+  .tag { display: inline-block; background: var(--tag-bg); color: var(--accent); font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 4px; font-family: 'JetBrains Mono', monospace; margin: 2px 2px 2px 0; }
+  .tag.green { color: var(--green); }
+  .tag.amber { color: var(--amber); }
+  .tag.red   { color: var(--red); }
+
+  /* Tables */
+  .spec-table { width: 100%; border-collapse: collapse; font-size: 12px; margin-top: 10px; }
+  .spec-table th { text-align: left; font-weight: 600; color: var(--muted); border-bottom: 1px solid var(--border); padding: 6px 10px; font-size: 11px; text-transform: uppercase; letter-spacing: .05em; }
+  .spec-table td { padding: 8px 10px; border-bottom: 1px solid var(--border); vertical-align: top; }
+  .spec-table tr:last-child td { border-bottom: none; }
+  .spec-table .mono { font-family: 'JetBrains Mono', monospace; font-size: 12px; }
+  .spec-table .fixed-val { color: var(--accent); font-family: 'JetBrains Mono', monospace; }
+  .spec-table .swept-val { color: var(--amber); font-family: 'JetBrains Mono', monospace; }
+
+  /* FSM diagram */
+  .fsm-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: 12px; margin-top: 12px; }
+  .fsm-state { border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; }
+  .fsm-state.active { border-color: var(--accent); background: var(--accent-dim); }
+  .fsm-state-name { font-size: 13px; font-weight: 700; font-family: 'JetBrains Mono', monospace; margin-bottom: 8px; }
+  .fsm-state.active .fsm-state-name { color: var(--accent); }
+  .fsm-trans { font-size: 11px; color: var(--muted); margin-bottom: 4px; }
+  .fsm-trans strong { color: var(--text); }
+  .fsm-arrow { color: var(--accent); margin: 0 3px; }
+
+  /* Phase runs */
+  .phase-block { border: 1px solid var(--border); border-radius: 6px; margin-bottom: 14px; overflow: hidden; }
+  .phase-header { background: var(--tag-bg); padding: 10px 16px; border-bottom: 1px solid var(--border); }
+  .phase-title { font-size: 12px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--amber); }
+  .phase-sub { font-size: 11px; color: var(--muted); margin-top: 2px; }
+  .phase-body { padding: 12px 16px; }
+
+  .run-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin-top: 10px; }
+  .run-card { border: 1px solid var(--border); border-radius: 4px; padding: 10px 12px; text-align: center; }
+  .run-label { font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; margin-bottom: 4px; }
+  .run-tp { font-size: 14px; font-weight: 700; font-family: 'JetBrains Mono', monospace; color: var(--accent); }
+  .run-desc { font-size: 10px; color: var(--muted); margin-top: 3px; }
+
+  /* Kill escalation */
+  .kill-row { display: flex; gap: 14px; padding: 10px 0; border-bottom: 1px solid var(--border); align-items: flex-start; }
+  .kill-row:last-child { border-bottom: none; }
+  .kill-condition { flex: 2; font-size: 12px; font-family: 'JetBrains Mono', monospace; }
+  .kill-action { flex: 3; font-size: 12px; }
+
+  /* Math box */
+  .math-box { background: var(--tag-bg); border: 1px solid var(--border); border-radius: 6px; padding: 14px 16px; font-family: 'JetBrains Mono', monospace; font-size: 12px; line-height: 1.8; margin-top: 10px; }
+  .math-comment { color: var(--muted); }
+
+  /* Divider */
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 28px 0; }
+
+  /* Reset spec */
+  .reset-block { margin-bottom: 16px; }
+  .reset-block:last-child { margin-bottom: 0; }
+  .reset-title { font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .06em; color: var(--amber); margin-bottom: 8px; }
+  .reset-vars { display: flex; flex-wrap: wrap; gap: 6px; }
+
+  @media (max-width: 600px) {
+    .glance-grid { grid-template-columns: 1fr 1fr; }
+    .run-grid { grid-template-columns: repeat(2, 1fr); }
+    .header h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-eyebrow">AUDUSD MR · MT5 · Signal Testing</div>
+    <h1>Stage 1 — BB Close-Pierce Baseline (Reworked)</h1>
+    <div class="header-meta">
+      <span>Asset: AUD/USD</span>
+      <span>Anchor: H12 · Execution: M15</span>
+      <span>Platform: FTMO / MT5</span>
+      <span>Prepared: October 2026</span>
+      <span>Status: Pre-Code — Ready for Implementation</span>
+    </div>
+  </div>
+
+  <!-- What changed banner -->
+  <div class="change-banner">
+    <strong>What changed from the prior H12/M30 S1 attempt</strong>
+    <ul class="change-list">
+      <li><strong>Execution TF:</strong> M30 → M15. More signal resolution without entering pure noise territory.</li>
+      <li><strong>Pierce definition:</strong> Wick-pierce → M15 bar must fully <em>close</em> beyond the H12 BB band. Eliminates intrabar excursions as false arms.</li>
+      <li><strong>Entry confirmation:</strong> 1 reversal bar (any bull/bear candle) → 3 consecutive M15 reversal bars. Counter resets on any adverse bar or new extreme.</li>
+      <li><strong>TP logic:</strong> Fixed ATR multiple → TP at H12 1σ-band level (TP_SIGMA_TARGET × σ from midline), captured statically at entry. Grounds exit in the same BB structure as the trigger.</li>
+      <li><strong>S1 pass threshold:</strong> PF ≥ 1.20 → PF > 1.00. A gate cannot manufacture positive expectancy from a negative base. Stage 1 must confirm edge before any confirmation layer is added.</li>
+      <li><strong>ATR parameters:</strong> No longer swept in S1. Fixed at proven defaults. Reduces phases and overfitting risk at baseline stage.</li>
+    </ul>
+  </div>
+
+  <!-- At a Glance -->
+  <div class="glance">
+    <h2>Key Decisions — At a Glance</h2>
+    <div class="glance-grid">
+      <div class="glance-item">
+        <div class="glance-label">Anchor TF</div>
+        <div class="glance-value">H12 — BB close-pierce</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">Execution TF</div>
+        <div class="glance-value">M15 — 3× consec. bars</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">IS Period</div>
+        <div class="glance-value">01 Jan 2015 → 31 Dec 2024</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">OOS Period</div>
+        <div class="glance-value">01 Jan 2025 → Present ⛔ SEALED</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">S1 Pass Threshold</div>
+        <div class="glance-value">PF > 1.00</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">OnTester Criterion</div>
+        <div class="glance-value">WR × PF · min 50 trades</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">N_CONFIRM_BARS</div>
+        <div class="glance-value">3 (fixed)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">ARMED_EXPIRY</div>
+        <div class="glance-value">10 M15 bars (fixed for S1)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">TP Target</div>
+        <div class="glance-value">TP_SIGMA_TARGET × σ from H12 midline</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">MAGIC</div>
+        <div class="glance-value">20261003</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 01: Architecture -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <span class="section-title">Architecture</span>
+      <span class="section-status status-locked">Locked</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Timeframe roles</div>
+        <div class="qa-a">
+          <ul>
+            <li><strong>H12 — Extreme identification.</strong> BB(BB_LEN, BB_MULT) on H12. Provides the statistical extreme reference. A pierce is only valid when an M15 bar fully <em>closes</em> beyond the H12 outer band — not when an M15 wick touches it. The period sits inside the within-day trending regime (Garcin: H≈0.684 intraday) but is long enough to capture meaningful displacement events rather than routine oscillation.</li>
+            <li><strong>M15 — Entry execution.</strong> 3 consecutive M15 bars closing in the reversal direction confirm that directional momentum has begun before order placement. M15 provides enough resolution to detect momentum without the micro-noise of M5 or the latency of M30.</li>
+          </ul>
+        </div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Strategy type</div>
+        <div class="qa-a">Mean reversion only. AUDUSD is empirically confirmed mean-reverting at the daily close-to-close scale (4 of 5 independent academic papers, 3 methodological families). S1 is testing whether BB close-pierce at H12 is a viable proxy for that statistical extreme.</div>
+      </div>
+      <div class="callout amber">
+        <strong>Working hypothesis:</strong> The prior H12/M30 S1 clustered at PF ≈ 0.95 (marginally sub-1.0). This is treated as an implementation problem, not a structural one — wick pierce, single-bar entry, and arbitrary fixed TP all bleed edge. This rework addresses those three issues directly. If PF > 1.0 is confirmed, the implementation hypothesis holds. If it still fails, the BB close-pierce approach itself is the problem.
+      </div>
+    </div>
+  </div>
+
+  <!-- 02: FSM -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <span class="section-title">FSM — States &amp; Transitions</span>
+      <span class="section-status status-locked">Locked</span>
+    </div>
+    <div class="section-body">
+      <div class="fsm-grid">
+
+        <div class="fsm-state">
+          <div class="fsm-state-name">IDLE</div>
+          <div class="fsm-trans">Monitors H12 bar closes each tick</div>
+          <div class="fsm-trans" style="margin-top:8px;"><strong>→ ARMED</strong> if M15 bar closes beyond H12 BB band (M15 close > H12_BB_UPPER or M15 close < H12_BB_LOWER)</div>
+          <div class="fsm-trans" style="margin-top:4px; font-size:10px;">On transition: initialise g_extremeHigh/Low from H12 pierce bar high/low, g_armedTimer = 0, g_consecCount = 0, set g_tradeDir</div>
+        </div>
+
+        <div class="fsm-state active">
+          <div class="fsm-state-name">ARMED</div>
+          <div class="fsm-trans">Monitors M15 bars each tick</div>
+          <div class="fsm-trans" style="margin-top:8px;"><strong>→ ARMED (self)</strong> if new M15 extreme found<br><span style="font-size:10px;">Reset g_armedTimer = 0, g_consecCount = 0, update SL anchor</span></div>
+          <div class="fsm-trans" style="margin-top:6px;"><strong>→ LOCKED (entry)</strong> if g_consecCount ≥ 3<br><span style="font-size:10px;">Place order, capture g_tpPrice from H12 BB at this moment</span></div>
+          <div class="fsm-trans" style="margin-top:6px;"><strong>→ LOCKED (expiry)</strong> if g_armedTimer ≥ ARMED_EXPIRY<br><span style="font-size:10px;">No order placed. Cooldown only.</span></div>
+        </div>
+
+        <div class="fsm-state">
+          <div class="fsm-state-name">LOCKED</div>
+          <div class="fsm-trans">Holds open trade (if any) or cooldown (if expired)</div>
+          <div class="fsm-trans" style="margin-top:8px;"><strong>→ IDLE</strong> if no active trade AND M15 bar closes inside H12 bands</div>
+          <div class="fsm-trans" style="margin-top:4px; font-size:10px;">On transition: clear all state (see §09 reset spec)</div>
+        </div>
+
+      </div>
+
+      <div class="callout" style="margin-top:16px;">
+        <strong>ARMED_EXPIRY semantics:</strong> The timer increments once per M15 bar. It resets to 0 whenever a new extreme is found. The 10-bar limit applies from the last extreme, not from first arming. A strongly extending price can keep the ARMED state alive indefinitely as long as new extremes keep appearing — this is intentional and expected.
+      </div>
+
+      <div class="qa" style="margin-top:16px;">
+        <div class="qa-q">Why ARMED expiry goes to LOCKED, not IDLE</div>
+        <div class="qa-a">If ARMED expires without an entry, we don't want to re-arm immediately if price is still outside the bands. LOCKED forces normalization — the system waits for price to close back inside the H12 bands before accepting a new pierce. This prevents chasing the same extended period with repeated ARMED → ARMED → ARMED cycling.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 03: S1 Signal Definition -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <span class="section-title">S1 Signal — BB Close-Pierce (H12)</span>
+      <span class="section-status status-locked">Locked</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Valid pierce condition</div>
+        <div class="qa-a">
+          An M15 bar must <strong>close</strong> beyond the H12 Bollinger Band outer boundary. An M15 bar whose wick exceeds the H12 band but whose close is inside does not constitute a pierce.
+          <ul style="margin-top:8px;">
+            <li><strong>SHORT setup:</strong> M15 bar close &gt; H12_BB_UPPER</li>
+            <li><strong>LONG setup:</strong> M15 bar close &lt; H12_BB_LOWER</li>
+          </ul>
+        </div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Why close-only, not wick</div>
+        <div class="qa-a">A wick beyond the H12 band is an intrabar event on the M15 timeframe — price spiked and pulled back within the same 15-minute bar without settling there. The M15 close reflects where market participants committed at bar end. A close-beyond signal means the full M15 bar settled at the extreme, which is a materially stronger signal than a transient wick.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">SL anchor initialisation on IDLE → ARMED</div>
+        <div class="qa-a">At the moment the ARMED state is entered, g_extremeHigh (for SHORT) or g_extremeLow (for LONG) is set to the H12 pierce bar's high or low respectively. This becomes the seed for the walk-and-stay SL mechanism in the M15 ARMED window.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">BB parameters (swept in Phase 1)</div>
+        <div class="qa-a">
+          <span class="tag">BB_LEN</span> — period of the BB moving average on H12<br>
+          <span class="tag">BB_MULT</span> — standard deviation multiplier for the outer bands<br>
+          Both are free parameters in Phase 1. Defaults shown in §06 are starting points, not locked values.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04: Entry Logic -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <span class="section-title">Entry Logic — 3× Consecutive M15 Bars</span>
+      <span class="section-status status-fixed">Fixed for S1</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Entry condition</div>
+        <div class="qa-a">
+          While ARMED, on each closed M15 bar (no new extreme on this bar):
+          <ul style="margin-top:8px;">
+            <li>If bar is in reversal direction (SHORT: bar close &lt; bar open; LONG: bar close &gt; bar open): g_consecCount++</li>
+            <li>If bar is against reversal direction: g_consecCount = 0</li>
+            <li>If g_consecCount ≥ N_CONFIRM_BARS (3): enter trade</li>
+          </ul>
+          g_consecCount is reset to 0 whenever a new extreme is found (ARMED self-loop).
+        </div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Why 3 consecutive bars</div>
+        <div class="qa-a">Three consecutive M15 bars = 45 minutes of confirmed directional movement. It filters out single-bar doji fakeouts (a bar that closes 0.1 pip in the "right" direction contributes nothing useful) and two-bar dead-cat bounces. Given expected trade durations of hours to days at H12 scale, a 45-minute entry lag is not material to RR. N_CONFIRM_BARS will be replaced by proper confirmation signals in S2/S3 and is therefore fixed rather than swept at S1.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">New extreme during confirmation sequence</div>
+        <div class="qa-a">If price makes a new extreme while g_consecCount is accumulating (e.g. at count = 2), the count resets to 0 and the SL anchor updates. The confirmation sequence must be restart from scratch on non-extreme M15 bars. This is correct behaviour — a new extreme means the move has not turned yet.</div>
+      </div>
+      <div class="callout amber">
+        <strong>Note:</strong> N_CONFIRM_BARS = 3 is a pragmatic default in the absence of real confirmation signals, not an optimised value. The purpose of S2/S3 signals is to replace this blunt mechanism with informed entry conditions. Do not treat 3 as fundamental.
+      </div>
+    </div>
+  </div>
+
+  <!-- 05: Exit Logic -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">05</span>
+      <span class="section-title">Exit Logic — TP &amp; SL</span>
+      <span class="section-status status-sweep">TP Swept · SL Fixed</span>
+    </div>
+    <div class="section-body">
+
+      <div class="qa">
+        <div class="qa-q">Take Profit — TP_SIGMA_TARGET</div>
+        <div class="qa-a">
+          TP is set at a fixed price level derived from the H12 BB structure, captured statically at the moment of entry (when the 3rd consecutive M15 bar closes). The level is defined as TP_SIGMA_TARGET standard deviations from the H12 midline, measured in the direction of mean reversion.
+        </div>
+      </div>
+
+      <div class="math-box">
+        <span class="math-comment">// At entry moment — read H12 BB values</span><br>
+        σ = (H12_BB_UPPER − H12_midline) / BB_MULT<br><br>
+        <span class="math-comment">// SHORT trade (price pierced upper band)</span><br>
+        g_tpPrice = H12_midline + TP_SIGMA_TARGET × σ<br><br>
+        <span class="math-comment">// LONG trade (price pierced lower band)</span><br>
+        g_tpPrice = H12_midline − TP_SIGMA_TARGET × σ<br><br>
+        <span class="math-comment">// Constraint: TP_SIGMA_TARGET must be &lt; BB_MULT</span><br>
+        <span class="math-comment">// (otherwise TP is at or beyond the outer band — invalid)</span>
+      </div>
+
+      <div class="qa" style="margin-top:16px;">
+        <div class="qa-q">TP_SIGMA_TARGET — 4 test values (Phase 1 runs)</div>
+        <div class="qa-a">
+          <div style="display:grid; grid-template-columns: repeat(4,1fr); gap:8px; margin-top:8px;">
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run A</div>
+              <div style="font-size:18px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">0.50</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:3px;">75% to midline</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run B</div>
+              <div style="font-size:18px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">0.75</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:3px;">62.5% to midline</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run C</div>
+              <div style="font-size:18px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">1.00</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:3px;">50% to midline</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run D</div>
+              <div style="font-size:18px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">1.25</div>
+              <div style="font-size:10px;color:var(--muted);margin-top:3px;">37.5% to midline</div>
+            </div>
+          </div>
+          <div style="margin-top:8px; font-size:12px; color:var(--muted);">Percentages assume entry exactly at the outer 2σ band. Entry will be slightly inside after 3 confirming bars, so actual reversion captured is marginally less. Values are relative to BB structure, not to entry price.</div>
+        </div>
+      </div>
+
+      <hr class="divider" style="margin: 16px 0;">
+
+      <div class="qa">
+        <div class="qa-q">Stop Loss — Walk-and-Stay (fixed parameters)</div>
+        <div class="qa-a">
+          SL is anchored to the most extreme M15 wick seen in the ARMED window, extended by an ATR buffer. The anchor only ever moves further from entry (walk) and never tightens (stay). Parameters are fixed for S1 — not swept.
+        </div>
+      </div>
+
+      <div class="math-box">
+        <span class="math-comment">// Buffer from H12 ATR (read at entry)</span><br>
+        atr_buffer = H12_ATR × ATR_MULT<br>
+        atr_buffer = max(atr_buffer, ATR_MIN_PIPS × point_value)<br><br>
+        <span class="math-comment">// SHORT SL — above the highest wick in ARMED window</span><br>
+        g_sl = g_extremeHigh + atr_buffer<br><br>
+        <span class="math-comment">// LONG SL — below the lowest wick in ARMED window</span><br>
+        g_sl = g_extremeLow − atr_buffer
+      </div>
+
+      <div class="callout" style="margin-top:12px;">
+        <strong>SL updates while ARMED:</strong> Each time a new M15 extreme is found in the ARMED window, g_extremeHigh/Low updates and the SL moves accordingly — always away from entry, never toward it. The buffer is recalculated from the current H12 ATR at that moment.
+      </div>
+    </div>
+  </div>
+
+  <!-- 06: Fixed Parameters -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">06</span>
+      <span class="section-title">Fixed Parameters — S1</span>
+      <span class="section-status status-fixed">All Fixed</span>
+    </div>
+    <div class="section-body">
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Value</th>
+            <th>Rationale</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td class="mono">N_CONFIRM_BARS</td>
+            <td class="fixed-val">3</td>
+            <td>Default entry confirmation. Replaced by S2/S3 signals. Not swept.</td>
+          </tr>
+          <tr>
+            <td class="mono">ARMED_EXPIRY</td>
+            <td class="fixed-val">10 M15 bars</td>
+            <td>≈ 2.5 hours from last extreme before cooldown. Resets on each new extreme. Swept in S2 only.</td>
+          </tr>
+          <tr>
+            <td class="mono">ATR_LEN</td>
+            <td class="fixed-val">14</td>
+            <td>Standard H12 ATR period for SL buffer calculation.</td>
+          </tr>
+          <tr>
+            <td class="mono">ATR_MULT</td>
+            <td class="fixed-val">0.25</td>
+            <td>Standard multiplier. Generous buffer for S1 (no signals to tighten entry).</td>
+          </tr>
+          <tr>
+            <td class="mono">ATR_MIN_PIPS</td>
+            <td class="fixed-val">6.0 pips</td>
+            <td>Floor from H12/M30 empirical testing (6.0 outperformed 10.0). Held constant.</td>
+          </tr>
+          <tr>
+            <td class="mono">MAGIC</td>
+            <td class="fixed-val">20261003</td>
+            <td>Session identifier.</td>
+          </tr>
+        </tbody>
+      </table>
+      <div class="callout amber" style="margin-top:14px;">
+        ATR parameters are deliberately not swept in S1. The goal is to establish whether the BB close-pierce has baseline positive expectancy, not to optimise SL width. Sweeping ATR at this stage would introduce overfitting risk before the signal itself is confirmed. Revisit in a later stage if S1 passes but SL behaviour looks suspect.
+      </div>
+    </div>
+  </div>
+
+  <!-- 07: Sweep Design -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">07</span>
+      <span class="section-title">Sweep Design — Phase 1</span>
+      <span class="section-status status-sweep">4× Runs</span>
+    </div>
+    <div class="section-body">
+      <div class="callout" style="margin-bottom:16px;">
+        S1 has one sweep phase. BB_LEN and BB_MULT are the only free parameters. TP_SIGMA_TARGET is not swept as a third axis — instead, Phase 1 is run four separate times (Runs A–D), once per fixed TP value. The best TP value is identified from the four runs and locked. Then the best BB_LEN and BB_MULT combination is locked from the corresponding run.
+      </div>
+
+      <div class="phase-block">
+        <div class="phase-header">
+          <div class="phase-title">Phase 1 — BB Parameter Sweep (×4 TP runs)</div>
+          <div class="phase-sub">Free parameters: BB_LEN × BB_MULT · TP_SIGMA_TARGET fixed per run</div>
+        </div>
+        <div class="phase-body">
+          <table class="spec-table">
+            <thead>
+              <tr>
+                <th>Parameter</th>
+                <th>Start</th>
+                <th>Step</th>
+                <th>Stop</th>
+                <th>Count</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <td class="mono swept-val">BB_LEN</td>
+                <td class="mono">15</td>
+                <td class="mono">2</td>
+                <td class="mono">25</td>
+                <td class="mono">6</td>
+              </tr>
+              <tr>
+                <td class="mono swept-val">BB_MULT</td>
+                <td class="mono">1.50</td>
+                <td class="mono">0.25</td>
+                <td class="mono">2.50</td>
+                <td class="mono">5</td>
+              </tr>
+            </tbody>
+          </table>
+          <div style="margin-top:12px; font-size:12px; color:var(--muted);">
+            Combos per run: 6 × 5 = <strong style="color:var(--text);">30</strong> &nbsp;·&nbsp; Total across 4 runs: <strong style="color:var(--text);">120</strong>
+          </div>
+
+          <div style="margin-top:16px; font-size:12px; font-weight:600; color:var(--muted); text-transform:uppercase; letter-spacing:.05em;">TP Fixed Values Per Run</div>
+          <div style="display:grid;grid-template-columns:repeat(4,1fr);gap:8px;margin-top:8px;">
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run A</div>
+              <div style="font-size:16px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">0.50</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run B</div>
+              <div style="font-size:16px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">0.75</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run C</div>
+              <div style="font-size:16px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">1.00</div>
+            </div>
+            <div style="border:1px solid var(--border);border-radius:4px;padding:10px;text-align:center;">
+              <div style="font-size:10px;color:var(--muted);text-transform:uppercase;margin-bottom:4px;">Run D</div>
+              <div style="font-size:16px;font-family:'JetBrains Mono';font-weight:700;color:var(--accent);">1.25</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="qa" style="margin-top:16px;">
+        <div class="qa-q">How to read Phase 1 results</div>
+        <div class="qa-a">
+          <ol>
+            <li>Find the best PF result across all four runs. Note its TP value, BB_LEN, and BB_MULT.</li>
+            <li>Check whether the winning TP value is consistent across the top results — a single TP value that dominates across multiple BB combos is more trustworthy than one that wins only on a narrow cliff-edge combo.</li>
+            <li>Check for a stable plateau in BB_LEN and BB_MULT space — a smooth region of results where PF is consistently above 1.0 is a pass. A single spike combo surrounded by sub-1.0 results is a cliff edge and should be discarded.</li>
+            <li>If no TP value produces PF > 1.0 across any reasonable BB combination, S1 fails — see §08.</li>
+          </ol>
+        </div>
+      </div>
+
+      <div class="qa">
+        <div class="qa-q">After Phase 1 — what locks</div>
+        <div class="qa-a">Best BB_LEN, BB_MULT, and TP_SIGMA_TARGET are locked for any subsequent signal testing (S2/S3). No further phases in S1 — ATR is already fixed and N_CONFIRM_BARS is not swept.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 08: Pass / Kill Criteria -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">08</span>
+      <span class="section-title">Pass / Kill Criteria</span>
+      <span class="section-status status-locked">Locked</span>
+    </div>
+    <div class="section-body">
+      <table class="spec-table">
+        <thead>
+          <tr>
+            <th>Condition</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Best PF &gt; 1.00, stable plateau across BB params, min 50 trades</td>
+            <td style="color:var(--green);">PASS — lock best params, proceed to S2 signal stacking</td>
+          </tr>
+          <tr>
+            <td>Best PF 0.92–1.00, some improvement over prior 0.95 baseline</td>
+            <td style="color:var(--amber);">MARGINAL — do not proceed to S2. One further implementation tweak justified (e.g. require 2 consecutive H12 closes beyond band). Re-test once only.</td>
+          </tr>
+          <tr>
+            <td>Best PF ≤ 0.95 across all params, no improvement over prior attempt</td>
+            <td style="color:var(--red);">KILL BB close-pierce — implementation changes made no difference. Extreme identification concept is the problem.</td>
+          </tr>
+          <tr>
+            <td>Best PF cliff-edge only (1× combo in isolation, surrounded by sub-1.0)</td>
+            <td style="color:var(--red);">KILL regardless of PF — no stable plateau means no robust edge</td>
+          </tr>
+          <tr>
+            <td>Trade count &lt; 50 across all BB combos</td>
+            <td style="color:var(--amber);">Too restrictive. Review pierce definition or consider extending IS start to include more price history. Do not advance.</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <hr class="divider" style="margin: 20px 0;">
+
+      <div class="qa">
+        <div class="qa-q">Kill escalation — if BB close-pierce fails</div>
+        <div class="qa-a">
+          The failure is isolated to BB as the extreme identifier, not to the AUDUSD MR concept. The academic MR evidence still holds. Next steps in order:
+          <ol style="margin-top:8px;">
+            <li>Test an alternative extreme identifier on the same H12/M15 architecture (e.g. Donchian N-bar highest/lowest high, ATR-distance from EMA, fractal-based extremes).</li>
+            <li>If multiple extreme identifiers fail across reasonable parameter ranges, the H12 anchor TF is suspect. Test H8/M15 as the next architecture candidate.</li>
+            <li>If H8/M15 also fails S1, the issue is structural and the strategy concept needs a full review — not just the implementation.</li>
+          </ol>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 09: State Reset Specification -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">09</span>
+      <span class="section-title">State Reset Specification</span>
+      <span class="section-status status-locked">Locked</span>
+    </div>
+    <div class="section-body">
+      <div class="callout amber" style="margin-bottom:16px;">
+        All state variables must be explicitly reset at the transitions below. Do not rely on "they'll be overwritten on next use." Stale values from prior pierces contaminating a new ARMED period is a known failure mode.
+      </div>
+
+      <div class="reset-block">
+        <div class="reset-title">LOCKED → IDLE (full clear)</div>
+        <div class="reset-vars">
+          <span class="tag">g_extremeHigh = 0</span>
+          <span class="tag">g_extremeLow = 0</span>
+          <span class="tag">g_consecCount = 0</span>
+          <span class="tag">g_armedTimer = 0</span>
+          <span class="tag">g_tpPrice = 0</span>
+          <span class="tag">g_tradeDir = NONE</span>
+        </div>
+      </div>
+
+      <div class="reset-block">
+        <div class="reset-title">IDLE → ARMED (initialise)</div>
+        <div class="reset-vars">
+          <span class="tag">g_extremeHigh = H12 pierce bar high</span>
+          <span class="tag">g_extremeLow = H12 pierce bar low</span>
+          <span class="tag">g_consecCount = 0</span>
+          <span class="tag">g_armedTimer = 0</span>
+          <span class="tag">g_tpPrice = 0 (captured later at entry)</span>
+          <span class="tag">g_tradeDir = SHORT or LONG</span>
+        </div>
+      </div>
+
+      <div class="reset-block">
+        <div class="reset-title">ARMED → ARMED (new extreme found)</div>
+        <div class="reset-vars">
+          <span class="tag">g_extremeHigh or g_extremeLow = new M15 wick</span>
+          <span class="tag">g_consecCount = 0</span>
+          <span class="tag">g_armedTimer = 0</span>
+        </div>
+      </div>
+
+      <div class="reset-block">
+        <div class="reset-title">g_consecCount reset within ARMED (no state change)</div>
+        <div style="font-size:12px; color:var(--text); margin-top:4px;">g_consecCount resets to 0 whenever any M15 bar closes against the reversal direction while ARMED. It does not require a state transition to reset — this happens inline in the ARMED bar-processing logic.</div>
+      </div>
+
+      <div class="reset-block" style="margin-top:12px;">
+        <div class="reset-title">g_tpPrice capture (ARMED → LOCKED on entry)</div>
+        <div style="font-size:12px; color:var(--text); margin-top:4px;">g_tpPrice is computed and locked at the exact moment the 3rd consecutive M15 bar fires the entry condition. It reads the H12 BB values (midline + σ) at that M15 bar's timestamp. The value does not update thereafter for the life of the trade.</div>
+      </div>
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

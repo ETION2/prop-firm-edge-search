@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Crypto Persistence Test Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2; --mark:#FFF2A8; --mark-ink:#1B2430;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+  --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+  --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+nav{display:flex;gap:10px;margin:0 0 20px;flex-wrap:wrap;align-items:center}
+nav a,nav button{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 inherit;font-family:inherit;border-radius:4px;cursor:pointer}
+nav a:focus-visible,nav button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav .spacer{flex:1}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 10px;text-wrap:balance}
+p,li{max-width:72ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+details{border:1px solid var(--line);background:var(--surface);border-radius:4px;margin:12px 0}
+summary{cursor:pointer;padding:11px 16px;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 16px/1 ui-monospace,Consolas,monospace;color:var(--accent);width:14px;flex:none}
+details[open]>summary::before{content:"\2212"}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 14px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 16px;margin:14px 0;max-width:72ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+hr.split{border:0;border-top:2px solid var(--ink);margin:52px 0 26px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:var(--mark);color:var(--mark-ink);padding:0 3px}
+pre{background:var(--code-bg);padding:10px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;max-width:100%}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">Crypto &middot; Persistence test</div>
+  <h1>Crypto Persistence Test Handoff</h1>
+  <p>Part 1 is a short summary for Ethan. Part 2 is the specification for the Claude chat that adapts the existing PersistenceTest script. Ethan supplies the old script (v2.00) to that chat separately; this document only says what changes and why. Sections open and close; use the buttons to open them all.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+  <span class="spacer"></span>
+  <button type="button" id="openAll">Open all</button>
+  <button type="button" id="closeAll">Close all</button>
+</nav>
+
+<!-- ================= PART 1 ================= -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<details open>
+<summary>What this is</summary>
+<div class="body">
+  <ul>
+    <li>The same persistence test we ran on FX, now on four crypto coins: <strong>BCHUSD, ETCUSD, XLMUSD, BNBUSD</strong>.</li>
+    <li>It asks one question: if the last N bars closed net up (or down), did the next N bars also close net up (or down)? Continuation points to trend following, reversion to mean reversion.</li>
+    <li>It is the same script with a few small changes. Nothing is traded and the sealed 2025-onward data is never read.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>What changes, and why</summary>
+<div class="body">
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Change</th><th>Why</th></tr></thead>
+  <tbody>
+    <tr><td>Size reported in <strong>percent</strong>, not pips</td><td>Pips mean nothing across a $184 coin and a $0.12 coin. Percent is comparable, and our costs are in percent too.</td></tr>
+    <tr><td>Two runs with different start dates</td><td>BCH and ETC have clean data from 2018. XLM and BNB from 2020. The script already has a start-date input, so no code change is needed for this.</td></tr>
+    <tr><td>A tie-rate column</td><td>XLM trades at $0.12 with 4 digits, so one price tick is 0.083% of the price. Many small moves will be zero-tick ties, and we want to see how many.</td></tr>
+    <tr><td>Remove the misleading &ldquo;Max bars&rdquo; hint</td><td>It fired wrongly in the crypto history check. Your setting is already 100 million.</td></tr>
+    <tr><td>Separate file names</td><td>So the crypto files are not confused with the FX ones.</td></tr>
+  </tbody>
+</table>
+</div>
+  <p>Everything else stays: all 8 timeframes, N = 1, 3, 5, 10, offsets 0 and N, ATR units, the random-walk self-test, and the OOS seal.</p>
+</div>
+</details>
+
+<details open>
+<summary>Rules fixed before the run</summary>
+<div class="body">
+  <ol>
+    <li><strong>Scan bar:</strong> |z_cont| of at least 2.5 at offset 0.</li>
+    <li><strong>Years rule, scaled:</strong> the same direction in about 5 of 7 years for BCH and ETC, and 4 of 5 for XLM and BNB.</li>
+    <li><strong>No confirmation set.</strong> There is no 2010&ndash;2014 crypto data, so each coin is tested on its full clean window as in-sample. A pass means &ldquo;candidate&rdquo; only, never &ldquo;not contradicted&rdquo;. The sealed 2025-onward data stays untouched.</li>
+    <li><strong>Cost check last,</strong> applied to survivors only, using the table below.</li>
+  </ol>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Coin</th><th>Test window</th><th class="num">Spread</th><th class="num">Round-trip cost</th><th class="num">Bar (1.5&times; cost)</th></tr></thead>
+  <tbody>
+    <tr><td>BCHUSD</td><td>2018&ndash;2024</td><td class="num">0.32%</td><td class="num">about 0.45%</td><td class="num">0.68%</td></tr>
+    <tr><td>ETCUSD</td><td>2018&ndash;2024</td><td class="num">0.09%</td><td class="num">about 0.22%</td><td class="num">0.33%</td></tr>
+    <tr><td>XLMUSD</td><td>2020&ndash;2024</td><td class="num">0.08%</td><td class="num">about 0.21%</td><td class="num">0.32%</td></tr>
+    <tr><td>BNBUSD</td><td>2020&ndash;2024</td><td class="num">0.002%</td><td class="num">about 0.13%</td><td class="num">0.20%</td></tr>
+  </tbody>
+</table>
+</div>
+  <p>Round trip is spread plus 0.065% commission on each side. A swap of about 0.08% a night (an estimate, not confirmed) is added afterwards for trades that cross the daily rollover. Spreads are single snapshots and will be wider at night and on weekends.</p>
+</div>
+</details>
+
+<details open>
+<summary>What you will do</summary>
+<div class="body">
+  <ol>
+    <li>Give the MQL5 chat the old PersistenceTest script (v2.00) and Part 2 of this document.</li>
+    <li>Optional but recommended: one AUDUSD run to confirm the changed script reproduces the old z-scores exactly. It is a quick check that nothing broke.</li>
+    <li>Run 1: BCHUSD and ETCUSD, start 2018.01.01. Run 2: XLMUSD and BNBUSD, start 2020.01.01.</li>
+    <li>Paste back the Experts logs and CSV files.</li>
+  </ol>
+</div>
+</details>
+</section>
+
+<hr class="split">
+
+<!-- ================= PART 2 ================= -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> adapt the supplied <strong>PersistenceTest.mq5 v2.00</strong> (multi-symbol, no trading) into <strong>v3.00 for crypto CFDs</strong>. Keep the structure, the loading logic, the test definition, the non-overlapping windows, the offsets, the per-year tallies, the random-walk self-test, the sanity checks and the OOS clamp exactly as they are. Make only the changes listed below. Do not rewrite the script.</p>
+  <p><strong>Context:</strong> the symbols are BCHUSD, ETCUSD, XLMUSD and BNBUSD on FTMO. Earlier checks showed their H1 data is at least 99% complete over BCH/ETC 2018&ndash;2024 and XLM/BNB 2020&ndash;2024. Crypto trades 24/7 on these symbols, prices differ widely (about $184, $4.6, $0.12 and $447), and costs are percentages, so the pip-based size columns must go.</p>
+</div>
+
+<details open>
+<summary>1. Hard rules (unchanged)</summary>
+<div class="body">
+  <ul>
+    <li><strong>OOS is sealed.</strong> Bars from 01 Jan 2025 onward are never read or used. The range end stays hard-clamped to <code>2024.12.31 23:59:59</code> in code, with the existing warnings and the per-symbol and run-level seal reports.</li>
+    <li>No trading functions. Closed bars only. Bid closes. Broker server time as is, with no timezone or DST correction.</li>
+    <li>The script applies <strong>no pass or fail label</strong>. Ethan applies the pass rules afterwards.</li>
+    <li>Never write rows from partial history without flagging it (<code>data_start_ok</code>, issues list).</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>2. Change A: size in percent, not pips</summary>
+<div class="body">
+  <ul>
+    <li><strong>Definition.</strong> For each event, <code>follow_pct = sign(before) &times; (close[t+N] &minus; close[t]) / close[t] &times; 100</code>. Positive means continuation, negative means reversion. Likewise <code>abs_after_pct = |close[t+N] &minus; close[t]| / close[t] &times; 100</code>. Use the close at <code>t</code> as the denominator.</li>
+    <li><strong>Replace</strong> the columns <code>mean_follow_pips</code> and <code>mean_abs_after_pips</code> with <code>mean_follow_pct</code> and <code>mean_abs_after_pct</code>, in the same positions in the summary CSV. Keep <code>mean_follow_atr</code> unchanged.</li>
+    <li><strong>Remove the pip logic.</strong> The pip-size rule (10 &times; point for 3 or 5 digits) is FX-specific. ETCUSD has 3 digits and would be mis-scaled. Delete <code>g_pip</code> and its uses, including the hand-check printout and the symbol line, and print percentages instead.</li>
+    <li>Tie detection stays in whole points of the symbol (<code>g_point</code>). Do not change it.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>3. Change B: tie rate and tick size</summary>
+<div class="body">
+  <ul>
+    <li>Add a column <code>tie_rate</code> to the summary CSV: <code>n_ties / n_tests</code> (6 decimals, <code>nan</code> if there are no tests). Place it directly after <code>n_ties</code>.</li>
+    <li>For each symbol, print one line to the log: the tick size (<code>point</code>) as a percentage of the symbol&rsquo;s last in-range close, for example <code>XLMUSD: tick = 0.0001 = 0.083% of price</code>.</li>
+    <li>In the compact offset-0 table, also print the tie rate, and mark any cell with a tie rate above 5% with <code>[HIGH TIES]</code>. This is informational only. XLMUSD is expected to trigger it on the short timeframes.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>4. Change C: inputs, files and the misleading hint</summary>
+<div class="body">
+  <ul>
+    <li><strong>Defaults.</strong> Symbol list <code>BCHUSD,ETCUSD</code> and range start <code>2018.01.01 00:00</code>. Ethan changes them for the second run (<code>XLMUSD,BNBUSD</code>, start <code>2020.01.01 00:00</code>). Range end stays <code>2024.12.31 23:59:59</code>. Keep <code>WARMUP_FROM</code> at 2014.01.01, which is earlier than either start.</li>
+    <li><strong>Timeframes and N unchanged:</strong> M15, M30, H1, H4, H6, H8, H12, D1 and N = 1, 3, 5, 10, offsets 0 and N. That is 64 summary rows per symbol.</li>
+    <li><strong>File names.</strong> Use <code>crypto_persist_summary_&lt;stamp&gt;.csv</code> and <code>crypto_persist_byyear_&lt;stamp&gt;.csv</code>, so they cannot be confused with the FX files.</li>
+    <li><strong>Misleading hint.</strong> In the data-depth report, only print the &ldquo;Max bars in chart / history&rdquo; HINT if <code>TERMINAL_MAXBARS</code> is actually low (less than the bars returned plus a safety margin). Ethan&rsquo;s setting is 100,000,000, and the hint fired wrongly in an earlier run.</li>
+    <li><strong>Weekend span.</strong> The <code>n_weekend_span</code> column and gap logic stay as they are for compatibility. Crypto trades 24/7 here, so values are expected to be near zero. Note that in the log header and do not rename the column.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>5. Things to check, not change</summary>
+<div class="body">
+  <ul>
+    <li><strong>Lower-timeframe history.</strong> The earlier history check only verified H1 completeness. M15, M30 and the higher timeframes are built from the same minute data but have not been checked. Report <code>data_start_ok</code> and bars in range for every timeframe, and flag any shortfall in the issues list. Do not hide it.</li>
+    <li><strong>Server time.</strong> Calendar-year tallies use the open time of bar <code>t</code> in server time, as before.</li>
+    <li><strong>Run time.</strong> M15 over 7 years is roughly 245,000 bars per coin. Make sure loading and the random-walk self-test still finish within the existing timeouts, and report the total run time.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>6. Validation checks before handing over</summary>
+<div class="body">
+  <ul class="checks">
+    <li><strong>Regression on AUDUSD (recommended).</strong> Run AUDUSD alone with the old settings (<code>2015.01.01</code> to <code>2024.12.31</code>). Compare every summary row against Ethan&rsquo;s earlier FX persistence CSV: <code>n_events</code>, <code>cont_rate</code> and <code>z_cont</code> must match exactly (these do not use size). <code>mean_follow_atr</code> must also match. State the result in the log.</li>
+    <li><strong>Percent versus pips.</strong> For a few AUDUSD cells, check that <code>mean_follow_pct</code> has the same sign as the old <code>mean_follow_pips</code> and a similar size. The relation is approximate (price drifted over the years), so allow about 30% difference.</li>
+    <li><strong>Hand-check.</strong> Print the first 5 tests for H1, N = 3, offset 0 on the first symbol, showing the before and after moves in percent, and confirm one by hand against the closes printed.</li>
+    <li>Tests per cell are close to <code>bars_in_range / (2N)</code> (existing event-count check).</li>
+    <li>Sanity (continuation + reversal + ties = tests) passes for every cell, and the OOS seal prints PASS for every symbol and for the run.</li>
+    <li>The random-walk self-test still runs, with only a few cells above |z| 2 (about 1 in 20).</li>
+    <li>Summary CSV has exactly 64 rows per symbol and the new columns appear in the stated positions.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>7. Out of scope, and when to stop and ask Ethan</summary>
+<div class="body">
+  <ul>
+    <li><strong>Out of scope:</strong> costs, swaps and any cost comparison; the pass rules; a confirmation or holdout set (none exists for crypto, and Ethan has decided not to use one); other timeframes or N values; the Bollinger-band and pierce tests.</li>
+    <li>If many lower timeframes show <code>data_start_ok = false</code> for a coin, report that before continuing.</li>
+    <li>If the AUDUSD regression does not match exactly, stop and report the differing rows. Do not adjust anything silently.</li>
+    <li>If a symbol cannot be found or selected, report it as in v2.00. Do not guess another symbol.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var all=function(){return document.querySelectorAll('details');};
+  document.getElementById('openAll').addEventListener('click',function(){all().forEach(function(d){d.open=true;});});
+  document.getElementById('closeAll').addEventListener('click',function(){all().forEach(function(d){d.open=false;});});
+  window.addEventListener('beforeprint',function(){all().forEach(function(d){d.open=true;});});
+})();
+</script>
+</body>
+</html>

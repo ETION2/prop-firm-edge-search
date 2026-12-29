@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ST S1 V2 BB — Execution TF Comparison · AUDUSD</title>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { background: #0c0f18; color: #dde4f0; font-family: 'Segoe UI', Arial, sans-serif; padding: 28px 32px; max-width: 1380px; margin: 0 auto; }
+
+/* ── HEADER ── */
+.page-title { font-size: 1.45rem; color: #b8cdff; font-weight: 700; letter-spacing: 0.01em; margin-bottom: 4px; }
+.page-sub { font-size: 0.82rem; color: #5d6e90; margin-bottom: 26px; }
+
+/* ── CONTROLS ── */
+.controls { display: flex; gap: 28px; align-items: center; margin-bottom: 24px; flex-wrap: wrap; }
+.ctrl-group { display: flex; align-items: center; gap: 8px; }
+.ctrl-label { font-size: 0.78rem; color: #5d6e90; text-transform: uppercase; letter-spacing: 0.06em; }
+.toggle-btn {
+  padding: 6px 18px; border: none; border-radius: 5px; cursor: pointer;
+  font-size: 0.82rem; font-weight: 600; transition: all 0.18s;
+  background: #161c2e; color: #5d6e90; border: 1px solid #212840;
+}
+.toggle-btn.active { background: #1e3464; color: #a8c0ff; border-color: #2d4a80; box-shadow: 0 0 0 1px #2d4a80; }
+
+/* ── GRID ── */
+.heatmap-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 22px; margin-bottom: 32px; }
+.heatmap-card {
+  background: #111522; border-radius: 10px; padding: 18px 18px 14px 18px;
+  border: 1px solid #1a2038;
+}
+.card-title { font-size: 0.9rem; font-weight: 700; color: #8aaeff; margin-bottom: 12px; }
+canvas { display: block; cursor: crosshair; width: 100%; }
+
+/* ── LEGEND ── */
+.legend-wrap { margin-top: 10px; }
+.legend-gradient { height: 10px; border-radius: 3px; width: 100%; }
+.legend-ticks { display: flex; justify-content: space-between; font-size: 0.68rem; color: #4a5878; margin-top: 3px; }
+
+/* ── TOOLTIP ── */
+.tooltip {
+  position: fixed; display: none; background: #131d33; border: 1px solid #2a3d6a;
+  border-radius: 8px; padding: 10px 14px; font-size: 0.8rem; pointer-events: none;
+  z-index: 9999; min-width: 170px; box-shadow: 0 6px 20px rgba(0,0,0,0.6);
+}
+.tt-head { font-weight: 700; color: #8aaeff; margin-bottom: 6px; font-size: 0.82rem; }
+.tt-row { display: flex; justify-content: space-between; gap: 14px; line-height: 1.7; }
+.tt-key { color: #6878a0; }
+.tt-val { color: #c8daff; font-weight: 600; }
+
+/* ── SUMMARY TABLE ── */
+.summary-section { background: #111522; border-radius: 10px; padding: 22px 24px; margin-bottom: 28px; border: 1px solid #1a2038; }
+.section-title { font-size: 1rem; font-weight: 700; color: #8aaeff; margin-bottom: 14px; }
+table { width: 100%; border-collapse: collapse; font-size: 0.83rem; }
+th { text-align: left; padding: 8px 12px; border-bottom: 1px solid #1e2a45; color: #4a5878; font-weight: 600; text-transform: uppercase; font-size: 0.72rem; letter-spacing: 0.05em; }
+td { padding: 9px 12px; border-bottom: 1px solid #151c30; color: #b0bcda; }
+tr:last-child td { border-bottom: none; }
+.td-highlight { color: #7aadff; font-weight: 700; }
+.td-warn { color: #ffaa55; }
+.td-good { color: #66ddaa; }
+.td-bad { color: #ff7070; }
+.badge { display: inline-block; padding: 1px 7px; border-radius: 4px; font-size: 0.72rem; font-weight: 600; }
+.badge-best { background: #1a3a2a; color: #55cc88; }
+.badge-edge { background: #3a2a14; color: #ffaa44; }
+.badge-warn { background: #3a1a1a; color: #ff7070; }
+
+/* ── ANALYSIS ── */
+.analysis-section { background: #111522; border-radius: 10px; padding: 22px 24px; margin-bottom: 28px; border: 1px solid #1a2038; }
+.analysis-section p { font-size: 0.86rem; line-height: 1.75; color: #8899be; margin-bottom: 14px; }
+.analysis-section p:last-child { margin-bottom: 0; }
+.analysis-section strong { color: #c0d0f0; }
+.analysis-section em { color: #ffcc77; font-style: normal; }
+.analysis-section .verdict { color: #66ddaa; font-weight: 700; }
+.analysis-section .caution { color: #ffaa44; font-weight: 700; }
+.analysis-section .risk { color: #ff7070; font-weight: 700; }
+h3 { font-size: 0.92rem; font-weight: 700; color: #7a9aee; margin-bottom: 10px; margin-top: 18px; }
+h3:first-child { margin-top: 0; }
+.scale-note { font-size: 0.74rem; color: #3d4d6a; margin-top: 4px; }
+</style>
+</head>
+<body>
+
+<div class="page-title">ST S1 V2 BB — H12 Signal · Execution TF Comparison</div>
+<div class="page-sub">AUDUSD · IS 2015–2024 · TP=1.5 · BB_LEN (10–40 step 2) × BB_MULT (1.5–3.0) · 112 combinations per run · 4 runs</div>
+
+<div class="controls">
+  <div class="ctrl-group">
+    <span class="ctrl-label">Metric</span>
+    <button class="toggle-btn active" id="btn-pf" onclick="setMode('pf')">Profit Factor</button>
+    <button class="toggle-btn" id="btn-tc" onclick="setMode('tc')">Trade Count</button>
+  </div>
+  <div class="ctrl-group">
+    <span class="ctrl-label">Colour Scale</span>
+    <button class="toggle-btn active" id="btn-unified" onclick="setScale('unified')">Unified (compare)</button>
+    <button class="toggle-btn" id="btn-local" onclick="setScale('local')">Per-Chart (detail)</button>
+  </div>
+</div>
+
+<div class="heatmap-grid" id="heatmap-grid">
+  <div class="heatmap-card" data-key="M15_6pip">
+    <div class="card-title">H12 / M15 Execution · 6pip Min</div>
+    <canvas id="canvas_M15_6pip" width="600" height="380"></canvas>
+    <div class="legend-wrap">
+      <canvas id="leg_M15_6pip" width="600" height="10" class="legend-gradient"></canvas>
+      <div class="legend-ticks" id="ticks_M15_6pip"></div>
+    </div>
+  </div>
+  <div class="heatmap-card" data-key="M15_10pip">
+    <div class="card-title">H12 / M15 Execution · 10pip Min</div>
+    <canvas id="canvas_M15_10pip" width="600" height="380"></canvas>
+    <div class="legend-wrap">
+      <canvas id="leg_M15_10pip" width="600" height="10" class="legend-gradient"></canvas>
+      <div class="legend-ticks" id="ticks_M15_10pip"></div>
+    </div>
+  </div>
+  <div class="heatmap-card" data-key="M30_6pip">
+    <div class="card-title">H12 / M30 Execution · 6pip Min</div>
+    <canvas id="canvas_M30_6pip" width="600" height="380"></canvas>
+    <div class="legend-wrap">
+      <canvas id="leg_M30_6pip" width="600" height="10" class="legend-gradient"></canvas>
+      <div class="legend-ticks" id="ticks_M30_6pip"></div>
+    </div>
+  </div>
+  <div class="heatmap-card" data-key="M30_10pip">
+    <div class="card-title">H12 / M30 Execution · 10pip Min</div>
+    <canvas id="canvas_M30_10pip" width="600" height="380"></canvas>
+    <div class="legend-wrap">
+      <canvas id="leg_M30_10pip" width="600" height="10" class="legend-gradient"></canvas>
+      <div class="legend-ticks" id="ticks_M30_10pip"></div>
+    </div>
+  </div>
+</div>
+
+<div class="summary-section">
+  <div class="section-title">Run Summary — Best Cell Per Configuration</div>
+  <table>
+    <thead>
+      <tr>
+        <th>Configuration</th>
+        <th>Best PF</th>
+        <th>Best Cell</th>
+        <th>Trades (best cell)</th>
+        <th>PF Range</th>
+        <th>TC Range</th>
+        <th>Neighbour Avg PF</th>
+        <th>Assessment</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td>M15 / 6pip</td>
+        <td class="td-highlight">0.8691</td>
+        <td>BB_LEN=14, MULT=1.50</td>
+        <td>2,288</td>
+        <td>0.638–0.869</td>
+        <td>239–2,785</td>
+        <td>~0.815</td>
+        <td><span class="badge badge-edge">Edge Risk</span></td>
+      </tr>
+      <tr>
+        <td>M15 / 10pip</td>
+        <td class="td-highlight">0.8980</td>
+        <td>BB_LEN=38, MULT=1.75</td>
+        <td>1,057</td>
+        <td>0.679–0.898</td>
+        <td>219–2,462</td>
+        <td>~0.823</td>
+        <td><span class="badge badge-warn">Param Edge ⚠</span></td>
+      </tr>
+      <tr>
+        <td>M30 / 6pip</td>
+        <td class="td-highlight">0.9297</td>
+        <td>BB_LEN=14, MULT=1.50</td>
+        <td>1,847</td>
+        <td>0.702–0.930</td>
+        <td>209–2,226</td>
+        <td>~0.839</td>
+        <td><span class="badge badge-edge">Moderate</span></td>
+      </tr>
+      <tr>
+        <td>M30 / 10pip</td>
+        <td class="td-highlight">0.9648</td>
+        <td>BB_LEN=16, MULT=2.75</td>
+        <td>545</td>
+        <td>0.692–0.965</td>
+        <td>197–2,019</td>
+        <td>~0.838</td>
+        <td><span class="badge badge-warn">Low TC ⚠</span></td>
+      </tr>
+    </tbody>
+  </table>
+</div>
+
+<div class="analysis-section">
+  <div class="section-title">Analysis &amp; Recommendations</div>
+
+  <h3>1. Execution Timeframe: M30 vs M15</h3>
+  <p>
+    <strong class="verdict">M30 is the better execution timeframe.</strong> Across both pip filters, M30 consistently
+    produces higher PF at the top end — by roughly <strong>+0.06 PF</strong> at equivalent filter settings.
+    The M30/6pip top reaches 0.930 vs M15/6pip's 0.869; M30/10pip reaches 0.965 vs M15/10pip's 0.898.
+    This is a consistent, meaningful gap, not noise.
+  </p>
+  <p>
+    The likely mechanism: the H12 signal fires on higher-timeframe momentum, and M30 candles give it
+    more time for price to settle into the mean-reversion move before entry — reducing the fill noise
+    that M15 execution picks up. M15 entries are also more exposed to the initial spike/wick on signal
+    bars, which inflates losses. <strong>M30 is the recommended execution TF going forward.</strong>
+  </p>
+
+  <h3>2. Minimum Pip Filter: 6pip vs 10pip</h3>
+  <p>
+    <strong>The 10pip filter lifts PF but at a cost to trade count.</strong> Within the same execution TF,
+    10pip consistently produces a higher peak PF (+0.029 for M15, +0.035 for M30). This makes sense:
+    larger minimum moves filter out noise trades that close near breakeven or at a loss, lifting the
+    ratio. However the trade-off matters:
+  </p>
+  <p>
+    On M30/10pip the best cell drops to <em>545 trades over 10 years (~54/year)</em> — statistically
+    thin for an IS result. On M30/6pip the best cell has 1,847 trades (~185/year), giving far more
+    confidence that the result isn't noise. The 6pip filter also shows more stable colour gradients
+    across the grid (less extreme cell-to-cell variation), which is a positive robustness signal.
+  </p>
+  <p>
+    <strong class="verdict">Lean toward 6pip for now.</strong> The extra 0.035 PF from the 10pip filter
+    is not worth halving the trade sample at this stage. If the strategy breaks 1.0 PF, you can revisit
+    10pip to see whether it helps OS performance — but it shouldn't be relied on to get you there.
+  </p>
+
+  <h3>3. Overfitting Assessment — Best Cells</h3>
+  <p>
+    <strong>M30 / 10pip — BB_LEN=16, BB_MULT=2.75 (PF 0.9648, 545 trades):</strong><br>
+    <span class="caution">Moderate-to-high overfitting risk.</span>
+    Two things stand out. First, the neighbour at (16, 2.50) = 0.913 and (14, 2.75) = 0.899 show
+    the peak has <em>some</em> support — it's not a complete spike. But (12, 2.75) = 0.771 and
+    (18, 3.00) = 0.742 drop off sharply in adjacent directions. The 0.9648 is sitting on a ridge,
+    not a plateau. Second, 545 trades in IS is marginal. A conservative rule of thumb is
+    ~200–300 minimum for IS reliability; 545 passes that bar, but the OOS degradation on a thin
+    sample is typically larger. This combination should be tested OOS with care — expect the PF to
+    compress meaningfully.
+  </p>
+  <p>
+    <strong>M30 / 6pip — BB_LEN=14, BB_MULT=1.50 (PF 0.9297, 1,847 trades):</strong><br>
+    <span class="caution">Moderate overfitting risk.</span>
+    Trade count is solid. The neighbour spread is wider though — (10, 1.50) = 0.837 and (12, 1.50) = 0.841
+    fall roughly 0.09 below the best. This is a somewhat sharp drop for a 2-step move in BB_LEN,
+    suggesting the exact spot at 14 is doing something specific to the IS data rather than reflecting
+    a genuine structural edge. The edge could be real, but the steep gradient is a yellow flag.
+    Worth checking what makes BB_LEN=14 special — is it related to a specific regime in the IS period?
+  </p>
+  <p>
+    <strong>M15 / 10pip — BB_LEN=38, BB_MULT=1.75 (PF 0.8980, 1,057 trades):</strong><br>
+    <span class="risk">Highest overfitting concern of the four.</span>
+    BB_LEN=38 is at the far right edge of the sweep (max=40). When the best result sits at the boundary
+    of the parameter space, it's a classic IS artifact — the optimiser has effectively been allowed to
+    run off the edge. If you extended the sweep to BB_LEN=50 or 60, this peak would likely move further
+    right, suggesting the optimizer is chasing a pattern that doesn't generalise. Disregard this as a
+    representative best.
+  </p>
+  <p>
+    <strong>M15 / 6pip — BB_LEN=14, BB_MULT=1.50 (PF 0.8691, 2,288 trades):</strong><br>
+    <span class="caution">Moderate overfitting risk.</span>
+    Best trade count of the four, which is the strongest point in its favour. But PF=0.869 with
+    all neighbouring cells ranging 0.786–0.859 means the IS result is sub-breakeven regardless of
+    the cell chosen. The neighbourhood is relatively smooth for M15/6pip — there's no sharp peak —
+    which is a positive sign, but the absolute PF level makes this configuration difficult to build on.
+  </p>
+
+  <h3>4. Bottom Line</h3>
+  <p>
+    <strong>None of the four configurations have crossed PF 1.0.</strong> This is the key headline —
+    the S1 BB signal alone on H12, regardless of execution TF or pip filter, is not yet producing
+    an IS edge at TP=1.5. The series is moving in the right direction (0.869 → 0.898 → 0.930 → 0.965)
+    but hasn't arrived.
+  </p>
+  <p>
+    The most promising candidate to take forward is <em>M30 / 6pip</em> as a base — it offers the
+    best balance of PF improvement from M30 execution without the statistical thinning of 10pip, and
+    a more robust trade count. If you then apply the S2 CMO filter (CMO_LEN=11, ARMED_EXPIRY=7 from
+    the previous runs), there's a reasonable case that the additional filter lifts this above 1.0.
+    <strong>That would be the next logical test: M30 execution + 6pip min + CMO filter.</strong>
+  </p>
+</div>
+
+<div class="tooltip" id="tooltip">
+  <div class="tt-head" id="tt-head"></div>
+  <div class="tt-row"><span class="tt-key">Dataset</span><span class="tt-val" id="tt-ds"></span></div>
+  <div class="tt-row"><span class="tt-key">Profit Factor</span><span class="tt-val" id="tt-pf"></span></div>
+  <div class="tt-row"><span class="tt-key">Trades</span><span class="tt-val" id="tt-tc"></span></div>
+</div>
+
+<script>
+const DATASETS = {"M15_6pip": {"label": "M15 Exec \u00b7 6pip Min", "short": "M15/6pip", "data": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.785877, "tc": 2785}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.832247, "tc": 2518}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.86908, "tc": 2288}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.819099, "tc": 2141}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.81352, "tc": 2010}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.789343, "tc": 1928}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.806368, "tc": 1792}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.808357, "tc": 1745}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.867431, "tc": 1642}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.824732, "tc": 1583}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.767917, "tc": 1546}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.733931, "tc": 1515}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.769842, "tc": 1509}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.764023, "tc": 1469}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.75898, "tc": 1425}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.781997, "tc": 1348}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.798955, "tc": 2449}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.818734, "tc": 2217}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.85937, "tc": 2038}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.81349, "tc": 1901}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.811979, "tc": 1773}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.756462, "tc": 1675}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.804098, "tc": 1585}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.783401, "tc": 1508}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.826086, "tc": 1432}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.786856, "tc": 1396}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.718382, "tc": 1383}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.782603, "tc": 1299}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.808051, "tc": 1274}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.791867, "tc": 1227}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.824501, "tc": 1190}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.794169, "tc": 1183}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.794835, "tc": 2048}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.825, "tc": 1836}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.786306, "tc": 1629}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.808248, "tc": 1589}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.787421, "tc": 1484}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.775043, "tc": 1412}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.740602, "tc": 1372}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.719854, "tc": 1253}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.768081, "tc": 1186}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.726638, "tc": 1149}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.724579, "tc": 1105}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.794366, "tc": 1042}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.797155, "tc": 1007}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.767723, "tc": 1010}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.821425, "tc": 969}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.841947, "tc": 962}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.769818, "tc": 1654}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.74833, "tc": 1455}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.729465, "tc": 1298}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.793748, "tc": 1238}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.774612, "tc": 1140}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.781695, "tc": 1072}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.833442, "tc": 1050}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.785404, "tc": 1014}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.804125, "tc": 975}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.80982, "tc": 921}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.83161, "tc": 852}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.800727, "tc": 821}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.749177, "tc": 782}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.785663, "tc": 793}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.745742, "tc": 760}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.807626, "tc": 735}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.790979, "tc": 1272}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.69965, "tc": 1128}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.696672, "tc": 1008}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.722593, "tc": 953}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.704087, "tc": 833}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.789933, "tc": 814}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.725859, "tc": 773}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.714438, "tc": 741}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.755947, "tc": 700}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.809709, "tc": 695}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.773232, "tc": 649}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.794829, "tc": 635}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.796924, "tc": 600}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.782964, "tc": 578}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.819602, "tc": 565}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.769156, "tc": 503}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.676115, "tc": 923}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.727702, "tc": 816}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.759938, "tc": 740}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.72268, "tc": 679}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.680522, "tc": 625}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.711993, "tc": 608}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.63803, "tc": 546}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.669542, "tc": 521}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.68753, "tc": 498}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.677836, "tc": 456}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.650759, "tc": 450}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.713281, "tc": 439}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.699123, "tc": 429}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.724987, "tc": 396}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.746718, "tc": 371}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.725709, "tc": 359}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.668727, "tc": 691}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.702019, "tc": 592}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.750038, "tc": 524}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.806321, "tc": 484}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.704869, "tc": 423}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.676421, "tc": 410}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.671199, "tc": 379}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.674632, "tc": 347}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.698869, "tc": 327}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.697841, "tc": 312}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.720268, "tc": 308}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.786875, "tc": 288}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.662459, "tc": 277}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.761075, "tc": 275}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.832051, "tc": 247}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.731328, "tc": 239}], "bb_lens": [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40], "bb_mults": [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "pf_min": 0.63803, "pf_max": 0.86908, "tc_min": 239, "tc_max": 2785, "best": {"bb_len": 14, "bb_mult": 1.5, "pf": 0.86908, "tc": 2288}}, "M15_10pip": {"label": "M15 Exec \u00b7 10pip Min", "short": "M15/10pip", "data": [{"bb_len": 38, "bb_mult": 1.75, "pf": 0.898025, "tc": 1057}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.889416, "tc": 325}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.88469, "tc": 1657}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.883933, "tc": 2030}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.875489, "tc": 264}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.868881, "tc": 652}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.86515, "tc": 2193}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.863655, "tc": 1473}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.859908, "tc": 1988}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.853206, "tc": 283}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.853171, "tc": 1831}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.851363, "tc": 1176}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.850854, "tc": 2223}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.849133, "tc": 1087}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.844587, "tc": 499}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.84457, "tc": 456}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.837517, "tc": 1042}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.837233, "tc": 1418}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.836958, "tc": 1427}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.836843, "tc": 758}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.836092, "tc": 1328}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.836051, "tc": 253}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.834476, "tc": 1407}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.834355, "tc": 1914}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.832827, "tc": 1036}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.831622, "tc": 1124}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.829673, "tc": 1591}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.828621, "tc": 942}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.828507, "tc": 1838}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.826299, "tc": 1263}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.826215, "tc": 1263}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.8261, "tc": 1602}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.825895, "tc": 1500}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.82454, "tc": 1555}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.824269, "tc": 1356}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.823772, "tc": 363}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.823227, "tc": 1244}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.823142, "tc": 1305}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.821911, "tc": 1115}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.820944, "tc": 572}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.819824, "tc": 543}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.819688, "tc": 590}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.817994, "tc": 945}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.817216, "tc": 227}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.817006, "tc": 1802}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.813448, "tc": 329}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.812608, "tc": 622}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.811094, "tc": 918}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.8108, "tc": 1349}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.809204, "tc": 866}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.808605, "tc": 1700}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.806385, "tc": 1485}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.806357, "tc": 870}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.806254, "tc": 253}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.805528, "tc": 1694}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.803696, "tc": 673}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.803677, "tc": 890}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.80274, "tc": 458}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.799851, "tc": 496}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.799672, "tc": 631}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.799614, "tc": 1248}, {"bb_len": 10, "bb_mult": 1.5, "pf": 0.799084, "tc": 2462}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.797886, "tc": 1492}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.797475, "tc": 1322}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.796618, "tc": 868}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.796288, "tc": 709}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.795279, "tc": 1332}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.794407, "tc": 690}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.792937, "tc": 1163}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.791795, "tc": 734}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.791615, "tc": 1165}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.790476, "tc": 751}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.789933, "tc": 289}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.789816, "tc": 404}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.789145, "tc": 688}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.786608, "tc": 894}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.785859, "tc": 883}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.785616, "tc": 1242}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.784044, "tc": 338}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.782096, "tc": 817}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.779938, "tc": 566}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.778501, "tc": 641}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.774953, "tc": 966}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.774318, "tc": 711}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.772669, "tc": 983}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.769318, "tc": 593}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.768275, "tc": 1054}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.767979, "tc": 426}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.767277, "tc": 773}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.766399, "tc": 465}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.761518, "tc": 932}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.760546, "tc": 1178}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.759166, "tc": 1022}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.757629, "tc": 677}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.757484, "tc": 382}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.757445, "tc": 352}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.755822, "tc": 399}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.75233, "tc": 521}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.750495, "tc": 758}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.749224, "tc": 219}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.739514, "tc": 1221}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.737884, "tc": 557}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.735908, "tc": 394}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.726708, "tc": 489}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.719986, "tc": 1121}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.719653, "tc": 420}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.714321, "tc": 311}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.7091, "tc": 1228}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.708137, "tc": 1040}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.702484, "tc": 862}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.697686, "tc": 659}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.679272, "tc": 510}], "bb_lens": [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40], "bb_mults": [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "pf_min": 0.679272, "pf_max": 0.898025, "tc_min": 219, "tc_max": 2462, "best": {"bb_len": 38, "bb_mult": 1.75, "pf": 0.898025, "tc": 1057}}, "M30_6pip": {"label": "M30 Exec \u00b7 6pip Min", "short": "M30/6pip", "data": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.836848, "tc": 2226}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.840481, "tc": 1973}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.929692, "tc": 1847}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.86709, "tc": 1743}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.842147, "tc": 1637}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.795206, "tc": 1540}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.843, "tc": 1466}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.824287, "tc": 1402}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.8934, "tc": 1323}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.776894, "tc": 1270}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.768596, "tc": 1235}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.755058, "tc": 1223}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.789381, "tc": 1218}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.767637, "tc": 1181}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.756592, "tc": 1148}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.828627, "tc": 1096}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.828839, "tc": 1950}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.791588, "tc": 1811}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.839795, "tc": 1683}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.830664, "tc": 1562}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.843051, "tc": 1436}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.773402, "tc": 1377}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.797247, "tc": 1300}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.751358, "tc": 1236}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.784533, "tc": 1183}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.755893, "tc": 1152}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.748535, "tc": 1119}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.829856, "tc": 1076}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.869784, "tc": 1044}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.85705, "tc": 1003}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.852137, "tc": 964}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.767882, "tc": 950}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.833518, "tc": 1658}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.848322, "tc": 1520}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.809525, "tc": 1355}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.799989, "tc": 1293}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.84131, "tc": 1229}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.782138, "tc": 1166}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.706593, "tc": 1109}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.729175, "tc": 1020}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.793992, "tc": 997}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.746066, "tc": 940}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.793697, "tc": 911}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.826922, "tc": 879}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.812499, "tc": 846}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.756147, "tc": 829}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.71914, "tc": 795}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.799521, "tc": 797}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.85432, "tc": 1342}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.801924, "tc": 1229}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.768907, "tc": 1096}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.851613, "tc": 1040}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.80927, "tc": 954}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.823914, "tc": 898}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.842858, "tc": 866}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.812722, "tc": 860}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.829217, "tc": 828}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.858436, "tc": 774}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.900257, "tc": 716}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.834893, "tc": 679}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.81633, "tc": 642}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.772021, "tc": 638}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.772077, "tc": 619}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.80041, "tc": 598}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.796012, "tc": 1086}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.742433, "tc": 945}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.764462, "tc": 850}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.853481, "tc": 810}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.813841, "tc": 721}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.825143, "tc": 702}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.771294, "tc": 643}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.798532, "tc": 628}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.917292, "tc": 610}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.872129, "tc": 582}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.836418, "tc": 539}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.863243, "tc": 523}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.914286, "tc": 493}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.840064, "tc": 477}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.915576, "tc": 450}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.888989, "tc": 417}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.701991, "tc": 800}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.761425, "tc": 700}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.856739, "tc": 624}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.842425, "tc": 577}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.800082, "tc": 549}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.810382, "tc": 521}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.76152, "tc": 473}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.767082, "tc": 452}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.742754, "tc": 419}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.741368, "tc": 391}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.720429, "tc": 381}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.835484, "tc": 371}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.784721, "tc": 350}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.833823, "tc": 334}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.79594, "tc": 319}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.831416, "tc": 300}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.710418, "tc": 600}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.759423, "tc": 510}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.826064, "tc": 463}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.811892, "tc": 431}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.760042, "tc": 362}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.778545, "tc": 349}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.854818, "tc": 324}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.756247, "tc": 304}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.73119, "tc": 279}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.788717, "tc": 272}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.888681, "tc": 266}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.803336, "tc": 245}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.768619, "tc": 229}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.852334, "tc": 233}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.885151, "tc": 217}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.848947, "tc": 209}], "bb_lens": [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40], "bb_mults": [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "pf_min": 0.701991, "pf_max": 0.929692, "tc_min": 209, "tc_max": 2226, "best": {"bb_len": 14, "bb_mult": 1.5, "pf": 0.929692, "tc": 1847}}, "M30_10pip": {"label": "M30 Exec \u00b7 10pip Min", "short": "M30/10pip", "data": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.866377, "tc": 2019}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.882126, "tc": 1791}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.922622, "tc": 1651}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.893629, "tc": 1586}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.846521, "tc": 1483}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.836179, "tc": 1385}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.856995, "tc": 1329}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.84769, "tc": 1264}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.90832, "tc": 1203}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.818261, "tc": 1157}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.817114, "tc": 1106}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.793419, "tc": 1085}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.837162, "tc": 1081}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.842265, "tc": 1061}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.80194, "tc": 1023}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.87897, "tc": 984}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.886303, "tc": 1771}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.856551, "tc": 1646}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.881121, "tc": 1528}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.861708, "tc": 1441}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.875118, "tc": 1322}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.844298, "tc": 1252}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.814127, "tc": 1194}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.818232, "tc": 1138}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.82424, "tc": 1067}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.799049, "tc": 1046}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.738848, "tc": 1029}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.809453, "tc": 972}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.836601, "tc": 937}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.821346, "tc": 907}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.834237, "tc": 875}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.79678, "tc": 854}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.884713, "tc": 1522}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.89267, "tc": 1380}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.833517, "tc": 1247}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.855576, "tc": 1193}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.904356, "tc": 1131}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.821148, "tc": 1060}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.73709, "tc": 1008}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.752856, "tc": 929}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.77705, "tc": 903}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.754918, "tc": 858}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.876816, "tc": 832}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.856948, "tc": 803}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.795123, "tc": 765}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.756629, "tc": 745}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.718793, "tc": 727}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.820131, "tc": 739}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.920122, "tc": 1240}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.823236, "tc": 1144}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.817704, "tc": 1009}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.872897, "tc": 956}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.886525, "tc": 880}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.821867, "tc": 825}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.866834, "tc": 796}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.818343, "tc": 785}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.820477, "tc": 754}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.843795, "tc": 706}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.872756, "tc": 653}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.837388, "tc": 619}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.815692, "tc": 585}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.77588, "tc": 588}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.852256, "tc": 571}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.821743, "tc": 544}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.812712, "tc": 1007}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.794785, "tc": 881}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.811821, "tc": 792}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.913153, "tc": 758}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.849932, "tc": 674}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.834258, "tc": 646}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.759397, "tc": 599}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.748146, "tc": 575}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.90863, "tc": 561}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.837991, "tc": 535}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.857536, "tc": 507}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.852549, "tc": 492}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.839564, "tc": 458}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.828921, "tc": 443}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.907423, "tc": 417}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.892525, "tc": 395}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.733353, "tc": 759}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.771055, "tc": 665}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.899127, "tc": 583}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.964767, "tc": 545}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.859842, "tc": 521}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.858889, "tc": 488}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.786731, "tc": 443}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.836265, "tc": 421}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.805119, "tc": 391}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.76146, "tc": 367}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.691894, "tc": 354}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.827371, "tc": 348}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.865863, "tc": 329}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.878983, "tc": 312}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.784536, "tc": 296}, {"bb_len": 40, "bb_mult": 2.75, "pf": 0.830887, "tc": 277}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.749955, "tc": 581}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.777016, "tc": 491}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.854788, "tc": 443}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.815488, "tc": 410}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.741872, "tc": 346}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.79534, "tc": 329}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.861004, "tc": 305}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.827447, "tc": 291}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.723421, "tc": 271}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.806595, "tc": 261}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.888302, "tc": 249}, {"bb_len": 32, "bb_mult": 3.0, "pf": 0.838224, "tc": 234}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.791336, "tc": 217}, {"bb_len": 36, "bb_mult": 3.0, "pf": 0.849211, "tc": 218}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.907105, "tc": 202}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.850522, "tc": 197}], "bb_lens": [10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32, 34, 36, 38, 40], "bb_mults": [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0], "pf_min": 0.691894, "pf_max": 0.964767, "tc_min": 197, "tc_max": 2019, "best": {"bb_len": 16, "bb_mult": 2.75, "pf": 0.964767, "tc": 545}}};
+const ORDER = ["M15_6pip", "M15_10pip", "M30_6pip", "M30_10pip"];
+const G_PF_MIN = 0.63803;
+const G_PF_MAX = 0.964767;
+const G_TC_MIN = 197;
+const G_TC_MAX = 2785;
+
+let mode = 'pf';
+let scaleMode = 'unified';
+
+// Build lookups
+const lookups = {};
+ORDER.forEach(k => {
+  lookups[k] = {};
+  DATASETS[k].data.forEach(d => { lookups[k][d.bb_len + '_' + d.bb_mult] = d; });
+});
+
+function pfColor(pf, pf_min, pf_max) {
+  const t = Math.max(0, Math.min(1, (pf - pf_min) / (pf_max - pf_min)));
+  const r = Math.round(220 - t * 180);
+  const g = Math.round(40 + t * 40);
+  const b = Math.round(40 + t * 180);
+  return `rgb(${r},${g},${b})`;
+}
+
+function tcColor(tc, tc_min, tc_max) {
+  const t = Math.max(0, Math.min(1, (tc - tc_min) / (tc_max - tc_min)));
+  return `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`;
+}
+
+const ML = 60, MT = 36, MR = 12, MB = 42;
+
+function drawHeatmap(key) {
+  const ds = DATASETS[key];
+  const canvas = document.getElementById('canvas_' + key);
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const gW = W - ML - MR, gH = H - MT - MB;
+  const cW = gW / ds.bb_lens.length;
+  const cH = gH / ds.bb_mults.length;
+
+  const pf_min = scaleMode === 'unified' ? G_PF_MIN : ds.pf_min;
+  const pf_max = scaleMode === 'unified' ? G_PF_MAX : ds.pf_max;
+  const tc_min = scaleMode === 'unified' ? G_TC_MIN : ds.tc_min;
+  const tc_max = scaleMode === 'unified' ? G_TC_MAX : ds.tc_max;
+
+  ctx.clearRect(0, 0, W, H);
+  ctx.fillStyle = '#111522';
+  ctx.fillRect(0, 0, W, H);
+
+  const revMults = ds.bb_mults.slice().reverse();
+
+  ds.bb_lens.forEach((bl, xi) => {
+    revMults.forEach((bm, yi) => {
+      const d = lookups[key][bl + '_' + bm];
+      if (!d) return;
+      const x = ML + xi * cW, y = MT + yi * cH;
+      ctx.fillStyle = mode === 'pf' ? pfColor(d.pf, pf_min, pf_max) : tcColor(d.tc, tc_min, tc_max);
+      ctx.fillRect(x, y, cW - 1, cH - 1);
+
+      // Value label
+      const val = mode === 'pf' ? d.pf.toFixed(3) : (d.tc > 999 ? (d.tc/1000).toFixed(1)+'k' : d.tc.toString());
+      const fontSize = Math.min(10, cW * 0.26);
+      ctx.fillStyle = 'rgba(255,255,255,0.82)';
+      ctx.font = `bold ${fontSize}px Segoe UI, Arial`;
+      ctx.textAlign = 'center';
+      ctx.textBaseline = 'middle';
+      ctx.fillText(val, x + cW/2, y + cH/2);
+    });
+  });
+
+  // X axis labels
+  ctx.fillStyle = '#4a5878';
+  ctx.font = '9.5px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ds.bb_lens.forEach((bl, xi) => {
+    ctx.fillText(bl, ML + xi * cW + cW/2, H - MB + 6);
+  });
+  ctx.fillStyle = '#3a4868';
+  ctx.font = '10px Segoe UI, Arial';
+  ctx.fillText('BB_LEN', W/2, H - 12);
+
+  // Y axis labels
+  ctx.textAlign = 'right';
+  ctx.textBaseline = 'middle';
+  revMults.forEach((bm, yi) => {
+    ctx.fillStyle = '#4a5878';
+    ctx.font = '9.5px Segoe UI, Arial';
+    ctx.fillText(bm.toFixed(2), ML - 6, MT + yi * cH + cH/2);
+  });
+  ctx.save();
+  ctx.translate(11, H/2);
+  ctx.rotate(-Math.PI/2);
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillStyle = '#3a4868';
+  ctx.font = '10px Segoe UI, Arial';
+  ctx.fillText('BB_MULT', 0, 0);
+  ctx.restore();
+
+  // Column header
+  ctx.fillStyle = '#6a80aa';
+  ctx.font = 'bold 11px Segoe UI, Arial';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'top';
+  ctx.fillText(mode === 'pf' ? 'Profit Factor' : 'Trade Count', W/2, 10);
+
+  drawLegend(key, pf_min, pf_max, tc_min, tc_max);
+}
+
+function drawLegend(key, pf_min, pf_max, tc_min, tc_max) {
+  const lb = document.getElementById('leg_' + key);
+  const lc = lb.getContext('2d');
+  const W = lb.width;
+  const grad = lc.createLinearGradient(0, 0, W, 0);
+  const ticks = document.getElementById('ticks_' + key);
+
+  if (mode === 'pf') {
+    for (let i = 0; i <= 20; i++) {
+      const t = i / 20;
+      const r = Math.round(220 - t*180), g = Math.round(40+t*40), b = Math.round(40+t*180);
+      grad.addColorStop(t, `rgb(${r},${g},${b})`);
+    }
+    lc.fillStyle = grad; lc.fillRect(0, 0, W, 10);
+    ticks.innerHTML = Array.from({length:5}, (_,i) => {
+      const v = pf_min + i*(pf_max-pf_min)/4;
+      return `<span>${v.toFixed(3)}</span>`;
+    }).join('');
+  } else {
+    for (let i = 0; i <= 20; i++) {
+      const t = i/20;
+      grad.addColorStop(t, `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`);
+    }
+    lc.fillStyle = grad; lc.fillRect(0, 0, W, 10);
+    ticks.innerHTML = Array.from({length:5}, (_,i) => {
+      const v = Math.round(tc_min + i*(tc_max-tc_min)/4);
+      return `<span>${v}</span>`;
+    }).join('');
+  }
+}
+
+function drawAll() { ORDER.forEach(k => drawHeatmap(k)); }
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btn-pf').classList.toggle('active', m==='pf');
+  document.getElementById('btn-tc').classList.toggle('active', m==='tc');
+  drawAll();
+}
+
+function setScale(s) {
+  scaleMode = s;
+  document.getElementById('btn-unified').classList.toggle('active', s==='unified');
+  document.getElementById('btn-local').classList.toggle('active', s==='local');
+  drawAll();
+}
+
+// Tooltip
+ORDER.forEach(key => {
+  const canvas = document.getElementById('canvas_' + key);
+  const ds = DATASETS[key];
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const scaleX = canvas.width / rect.width;
+    const scaleY = canvas.height / rect.height;
+    const mx = (e.clientX - rect.left) * scaleX;
+    const my = (e.clientY - rect.top) * scaleY;
+    const gW = canvas.width - ML - MR;
+    const gH = canvas.height - MT - MB;
+    const cW = gW / ds.bb_lens.length;
+    const cH = gH / ds.bb_mults.length;
+    const xi = Math.floor((mx - ML) / cW);
+    const yi = Math.floor((my - MT) / cH);
+    const tt = document.getElementById('tooltip');
+    if (xi >= 0 && xi < ds.bb_lens.length && yi >= 0 && yi < ds.bb_mults.length) {
+      const bl = ds.bb_lens[xi];
+      const bm = ds.bb_mults.slice().reverse()[yi];
+      const d = lookups[key][bl + '_' + bm];
+      if (d) {
+        document.getElementById('tt-head').textContent = `BB_LEN=${bl}  BB_MULT=${bm.toFixed(2)}`;
+        document.getElementById('tt-ds').textContent = ds.short;
+        document.getElementById('tt-pf').textContent = d.pf.toFixed(6);
+        document.getElementById('tt-tc').textContent = d.tc.toLocaleString();
+        tt.style.display = 'block';
+        tt.style.left = (e.clientX + 18) + 'px';
+        tt.style.top = (e.clientY - 12) + 'px';
+      }
+    } else { document.getElementById('tooltip').style.display = 'none'; }
+  });
+  canvas.addEventListener('mouseleave', () => { document.getElementById('tooltip').style.display = 'none'; });
+});
+
+drawAll();
+</script>
+</body>
+</html>

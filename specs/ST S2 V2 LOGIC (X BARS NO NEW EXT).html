@@ -1,0 +1,696 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stage 2 v2 — BB + X-Bar Stall Signal Testing</title>
+  <style>
+    :root {
+      --bg:        #0f1117;
+      --surface:   #181c27;
+      --border:    #252a38;
+      --accent:    #4f8ef7;
+      --accent2:   #7dd3c0;
+      --warn:      #f0b429;
+      --kill:      #e05252;
+      --pass:      #4caf82;
+      --hold:      #f0b429;
+      --text:      #dce3ef;
+      --muted:     #7a86a0;
+      --code-bg:   #1a1f2e;
+      --tag-bg:    #252a3a;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      padding: 48px 24px 80px;
+    }
+
+    .page {
+      max-width: 860px;
+      margin: 0 auto;
+    }
+
+    /* ── Header ── */
+    .header {
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 28px;
+      margin-bottom: 40px;
+    }
+
+    .eyebrow {
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 8px;
+      line-height: 1.25;
+    }
+
+    .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    .seal-banner {
+      margin-top: 20px;
+      background: rgba(224, 82, 82, 0.10);
+      border: 1px solid rgba(224, 82, 82, 0.35);
+      border-left: 3px solid var(--kill);
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #e8a0a0;
+    }
+
+    .seal-banner strong { color: var(--kill); }
+
+    .killed-banner {
+      margin-top: 14px;
+      background: rgba(240, 180, 41, 0.08);
+      border: 1px solid rgba(240, 180, 41, 0.30);
+      border-left: 3px solid var(--warn);
+      border-radius: 6px;
+      padding: 10px 16px;
+      font-size: 13px;
+      color: #e8d090;
+    }
+
+    .killed-banner strong { color: var(--warn); }
+
+    /* ── Sections ── */
+    section {
+      margin-bottom: 48px;
+    }
+
+    h2 {
+      font-size: 13px;
+      font-weight: 700;
+      letter-spacing: 0.09em;
+      text-transform: uppercase;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 8px;
+      margin-bottom: 20px;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 600;
+      color: #c8d4ec;
+      margin: 24px 0 10px;
+    }
+
+    p { margin-bottom: 12px; color: var(--text); }
+
+    /* ── Info boxes ── */
+    .box {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px 22px;
+      margin-bottom: 16px;
+    }
+
+    .box.accent  { border-left: 3px solid var(--accent); }
+    .box.warn    { border-left: 3px solid var(--warn); background: rgba(240,180,41,0.05); }
+    .box.note    { border-left: 3px solid var(--accent2); }
+    .box.kill    { border-left: 3px solid var(--kill); background: rgba(224,82,82,0.05); }
+
+    /* ── Params table ── */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      margin-bottom: 8px;
+    }
+
+    thead th {
+      text-align: left;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      padding: 8px 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    tbody tr { border-bottom: 1px solid var(--border); }
+    tbody tr:last-child { border-bottom: none; }
+
+    tbody td {
+      padding: 10px 12px;
+      vertical-align: top;
+    }
+
+    tbody tr:hover { background: rgba(255,255,255,0.02); }
+
+    .tag {
+      display: inline-block;
+      background: var(--tag-bg);
+      border-radius: 4px;
+      padding: 2px 7px;
+      font-size: 12px;
+      font-family: 'Consolas', 'Courier New', monospace;
+      color: var(--accent2);
+    }
+
+    .tag.locked { color: var(--muted); }
+    .tag.sweep  { color: var(--accent); }
+    .tag.changed { color: var(--warn); }
+
+    /* ── Phase cards ── */
+    .phases {
+      display: grid;
+      grid-template-columns: 1fr 1fr 1fr;
+      gap: 14px;
+    }
+
+    @media (max-width: 700px) { .phases { grid-template-columns: 1fr; } }
+
+    .phase-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 18px;
+    }
+
+    .phase-num {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 6px;
+    }
+
+    .phase-title {
+      font-size: 14px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 10px;
+    }
+
+    .phase-card ul {
+      list-style: none;
+      padding: 0;
+    }
+
+    .phase-card ul li {
+      font-size: 13px;
+      color: var(--text);
+      padding: 3px 0;
+      padding-left: 14px;
+      position: relative;
+    }
+
+    .phase-card ul li::before {
+      content: '›';
+      position: absolute;
+      left: 0;
+      color: var(--muted);
+    }
+
+    /* ── Verdict grid ── */
+    .verdict-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 12px;
+      margin-top: 4px;
+    }
+
+    @media (max-width: 500px) { .verdict-grid { grid-template-columns: 1fr; } }
+
+    .verdict-card {
+      border-radius: 8px;
+      padding: 16px 18px;
+      text-align: center;
+    }
+
+    .verdict-card.pass  { background: rgba(76,175,130,0.10); border: 1px solid rgba(76,175,130,0.3); }
+    .verdict-card.hold  { background: rgba(240,180,41,0.10); border: 1px solid rgba(240,180,41,0.3); }
+    .verdict-card.kill  { background: rgba(224,82,82,0.10);  border: 1px solid rgba(224,82,82,0.3);  }
+
+    .verdict-label {
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .verdict-card.pass .verdict-label { color: var(--pass); }
+    .verdict-card.hold .verdict-label { color: var(--hold); }
+    .verdict-card.kill .verdict-label { color: var(--kill); }
+
+    .verdict-range {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 4px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .verdict-desc {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    code {
+      font-family: 'Consolas', 'Courier New', monospace;
+      font-size: 13px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 6px;
+      color: var(--accent2);
+    }
+
+    .inline-stat {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 6px 12px;
+      font-size: 13px;
+      margin: 3px 4px 3px 0;
+    }
+
+    .inline-stat span { color: var(--muted); font-size: 12px; }
+    .inline-stat strong { color: #fff; font-variant-numeric: tabular-nums; }
+
+    .stat-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    /* ── FSM diagram ── */
+    .fsm {
+      display: flex;
+      align-items: center;
+      gap: 0;
+      margin: 20px 0;
+      flex-wrap: wrap;
+    }
+
+    .fsm-state {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 12px 20px;
+      text-align: center;
+      min-width: 110px;
+    }
+
+    .fsm-state .s-name {
+      font-size: 13px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 3px;
+    }
+
+    .fsm-state .s-desc {
+      font-size: 11px;
+      color: var(--muted);
+    }
+
+    .fsm-arrow {
+      flex: 1;
+      text-align: center;
+      min-width: 80px;
+      padding: 0 6px;
+    }
+
+    .fsm-arrow .a-label {
+      font-size: 11px;
+      color: var(--accent2);
+      display: block;
+      margin-bottom: 4px;
+    }
+
+    .fsm-arrow .a-line {
+      font-size: 18px;
+      color: var(--border);
+      display: block;
+      letter-spacing: -2px;
+    }
+
+    hr {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 32px 0;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 12px;
+      border-top: 1px solid var(--border);
+      padding-top: 20px;
+      margin-top: 60px;
+    }
+  </style>
+</head>
+<body>
+<div class="page">
+
+  <!-- ── Header ── -->
+  <div class="header">
+    <div class="eyebrow">AUD/USD · MR+ME · MQL5 / MT5</div>
+    <h1>Stage 2 v2 — BB + X-Bar Stall Signal Testing</h1>
+    <div class="subtitle">H12 anchor · M30 execution · IS: 01 Jan 2015 – 31 Dec 2024</div>
+
+    <div class="seal-banner">
+      <strong>⚑ OOS SEALED.</strong> The out-of-sample period (01 Jan 2025 → present) must not be touched under any circumstances until the final walk-forward validation. All optimisation and evaluation is IS only.
+    </div>
+
+    <div class="killed-banner">
+      <strong>⚠ Stage 2 v1 (CMO gate) killed.</strong> Phase 1 sweep across CMO_LEN × ARMED_EXPIRY returned universally sub-1.0 PF across all four TP values. CMO gate added no meaningful marginal contribution over Stage 1 baseline on the H12/M30 architecture. This document covers the replacement signal.
+    </div>
+  </div>
+
+  <!-- ── 1. Purpose ── -->
+  <section>
+    <h2>1 · Purpose</h2>
+    <p>Stage 1 established a BB-pierce entry signal on the H12/M30 dual-timeframe architecture. Its parameters are locked. Stage 2 adds a second gate intended to improve entry quality by detecting that the opposing momentum has exhausted itself — not merely that a reversal is beginning.</p>
+
+    <p>This version tests the <strong>X-Bar Stall gate</strong>: after a BB pierce arms the FSM, the entry fires only once price has failed to set a new extreme for <code>N_BARS</code> consecutive M30 bars. The rationale is direct — if the opposing side cannot push price to a new extreme for N bars, it has structurally run out of force. The stall is the signal.</p>
+
+    <div class="box note">
+      <strong>What this stage answers:</strong> Does gating the BB-pierce entry with a price-stall condition produce a statistically durable improvement in profit factor on the H12/M30 baseline — without collapsing trade count to an unusable level?
+    </div>
+
+    <div class="box accent">
+      <strong>Signal interpretation:</strong> The stall is most accurately read as "opposing momentum has died" rather than "new momentum is building." The opposing side literally stopped making progress. It does not confirm reversal has started — only that extension has stopped. This distinction matters for how Phase 3 refinement should be interpreted.
+    </div>
+  </section>
+
+  <!-- ── 2. Signal Logic ── -->
+  <section>
+    <h2>2 · Signal Logic — X-Bar Stall Gate</h2>
+
+    <h3>Core mechanism</h3>
+    <p>During the ARMED state, the FSM already tracks the most extreme M30 wick seen since the BB pierce (the SL anchor). The stall gate adds a counter alongside this tracking:</p>
+
+    <div class="box accent">
+      <strong>Counter rule (bull setup example):</strong> Each M30 bar that closes without printing a new low wick increments <code>stallCount</code>. If any bar prints a new low wick, <code>stallCount</code> resets to zero and the SL anchor extends to that new extreme. When <code>stallCount ≥ N_BARS</code>, the entry fires (ARMED → LOCKED).
+    </div>
+
+    <p>The counter and the SL anchor are coupled on the same condition — the same bar that resets the counter also extends the SL. There is no conflict between them.</p>
+
+    <h3>Implementation in the FSM</h3>
+    <p>Inside <code>ProcessFSM()</code> during the ARMED state, each new M30 bar is evaluated:</p>
+    <div class="box" style="font-family: 'Consolas', monospace; font-size: 13px; color: var(--accent2); line-height: 2;">
+      if (bar.low &lt; slAnchorWick)<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;→ extend SL anchor, reset stallCount = 0<br>
+      else<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;→ stallCount++<br>
+      &nbsp;&nbsp;&nbsp;&nbsp;→ if stallCount ≥ N_BARS: fire entry → LOCKED
+    </div>
+
+    <div class="box warn" style="margin-top: 12px;">
+      <strong>Hard constraint:</strong> <code>N_BARS</code> must always be less than <code>ARMED_EXPIRY</code>. If N_BARS ≥ ARMED_EXPIRY, the stall can never trigger before the ARMED window expires. The optimiser will self-punish these combinations with zero trades (score = 0.0), but this constraint should be understood when reading Phase 1 results — zero-trade combinations are not poor performers, they are structurally unreachable.
+    </div>
+
+    <h3>FSM State Table</h3>
+    <table>
+      <thead>
+        <tr><th>State</th><th>Trigger to enter</th><th>Action</th></tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td><strong>IDLE</strong></td>
+          <td>Default / after order close</td>
+          <td>Watch for H12 BB pierce on M30 wick</td>
+        </tr>
+        <tr>
+          <td><strong>ARMED</strong></td>
+          <td>M30 wick pierces H12 BB</td>
+          <td>Track SL anchor (most extreme wick, walk-and-stay). Increment stallCount each bar without new extreme; reset on new extreme. Count ARMED_EXPIRY bars total.</td>
+        </tr>
+        <tr>
+          <td><strong>LOCKED</strong></td>
+          <td>stallCount ≥ N_BARS within ARMED window</td>
+          <td>Place order at next M30 bar open. SL = slAnchor ± ATR buffer. TP = SL distance × TP_R_MULT.</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="fsm">
+      <div class="fsm-state">
+        <div class="s-name">IDLE</div>
+        <div class="s-desc">watching for pierce</div>
+      </div>
+      <div class="fsm-arrow">
+        <span class="a-label">H12 BB wick pierce</span>
+        <span class="a-line">───────▶</span>
+      </div>
+      <div class="fsm-state">
+        <div class="s-name">ARMED</div>
+        <div class="s-desc">stall counter running</div>
+      </div>
+      <div class="fsm-arrow">
+        <span class="a-label">stallCount ≥ N_BARS</span>
+        <span class="a-line">───────▶</span>
+      </div>
+      <div class="fsm-state">
+        <div class="s-name">LOCKED</div>
+        <div class="s-desc">order placed</div>
+      </div>
+    </div>
+
+    <p style="color:var(--muted); font-size:13px;">If ARMED_EXPIRY bars elapse before stallCount reaches N_BARS, the FSM resets to IDLE with no trade taken.</p>
+
+    <h3>Entry price note</h3>
+    <p>Because the entry fires at the open of the bar <em>after</em> the stall condition is met, the entry price is typically N_BARS × 30 minutes above the extreme wick. This gives a modestly better entry price than entering at the wick itself — and the SL remains anchored to the true extreme, not the entry bar.</p>
+  </section>
+
+  <!-- ── 3. Parameter Reference ── -->
+  <section>
+    <h2>3 · Parameter Reference</h2>
+
+    <h3>Locked (from Stage 1 — do not sweep)</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Value</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr><td>BB_LEN</td><td><span class="tag locked">14</span></td><td>Bollinger Band period (H12)</td></tr>
+        <tr><td>BB_MULT</td><td><span class="tag locked">1.50</span></td><td>Bollinger Band standard deviation multiplier</td></tr>
+        <tr><td>ATR_LEN</td><td><span class="tag locked">14</span></td><td>ATR period (H12)</td></tr>
+        <tr><td>ATR_MULT</td><td><span class="tag locked">0.15</span></td><td>ATR buffer multiplier for SL</td></tr>
+      </tbody>
+    </table>
+
+    <h3>Changed from Stage 1</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Stage 1 Value</th><th>Stage 2 v2 Value</th><th>Rationale</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>ATR_MIN_PIPS</td>
+          <td><span class="tag locked">6.0</span></td>
+          <td><span class="tag changed">4.5</span></td>
+          <td>Stage 1's 6.0 floor was designed for a pure BB-pierce entry where price could still be mid-impulse. The stall gate means price has already stopped making new extremes — the impulse is spent. A tighter floor is justified. 4.5 is intentionally between Stage 1 (6.0, no gate) and CMO v1 (3.0, confirmed reversal already underway). The stall confirms exhaustion, not reversal direction.</td>
+        </tr>
+        <tr>
+          <td>MAGIC</td>
+          <td><span class="tag locked">20260929</span></td>
+          <td><span class="tag changed">20260930</span></td>
+          <td>New EA version identity</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <h3>Swept in this stage</h3>
+    <table>
+      <thead><tr><th>Parameter</th><th>Phase 1 Range</th><th>Description</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>N_BARS</td>
+          <td><span class="tag sweep">1 → 15, step 1</span></td>
+          <td>Consecutive M30 bars without a new extreme required to fire entry. Step 1 throughout — range is small enough to sweep fully.</td>
+        </tr>
+        <tr>
+          <td>ARMED_EXPIRY</td>
+          <td><span class="tag sweep">5 → 25, step 2 (Phase 1) · step 1 (Phase 3)</span></td>
+          <td>Maximum M30 bars the FSM may stay ARMED before reset. Step 2 in Phase 1 for compute efficiency; step 1 in Phase 3 to close granularity gap.</td>
+        </tr>
+        <tr>
+          <td>TP_R_MULT</td>
+          <td><span class="tag sweep">1.1, 1.4, 1.7, 2.0</span></td>
+          <td>Take-profit as a multiple of initial risk (R). All four run simultaneously in Phase 1. Fine sweep in Phase 2.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <!-- ── 4. Optimization Phases ── -->
+  <section>
+    <h2>4 · Optimization Sequence — 3 Phases</h2>
+    <div class="phases">
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 1</div>
+        <div class="phase-title">N_BARS × ARMED_EXPIRY × TP</div>
+        <ul>
+          <li>Sweep all three simultaneously</li>
+          <li>N_BARS: 1–15, step 1</li>
+          <li>ARMED_EXPIRY: 5–25, step 2</li>
+          <li>TP: 1.1 / 1.4 / 1.7 / 2.0</li>
+          <li>~660 total combinations</li>
+          <li>Criterion: WR × PF, min 50 trades</li>
+          <li>Identify N_BARS + ARMED_EXPIRY region and TP direction</li>
+          <li>Kill if no combination clears PF ≥ 1.10</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 2</div>
+        <div class="phase-title">Fine TP Sweep</div>
+        <ul>
+          <li>N_BARS + ARMED_EXPIRY locked from Phase 1</li>
+          <li>Fine TP sweep informed by Phase 1 TP direction</li>
+          <li>Use Phase 1 TP cluster to narrow range</li>
+          <li>Confirm TP optimum is stable, not a spike</li>
+          <li>Only proceed if Phase 1 showed clear promise — do not run Phase 2 on a sub-1.0 result</li>
+        </ul>
+      </div>
+
+      <div class="phase-card">
+        <div class="phase-num">Phase 3</div>
+        <div class="phase-title">Re-sweep N_BARS × ARMED at locked TP</div>
+        <ul>
+          <li>TP locked from Phase 2</li>
+          <li>Re-sweep N_BARS (1–15) × ARMED_EXPIRY (5–25), both step 1</li>
+          <li>Closes granularity gap from Phase 1's ARMED step 2</li>
+          <li>Confirm cluster tightness and lock final params</li>
+          <li>No further sweeping after Phase 3 — pass/hold/kill decision only</li>
+        </ul>
+      </div>
+
+    </div>
+
+    <div class="box warn" style="margin-top: 20px;">
+      <strong>Conditional gate between phases:</strong> Phase 2 and Phase 3 are only run if Phase 1 returns at least one combination with PF ≥ 1.10 and a recognisable cluster (not a single spike). A Phase 1 result where the best PF is sub-1.10 across the entire grid is a kill — do not proceed to Phase 2 looking for recovery.
+    </div>
+  </section>
+
+  <!-- ── 5. Evaluation Metric ── -->
+  <section>
+    <h2>5 · Evaluation Metric</h2>
+    <div class="box accent">
+      <strong>OnTester criterion:</strong> <code>WR × PF</code> — Win Rate multiplied by Profit Factor, maximised by the optimiser. If total trades &lt; 50, return 0.0 (discard the result). This penalises parameter sets that filter too aggressively, producing artificially high PF on negligible sample sizes.
+    </div>
+
+    <h3>Stage 1 Baseline Reference</h3>
+    <div class="stat-row">
+      <div class="inline-stat"><span>PF</span><strong>0.956</strong></div>
+      <div class="inline-stat"><span>Trades</span><strong>1,777</strong></div>
+      <div class="inline-stat"><span>TP</span><strong>1.7R</strong></div>
+      <div class="inline-stat"><span>IS Period</span><strong>2015 – 2024</strong></div>
+      <div class="inline-stat"><span>Architecture</span><strong>H12 / M30</strong></div>
+    </div>
+    <p style="color:var(--muted); font-size:13px;">The baseline PF of 0.956 is the raw BB-pierce signal with no additional gate. The stall gate will reduce trade count. The question is whether it lifts PF meaningfully in the reduced population.</p>
+  </section>
+
+  <!-- ── 6. What to Expect ── -->
+  <section>
+    <h2>6 · What to Expect</h2>
+
+    <h3>Trade count</h3>
+    <p>Low N_BARS (1–3) will fire quickly after the stall begins and retain most of the 1,777-trade baseline. High N_BARS (10–15) will require a longer stall, filtering more aggressively and reducing trade count substantially. Watch for count collapse below 300 at higher N_BARS — high PF on thin samples is not evidence of edge. The minimum floor of 50 trades in <code>OnTester</code> provides a hard discard, but the more useful practical floor is ~300.</p>
+
+    <h3>N_BARS behaviour</h3>
+    <p>Very short N_BARS (1–2) is a weak stall condition — a single non-extreme bar is not strong evidence of exhaustion and may fire on brief consolidations within a continuing move. The sweet spot is likely somewhere in the 3–8 range, where price has demonstrably paused for 90 minutes to 4 hours. N_BARS above 10 risks timing out against ARMED_EXPIRY and producing zero-trade results for short ARMED values.</p>
+
+    <h3>ARMED_EXPIRY behaviour</h3>
+    <p>ARMED_EXPIRY and N_BARS interact directly. A short ARMED window with a high N_BARS requirement will almost never fire. A long ARMED window allows more time for the stall to develop, but also allows more time for price to continue making new extremes (resetting the counter repeatedly). The optimiser should find where useful combinations actually cluster.</p>
+
+    <h3>Cluster vs spike</h3>
+    <p>A healthy result shows a plateau of neighbouring N_BARS × ARMED_EXPIRY combinations performing similarly. A single parameter combination far above all others is overfit — do not lock on a spike. The cluster must be visually apparent in the Phase 1 heatmap or results grid.</p>
+
+    <h3>What success does NOT mean</h3>
+    <p>Passing Stage 2 v2 does not mean the strategy is ready for OOS. It means the stall gate adds a documented marginal contribution over Stage 1. A third signal would then be tested as a marginal contribution on top of the locked stall gate — tested against the gated baseline, not against Stage 1 alone.</p>
+  </section>
+
+  <!-- ── 7. Pass / Hold / Kill ── -->
+  <section>
+    <h2>7 · Pass / Hold / Kill Framework</h2>
+    <p>Applied after Phase 3 is complete and parameters are locked. Evaluated on IS period only.</p>
+
+    <div class="verdict-grid">
+      <div class="verdict-card pass">
+        <div class="verdict-label">Pass</div>
+        <div class="verdict-range">PF ≥ 1.20</div>
+        <div class="verdict-desc">Lock stall params. Proceed to Stage 3 signal planning.</div>
+      </div>
+      <div class="verdict-card hold">
+        <div class="verdict-label">Hold</div>
+        <div class="verdict-range">1.10 – 1.20</div>
+        <div class="verdict-desc">Marginal lift. Assess cluster quality and trade count before deciding. Do not proceed on a thin sample.</div>
+      </div>
+      <div class="verdict-card kill">
+        <div class="verdict-label">Kill</div>
+        <div class="verdict-range">PF &lt; 1.10</div>
+        <div class="verdict-desc">Stall gate does not add sufficient value. Move to ATR contraction as Stage 2 v3 candidate.</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ── 8. Known Risks & Constraints ── -->
+  <section>
+    <h2>8 · Known Risks &amp; Constraints</h2>
+    <table>
+      <thead><tr><th>Risk</th><th>Mitigation</th></tr></thead>
+      <tbody>
+        <tr>
+          <td>Stall = consolidation, not exhaustion</td>
+          <td>The main structural risk: N bars of no new extreme might precede a continuation leg, not a reversal. This is what the test will measure. If PF does not improve meaningfully, the continuation-leg false positive rate is too high and the signal is killed.</td>
+        </tr>
+        <tr>
+          <td>Trade count collapse at high N_BARS</td>
+          <td>Discard any param set below ~300 trades even if PF looks strong. Do not widen ARMED_EXPIRY to compensate — that is a separate parameter dimension and should not be used to rescue a high N_BARS result.</td>
+        </tr>
+        <tr>
+          <td>N_BARS ≥ ARMED_EXPIRY combinations</td>
+          <td>Structurally unreachable — the stall cannot fire before ARMED expires. These combinations produce zero trades and score 0.0 in the optimiser. They are not poor performers; they are logical impossibilities. Do not interpret zero-score results in this region as evidence of anything.</td>
+        </tr>
+        <tr>
+          <td>Isolated PF spike</td>
+          <td>Only lock parameters that sit within a clear cluster. A single-point spike is overfit regardless of magnitude. Phase 3 re-sweep at step 1 will confirm whether a Phase 1 spike is real or granularity artefact.</td>
+        </tr>
+        <tr>
+          <td>Quiet session noise (Asian session)</td>
+          <td>Low-volatility sessions can produce N bars of no movement that have no directional information. There is no session filter in this architecture. If the stall gate fires predominantly on Asian session consolidation, PF should reflect that in the results.</td>
+        </tr>
+        <tr>
+          <td>OOS contamination</td>
+          <td>OOS period (01 Jan 2025 → present) is sealed. No optimisation, no preview, no interpretation of OOS data until formal walk-forward.</td>
+        </tr>
+      </tbody>
+    </table>
+  </section>
+
+  <div class="footer">
+    AUD/USD MR+ME · Stage 2 v2 Signal Testing · H12/M30 · Prepared 30 Sep 2026 · OOS sealed — IS only
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,429 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Pierce Follow-Through Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2; --mark:#FFF2A8; --mark-ink:#1B2430;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+  }
+}
+:root[data-theme="dark"]{
+  --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+  --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+  --code-bg:#1F2832; --mark:#5A4B12; --mark-ink:#F4EBC0;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:900px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted);max-width:70ch}
+nav{display:flex;gap:10px;margin:0 0 20px;flex-wrap:wrap;align-items:center}
+nav a,nav button{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font:600 14px/1.2 inherit;font-family:inherit;border-radius:4px;cursor:pointer}
+nav a:focus-visible,nav button:focus-visible,summary:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+nav .spacer{flex:1}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 10px;text-wrap:balance}
+p,li{max-width:72ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+details{border:1px solid var(--line);background:var(--surface);border-radius:4px;margin:12px 0}
+summary{cursor:pointer;padding:11px 16px;font-weight:600;font-size:17px;list-style:none;display:flex;gap:10px;align-items:baseline}
+summary::-webkit-details-marker{display:none}
+summary::before{content:"+";font:700 16px/1 ui-monospace,Consolas,monospace;color:var(--accent);width:14px;flex:none}
+details[open]>summary::before{content:"\2212"}
+details[open]>summary{border-bottom:1px solid var(--line)}
+.body{padding:6px 18px 14px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:10px 16px;margin:14px 0;max-width:72ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
+hr.split{border:0;border-top:2px solid var(--ink);margin:52px 0 26px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:var(--mark);color:var(--mark-ink);padding:0 3px}
+pre{background:var(--code-bg);padding:10px 14px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;max-width:100%}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">FX scan &middot; Size of the move</div>
+  <h1>Pierce Follow-Through Handoff</h1>
+  <p>Part 1 is a short summary for Ethan. Part 2 is the build specification for the Claude chat that writes the MQL5 script. Sections open and close; use the buttons to open them all.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+  <span class="spacer"></span>
+  <button type="button" id="openAll">Open all</button>
+  <button type="button" id="closeAll">Close all</button>
+</nav>
+
+<!-- ================= PART 1 ================= -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<details open>
+<summary>The question</summary>
+<div class="body">
+  <ul>
+    <li>After an H1 close finishes well outside its Bollinger Band, does price move back toward the band&rsquo;s centre by <strong>more than it costs to trade</strong>, and over how many hours?</li>
+    <li>Why this test: the scan found a real but tiny reversion (about 0.1 to 0.3 pip per event) averaged over <em>every</em> bar. That is far below cost. A rubber-band effect, if it exists, should be strongest after stretches, so this test looks only there.</li>
+    <li>If yes, there is something to build on, and an execution timeframe gets designed later. If not, this family of ideas is closed and we move on.</li>
+  </ul>
+</div>
+</details>
+
+<details open>
+<summary>What the test does</summary>
+<div class="body">
+  <ol>
+    <li>On H1, compute a band: the average of the last <strong>LEN</strong> closes, plus and minus <strong>MULT</strong> standard deviations.</li>
+    <li>An <strong>event</strong> is the first H1 close outside that band, above or below.</li>
+    <li>From that close, measure the move in pips to the close <strong>N hours later</strong>, for N = 1 to 10. Positive means price came back toward the centre. Negative means it kept going.</li>
+    <li>Every N uses the <strong>same events</strong>. After an event, new events are ignored for 10 hours, and any event whose 10-hour window touches a weekend is skipped.</li>
+    <li>Average the results per pair, per setting and per horizon, and also per year.</li>
+  </ol>
+  <div class="callout">
+    <p><strong>Worked example (AUDUSD).</strong> An H1 bar closes above its upper band at 0.70200. Three hours later the close is 0.70170. That is 3.0 pips back toward the centre, so the capture is <strong>+3.0</strong>. If the close three hours later were 0.70230, the capture would be <strong>&minus;3.0</strong>.</p>
+  </div>
+</div>
+</details>
+
+<details open>
+<summary>Settings</summary>
+<div class="body">
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Item</th><th>Value</th></tr></thead>
+  <tbody>
+    <tr><td>Pairs</td><td>AUDUSD, NZDUSD, GBPUSD, EURUSD (the four with short-horizon reversion in the scan)</td></tr>
+    <tr><td>Timeframe</td><td>H1 only. M15 and M30 are for execution later, and only if this test clears.</td></tr>
+    <tr><td>Data</td><td>2015-01-01 to 2024-12-31. The period from 2025 onward stays sealed.</td></tr>
+    <tr><td>Band length (LEN)</td><td>10, 20, 30, 40, 50 hours</td></tr>
+    <tr><td>Band multiple (MULT)</td><td>1.8, 2.0, 2.2, 2.4, 2.6, 2.8, 3.0</td></tr>
+    <tr><td>Horizons (N)</td><td>1 to 10 hours</td></tr>
+    <tr><td>Size</td><td>35 settings &times; 10 horizons = 350 cells per pair</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+</details>
+
+<details open>
+<summary>The pass bar (fixed before any run)</summary>
+<div class="body">
+  <p>Costs are current FTMO raw-spread figures (1-week average), plus a commission of $2.50 per lot per side, which is $5 for the round trip, or 0.5 pip. That was confirmed from your own trade history. A round trip pays the spread once.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Pair</th><th class="num">Spread</th><th class="num">Commission</th><th class="num">Round-trip cost</th><th class="num">Bar (1.5 &times; cost)</th></tr></thead>
+  <tbody>
+    <tr><td>AUDUSD</td><td class="num">0.66</td><td class="num">0.50</td><td class="num">1.16</td><td class="num"><strong>1.74 pips</strong></td></tr>
+    <tr><td>NZDUSD</td><td class="num">0.85</td><td class="num">0.50</td><td class="num">1.35</td><td class="num"><strong>2.03 pips</strong></td></tr>
+    <tr><td>GBPUSD</td><td class="num">0.94</td><td class="num">0.50</td><td class="num">1.44</td><td class="num"><strong>2.16 pips</strong></td></tr>
+    <tr><td>EURUSD</td><td class="num">0.33</td><td class="num">0.50</td><td class="num">0.83</td><td class="num"><strong>1.25 pips</strong></td></tr>
+  </tbody>
+</table>
+</div>
+  <p>A cell passes only if all of these hold:</p>
+  <ul>
+    <li><strong>Size:</strong> average capture is at least 1.5 times that pair&rsquo;s round-trip cost.</li>
+    <li><strong>Noise margin:</strong> average capture minus 2.5 standard errors is still above cost.</li>
+    <li><strong>Events:</strong> at least 800 measured events for that pair, and at least 3,000 across the four pairs together. A cell below either is reported but cannot pass.</li>
+    <li><strong>Pairs:</strong> passes on at least 3 of the 4 pairs.</li>
+    <li><strong>Years:</strong> capture is positive in at least 7 of 10 years (years with fewer than 5 events are left out, and the threshold is scaled for data-gap years).</li>
+    <li><strong>Plateau:</strong> neighbouring lengths, multiples and horizons show a similar result. A lone spike does not count.</li>
+    <li><strong>Holdout:</strong> a survivor is run once on 2010&ndash;2014 with its settings frozen. It needs z of at least 1.0 in the same direction, and is then labelled &ldquo;not contradicted&rdquo;, never &ldquo;confirmed&rdquo;.</li>
+  </ul>
+  <div class="callout">
+    <p><strong>Event floor (decided).</strong> The old AUDUSD counter run gives real H1 numbers. Fresh outside closes in 2015&ndash;2024 for LEN 20: about 4,750 at MULT 1.8, 2,900 at 2.2, 1,400 at 2.6, and 530 at 3.0, before the 10-hour lockout and weekend skip remove some more. A floor of 1,500 per pair would have removed the most stretched cells before we looked at them. So the floor is 800 per pair and 3,000 across the four pairs, which still leaves thousands of events to filter later. The 2.5 standard-error noise margin guards against thin data. The four pairs all contain USD, so pooled events cluster and are not fully independent, which is why a per-pair floor stays as well. The script does not apply the floor.</p>
+  </div>
+</div>
+</details>
+
+<details>
+<summary>What happens after the run</summary>
+<div class="body">
+  <ul>
+    <li>The script only measures and writes CSV files. It applies no pass or fail label.</li>
+    <li>The files come back to the planning chat and the data-processing chat, which apply the bar above.</li>
+    <li><strong>A survivor</strong> goes through the plateau check and the one-time 2010&ndash;2014 check. Only then would we design how to execute it on a lower timeframe.</li>
+    <li><strong>No survivor</strong> means short-horizon reversion in these pairs is real but not tradeable. We record that as a clean negative, and USDCAD, USDCHF and USDJPY stay paused.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>How you will run it</summary>
+<div class="body">
+  <ol>
+    <li>Compile the script in MetaEditor (F7), then drag it onto any chart from Navigator &gt; Scripts.</li>
+    <li>Watch the Experts tab (Ctrl+T) for the data-depth report, the checks and the issues list.</li>
+    <li>Bring the CSV files from File &gt; Open Data Folder &gt; MQL5 &gt; Files back to the chats.</li>
+  </ol>
+  <p>Do not run it until the checks in Part 2, section 9 have been seen to pass.</p>
+</div>
+</details>
+
+<details>
+<summary>Choices I made for you (tell me if you disagree)</summary>
+<div class="body">
+  <ul>
+    <li><strong>Above and below pierces are also reported separately.</strong> AUDUSD fell about 2,000 pips over 2015&ndash;2024, and a steady drift like that can flatter one side. It costs nothing extra to check.</li>
+    <li><strong>A skipped event never blocks the next one.</strong> Only measured events trigger the 10-hour lockout.</li>
+    <li><strong>LEN 10 at MULT 3.0 will show zero events.</strong> With ten closes, the most stretched a close can be is about 2.85 standard deviations. That is built into the maths, not a bug. LEN 10 at 2.8 will also be very thin.</li>
+    <li><strong>The measure is the plain average move from the pierce close.</strong> No stops, exits or entries yet. A later trade design could do better or worse than this average.</li>
+    <li><strong>Costs are today&rsquo;s spreads,</strong> not historical ones, and live spreads may widen when stretches occur. A pass is a screen, not proof of profit.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>Parked and paused</summary>
+<div class="body">
+  <ul>
+    <li>Execution timeframe design (M15 or M30 entries): only if a survivor exists.</li>
+    <li>H4 as a defining timeframe: event counts are about four times thinner, so only if H1 results justify it.</li>
+    <li>USDCAD, USDCHF, USDJPY persistence scans: paused.</li>
+    <li>Other asset classes and slower strategies: a later decision, not part of this test.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+<hr class="split">
+
+<!-- ================= PART 2 ================= -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> write one new MQL5 <strong>Script</strong> (no trading), the pierce follow-through test. For a list of FX symbols, it finds the first close outside a Bollinger Band on one timeframe (default H1), then measures the pip move from that close to the close N bars later, for N = 1 to 10, over a grid of band lengths and multiples. It measures only. It applies no pass or fail label.</p>
+  <p><strong>Start from the existing scripts, do not rewrite them.</strong> Reuse the structure and helpers of <code>PersistenceTest.mq5</code> v2.00 (symbol-list parsing, per-symbol pip size, explicit history loading with retry, data-depth report, OOS clamp, issues list at the end of the run, random-walk self-test, timestamp-only CSV names). Reuse the band maths and fresh-event definition of <code>S1_FreqCounter</code> v2.00. The user is learning C++, so write plain, well-commented code with clear function names and no compile warnings.</p>
+</div>
+
+<details open>
+<summary>1. Hard rules</summary>
+<div class="body">
+  <ul>
+    <li><strong>OOS is sealed.</strong> Bars from 01 Jan 2025 onward must never be read or counted. Hard-clamp the range end to <code>2024.12.31 23:59:59</code> in code whatever an input says, warn if the clamp fires, and print the maximum bar time read and the maximum used.</li>
+    <li>No trading functions (<code>OrderSend</code>, <code>CTrade</code> and similar).</li>
+    <li>Closed bars only. Bid closes. Broker server time.</li>
+    <li>Must run with the market closed and not wait for ticks.</li>
+    <li>Never silently produce rows from partial history. Flag it and say so in the issues list.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>2. Inputs and defaults</summary>
+<div class="body">
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Input</th><th>Default</th><th>Notes</th></tr></thead>
+  <tbody>
+    <tr><td><code>InpSymbolList</code></td><td><code>AUDUSD,NZDUSD,GBPUSD,EURUSD</code></td><td>Comma separated, exact broker names. Loop over them one at a time, calling <code>SymbolSelect</code>. If a symbol is not found, print a clear message, skip it and continue.</td></tr>
+    <tr><td><code>InpTimeframe</code></td><td><code>PERIOD_H1</code></td><td>One timeframe per run. The <code>tf</code> label is written to every row.</td></tr>
+    <tr><td><code>InpLenList</code></td><td><code>10,20,30,40,50</code></td><td>Band lengths in bars.</td></tr>
+    <tr><td><code>InpMultList</code></td><td><code>1.8,2.0,2.2,2.4,2.6,2.8,3.0</code></td><td>Comma separated and parsed directly to double. Do not build the list by repeated addition (floating-point drift).</td></tr>
+    <tr><td><code>InpMaxHorizon</code></td><td><code>10</code></td><td>Measure N = 1 to this value. It is also the lockout length.</td></tr>
+    <tr><td><code>InpRangeStart</code></td><td><code>2015.01.01 00:00</code></td><td>Must be settable earlier or later, because a later run uses 2010.01.01 to 2014.12.31 with frozen settings.</td></tr>
+    <tr><td><code>InpRangeEnd</code></td><td><code>2024.12.31 23:59:59</code></td><td>Clamped to the OOS limit.</td></tr>
+    <tr><td><code>InpWarmupDays</code></td><td><code>60</code></td><td>History is requested from the range start minus this many days, for the band and ATR warm-up. Do not hard-code a warm-up date.</td></tr>
+    <tr><td><code>InpLoadTimeoutSec</code></td><td><code>120</code></td><td>Maximum wait for history per symbol.</td></tr>
+    <tr><td><code>InpRunSelfTest</code>, <code>InpRandomSeed</code></td><td><code>true</code>, <code>12345</code></td><td>Random-walk self-test, run once on the first symbol that loads.</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+</details>
+
+<details>
+<summary>3. Data loading and per-symbol settings</summary>
+<div class="body">
+  <ul>
+    <li><strong>Pip size per symbol:</strong> <code>10 * point</code> if the symbol has 3 or 5 digits, otherwise <code>point</code>, read through <code>SymbolInfoInteger</code> and <code>SymbolInfoDouble</code> (not the chart&rsquo;s <code>_Point</code> or <code>_Digits</code>).</li>
+    <li><strong>History:</strong> request with <code>CopyRates</code> from (range start minus warm-up) to the clamped end. Retry with <code>Sleep</code> until the bar count stops growing and <code>SERIES_SYNCHRONIZED</code> is true, up to the timeout.</li>
+    <li><strong>Data-depth report per symbol:</strong> bars loaded, earliest and latest bar time, bars inside the range, and the count of gaps larger than 5 days. Add <code>data_start_ok</code> (true if the earliest bar is on or before the range start) to every output row, and warn in the log when false.</li>
+    <li>Release one symbol&rsquo;s history before loading the next. Append CSV rows after each symbol finishes.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>4. Bands and events</summary>
+<div class="body">
+  <p>For each band length LEN, compute for every bar index <code>i</code> (oldest to newest):</p>
+  <ul>
+    <li><code>SMA[i]</code> = mean of the closes of bars <code>i-LEN+1</code> to <code>i</code> (the current bar included).</li>
+    <li><code>SD[i]</code> = population standard deviation of the same LEN closes (divisor LEN). Use prefix sums, subtracting a constant before squaring, and clamp a tiny negative variance to 0.</li>
+    <li><code>z[i] = (close[i] - SMA[i]) / SD[i]</code>. If <code>SD[i]</code> is 0, there is no pierce.</li>
+    <li>Upper pierce state: <code>z[i] > MULT</code>. Lower pierce state: <code>z[i] < -MULT</code>. Strict inequality. This is the same as being strictly outside SMA &plusmn; MULT &times; SD.</li>
+  </ul>
+  <p><strong>Fresh pierce (the event candidate).</strong> Bar <code>t</code> is a fresh upper pierce if it is in the upper state and bar <code>t-1</code> was not in the upper state (and likewise for lower). Freshness is judged on the raw bar series for that LEN and MULT, <em>before</em> any lockout or exclusion. This is identical to the &ldquo;fresh&rdquo; definition in the existing counter. Side is <code>+1</code> for an upper pierce and <code>-1</code> for a lower pierce.</p>
+  <p><strong>Candidate processing, in order, bar by bar:</strong></p>
+  <ol>
+    <li><strong>Range:</strong> bar <code>t</code> must open on or after the range start, and bar <code>t + InpMaxHorizon</code> must exist and open on or before the clamped end. If not, count it in <code>n_excl_range</code>.</li>
+    <li><strong>Lockout:</strong> if <code>t</code> is before <code>nextAllowed</code>, count it in <code>n_locked_out</code> and skip it.</li>
+    <li><strong>Weekend and gap rule:</strong> if any two consecutive bars among bars <code>t</code> to <code>t + InpMaxHorizon</code> have open times more than 86,400 seconds apart, count it in <code>n_excl_weekend</code> and skip it.</li>
+    <li><strong>Accept:</strong> otherwise the event is measured and <code>nextAllowed = t + InpMaxHorizon</code>.</li>
+  </ol>
+  <p>Apply the checks in exactly this order, so each candidate falls in one bucket. A skipped candidate does <strong>not</strong> set the lockout. Only accepted events do. The lockout applies across both sides, because a window is a window. Because the same accepted events are used for every N, this is what keeps the horizons comparable and the windows non-overlapping.</p>
+  <p>Identity to check: <code>n_raw_fresh = n_locked_out + n_excl_range + n_excl_weekend + n_events</code>, for each side and for both combined.</p>
+  <div class="callout warn">
+    <p><strong>Built-in limit, not a bug.</strong> With population SD over LEN closes that include the current bar, the largest possible <code>|z|</code> is <code>(LEN-1)/sqrt(LEN)</code>. For LEN 10 that is about 2.846, so MULT 3.0 gives zero events and MULT 2.8 gives very few. Report such cells with <code>n_events = 0</code> and leave the statistics as <code>nan</code>. Do not drop the rows.</p>
+  </div>
+</div>
+</details>
+
+<details>
+<summary>5. What to measure for each accepted event</summary>
+<div class="body">
+  <p>For an accepted event at bar <code>t</code> with side <code>s</code>, and for each horizon N = 1 to <code>InpMaxHorizon</code>:</p>
+  <ul>
+    <li><code>capture_N = -s * (close[t+N] - close[t]) / pip</code>. <strong>Positive means price moved back toward the band centre. Negative means it kept going.</strong> For the sign test (hit rate), use the whole-point difference, <code>round((close[t+N]-close[t]) / point)</code> as an integer, so floating-point noise cannot flip a zero.</li>
+    <li><code>capture_atr_N = -s * (close[t+N] - close[t]) / ATR14[t]</code>, with ATR(14) defined as the simple average of true range over the 14 bars ending at <code>t</code> on this timeframe (same as the persistence script). Skip this statistic only if ATR is unavailable.</li>
+    <li><code>room = |close[t] - SMA[t]| / pip</code>: how far from the centre the pierce close was. It is context only. It is the same for every N.</li>
+    <li><code>abs_move_N = |close[t+N] - close[t]| / pip</code>.</li>
+    <li>The calendar year of bar <code>t</code> (by open time) for the per-year tallies.</li>
+  </ul>
+  <p><strong>Aggregation.</strong> Per symbol, LEN, MULT, side view and N, keep the count, the sum and the sum of squares of <code>capture_N</code> (use a numerically safe update such as Welford&rsquo;s method), the number with capture greater than 0, the sum of <code>capture_atr_N</code> and its count, the sum of <code>room</code>, the sum of <code>abs_move_N</code>, and per-year event counts, capture sums and positive counts.</p>
+  <p><strong>Side views.</strong> Compute three views from the <em>same</em> accepted event set: <code>all</code>, <code>up</code> (upper pierces) and <code>dn</code> (lower pierces). The lockout is run once, on the combined stream, so the up and dn rows are subsets of the all row. Do not re-run the lockout per side.</p>
+  <p><strong>Standard error.</strong> <code>sd_capture</code> uses the sample divisor (n-1). <code>se_capture = sd_capture / sqrt(n_events)</code>. <code>t_capture = mean_capture / se_capture</code>. Windows do not overlap because of the lockout, so events can be treated as independent.</p>
+</div>
+</details>
+
+<details>
+<summary>6. Output files</summary>
+<div class="body">
+  <p><strong>Output 1:</strong> <code>pierce_summary_&lt;YYYYMMDD_HHMM&gt;.csv</code>. One row per (symbol, LEN, MULT, side, N): 35 settings &times; 3 sides &times; 10 horizons = 1,050 rows per symbol at the defaults. The file name carries a timestamp, not a symbol, and one file holds all symbols of the run.</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>symbol, tf, len, mult, side, N</code></td><td>Identifiers. <code>side</code> is <code>all</code>, <code>up</code> or <code>dn</code>.</td></tr>
+    <tr><td><code>data_start_ok</code></td><td>See section 3.</td></tr>
+    <tr><td><code>n_raw_fresh</code></td><td>Fresh pierces of that side inside the date range, before any exclusion. Same for every N.</td></tr>
+    <tr><td><code>n_locked_out, n_excl_range, n_excl_weekend</code></td><td>Candidates skipped for each reason.</td></tr>
+    <tr><td><code>n_events</code></td><td>Measured events. Same for every N within a setting and side.</td></tr>
+    <tr><td><code>mean_capture_pips, sd_capture_pips, se_capture_pips, t_capture</code></td><td>The main result and its noise.</td></tr>
+    <tr><td><code>hit_rate</code></td><td>Share of events with capture above 0 (toward the centre). Zero-point moves count as not above 0.</td></tr>
+    <tr><td><code>mean_capture_atr</code></td><td>Mean capture in ATR(14) units.</td></tr>
+    <tr><td><code>mean_room_pips</code></td><td>Mean distance from the pierce close to the band centre.</td></tr>
+    <tr><td><code>mean_abs_move_pips</code></td><td>Mean absolute N-bar move from the pierce close. Used as a scale and as a check on the pip size.</td></tr>
+    <tr><td><code>years_pos, years_neg, years_counted</code></td><td>Among years with at least 5 events: years whose mean capture is above 0, years below 0, and years counted.</td></tr>
+  </tbody>
+</table>
+</div>
+  <p>Where <code>n_events</code> is 0, write <code>nan</code> for every statistic (use a helper like the persistence script&rsquo;s <code>NumOrNan</code>).</p>
+  <p><strong>Output 2:</strong> <code>pierce_byyear_&lt;YYYYMMDD_HHMM&gt;.csv</code>. Side <code>all</code> only. Columns: <code>symbol, tf, len, mult, N, year, n_events, mean_capture_pips, hit_rate</code>. The per-year event counts are how data gaps show up (for example the GBPUSD 2018 intraday gap), so write a row for every year with at least one event.</p>
+  <ul>
+    <li>Apply no pass or fail label anywhere in the script.</li>
+    <li><strong>Experts tab:</strong> the data-depth report, the validation results, then one compact table per symbol for LEN 20, side <code>all</code>: for each MULT, <code>n_events</code> and <code>mean_capture_pips</code> at N = 1, 4 and 10. Do not print all rows.</li>
+    <li>Append rows after each symbol finishes. Print an <strong>ISSUES TO REVIEW</strong> list at the end of the run.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>7. How the results will be judged (context, not for the script)</summary>
+<div class="body">
+  <div class="callout warn">
+    <p>The pass bar is applied later, outside the script, in the planning and data-processing chats. It is fixed before the run: capture at least 1.5 times each pair&rsquo;s round-trip cost (AUDUSD 1.16, NZDUSD 1.35, GBPUSD 1.44, EURUSD 0.83 pips), average minus 2.5 standard errors above cost, at least 800 measured events per pair and 3,000 across the four pairs, passing on at least 3 of 4 pairs, positive in at least 7 of 10 years, a plateau across neighbouring settings and horizons, and a one-time 2010&ndash;2014 check with frozen settings. Do not embed any of these numbers in the script. The only reason the script needs to support a different date range is that holdout run.</p>
+  </div>
+</div>
+</details>
+
+<details>
+<summary>8. Run behaviour and performance</summary>
+<div class="body">
+  <ul>
+    <li>Compute SMA and SD once per LEN, then test every MULT against the same arrays. Do not recompute the bands per MULT.</li>
+    <li>Process one symbol at a time and free its memory afterwards.</li>
+    <li>Print the elapsed time per symbol and for the run.</li>
+    <li>If a symbol fails to load or sync, record it in the issues list and continue with the rest.</li>
+  </ul>
+</div>
+</details>
+
+<details>
+<summary>9. Validation required before handing back</summary>
+<div class="body">
+<ul class="checks">
+  <li><strong>Raw-count regression against the old counter (AUDUSD).</strong> For window 2015.01.01 to 2024.12.31 on H1, <code>n_raw_fresh</code> (side <code>all</code>) must equal the counter&rsquo;s <code>A_fresh_total</code> for the same LEN and MULT. Reference values from the earlier AUDUSD counter run are below. For LEN 20, MULT 2.0 the split is 1,915 up and 1,908 down, and the bars inside the range number 62,189. A difference of a few events can come from a history refresh. Anything larger must be explained.</li>
+  <li><strong>Band cross-check.</strong> For one symbol at LEN 20, MULT 2.0, compare SMA and SD with MT5&rsquo;s <code>iBands</code> through <code>CopyBuffer</code> on the same bars. They should agree to about 1e-7.</li>
+  <li><strong>Bucket identity.</strong> <code>n_raw_fresh = n_locked_out + n_excl_range + n_excl_weekend + n_events</code> for every setting and side. Also, for a fixed LEN, the count of <strong>all</strong> bars outside the band (not just fresh ones) must never rise as MULT rises, because each larger band sits inside the next smaller one. That is the error check. Fresh counts can legitimately rise with MULT (a long run outside a narrow band can split into several first-crossings of a wider one), so print any fresh rise as information only. Compute the all-outside count inside the script for this check. It does not need to be written to the CSV.</li>
+  <li><strong>Hand-check.</strong> For the first symbol at LEN 20, MULT 2.0, print the first 5 accepted events: bar time, side, close, SMA, SD, z, the closes at +1, +5 and +10 bars, and the resulting capture values, so they can be compared against the chart by hand.</li>
+  <li><strong>Lockout check.</strong> Confirm programmatically that no two accepted events are closer than <code>InpMaxHorizon</code> bars apart, and print the smallest gap found.</li>
+  <li><strong>Random-walk self-test.</strong> Run the same event and measurement code on a synthetic random walk (normal returns, same number of bars, no weekends). Mean capture should sit near 0 at every N and the t-statistics should centre on 0 with no systematic sign. Report the average t across cells and how many exceed 2 in absolute value.</li>
+  <li><strong>Sign check.</strong> On a hand-built series (a price that jumps above the band and then falls back), confirm capture comes out positive for an upper pierce and positive for a lower pierce that rises back.</li>
+  <li><strong>Pip size and scale.</strong> Print each symbol&rsquo;s pip size. For the four default pairs it should be 0.0001. <code>mean_abs_move_pips</code> at N=1 on H1 should be a handful of pips. If a JPY pair is ever run, the pip size must be 0.01.</li>
+  <li><strong>OOS check.</strong> Confirm no bar with an open time after 2024.12.31 was read or used, and print the maximum times.</li>
+  <li><strong>Handback.</strong> Return the full <code>.mq5</code> file, the compile result, and a list of assumptions. If MT5 cannot be compiled or run in this environment, say so, build the checks into the script, and mark them unverified until the user runs them.</li>
+</ul>
+
+<p><strong>Reference: AUDUSD H1, window 2015&ndash;2024, <code>A_fresh_total</code> from the earlier counter run.</strong></p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>LEN \ MULT</th><th class="num">1.8</th><th class="num">2.0</th><th class="num">2.2</th><th class="num">2.4</th><th class="num">2.6</th><th class="num">2.8</th><th class="num">3.0</th></tr></thead>
+  <tbody>
+    <tr><td>10</td><td class="num">6,354</td><td class="num">4,594</td><td class="num">2,934</td><td class="num">1,672</td><td class="num">732</td><td class="num">197</td><td class="num">0</td></tr>
+    <tr><td>20</td><td class="num">4,754</td><td class="num">3,823</td><td class="num">2,876</td><td class="num">2,094</td><td class="num">1,416</td><td class="num">885</td><td class="num">532</td></tr>
+    <tr><td>30</td><td class="num">3,939</td><td class="num">3,070</td><td class="num">2,371</td><td class="num">1,764</td><td class="num">1,279</td><td class="num">892</td><td class="num">590</td></tr>
+    <tr><td>40</td><td class="num">3,489</td><td class="num">2,805</td><td class="num">2,110</td><td class="num">1,548</td><td class="num">1,172</td><td class="num">822</td><td class="num">550</td></tr>
+    <tr><td>50</td><td class="num">3,113</td><td class="num">2,527</td><td class="num">1,953</td><td class="num">1,498</td><td class="num">1,068</td><td class="num">761</td><td class="num">513</td></tr>
+  </tbody>
+</table>
+</div>
+</div>
+</details>
+
+<details>
+<summary>10. Out of scope</summary>
+<div class="body">
+  <ul>
+    <li>Entries, exits, stops, signals, position sizing and any strategy logic.</li>
+    <li>An execution timeframe (M15 or M30). It comes only after a survivor exists.</li>
+    <li>Cost, spread or commission handling inside the script.</li>
+    <li>Any pass or fail labelling.</li>
+    <li>Changes to the existing persistence script or the frequency counter.</li>
+    <li>Any data after 2024.12.31.</li>
+  </ul>
+</div>
+</details>
+</section>
+
+</div>
+
+<script>
+(function(){
+  var all=function(){return document.querySelectorAll('details');};
+  document.getElementById('openAll').addEventListener('click',function(){all().forEach(function(d){d.open=true;});});
+  document.getElementById('closeAll').addEventListener('click',function(){all().forEach(function(d){d.open=false;});});
+  window.addEventListener('beforeprint',function(){all().forEach(function(d){d.open=true;});});
+})();
+</script>
+</body>
+</html>

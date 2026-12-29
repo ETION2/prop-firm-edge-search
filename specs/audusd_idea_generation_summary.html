@@ -1,0 +1,903 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUD/USD MR Strategy — Idea Generation</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg:        #0f1117;
+    --surface:   #181c27;
+    --border:    #252a38;
+    --text:      #e2e6f0;
+    --muted:     #7a8099;
+    --accent:    #4f8ef7;
+    --accent-dim:#1e3460;
+    --green:     #3ecf82;
+    --green-dim: #0e3320;
+    --amber:     #f5a623;
+    --amber-dim: #3a2800;
+    --red:       #f56060;
+    --red-dim:   #3a1010;
+    --tag-bg:    #1e2436;
+  }
+  @media (prefers-color-scheme: light) {
+    :root:not([data-theme="dark"]) {
+      --bg:        #f4f6fb;
+      --surface:   #ffffff;
+      --border:    #dde2ee;
+      --text:      #1a1f2e;
+      --muted:     #6b7390;
+      --accent:    #2563eb;
+      --accent-dim:#dbeafe;
+      --green:     #16a34a;
+      --green-dim: #dcfce7;
+      --amber:     #d97706;
+      --amber-dim: #fef3c7;
+      --red:       #dc2626;
+      --red-dim:   #fee2e2;
+      --tag-bg:    #eef2ff;
+    }
+  }
+  :root[data-theme="light"] {
+    --bg:        #f4f6fb;
+    --surface:   #ffffff;
+    --border:    #dde2ee;
+    --text:      #1a1f2e;
+    --muted:     #6b7390;
+    --accent:    #2563eb;
+    --accent-dim:#dbeafe;
+    --green:     #16a34a;
+    --green-dim: #dcfce7;
+    --amber:     #d97706;
+    --amber-dim: #fef3c7;
+    --red:       #dc2626;
+    --red-dim:   #fee2e2;
+    --tag-bg:    #eef2ff;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    font-size: 14px;
+    line-height: 1.65;
+    padding: 40px 16px 80px;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* ── Header ── */
+  .header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 24px;
+    margin-bottom: 32px;
+  }
+  .header-eyebrow {
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: .1em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 8px;
+  }
+  .header h1 {
+    font-size: 26px;
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 6px;
+  }
+  .header-meta {
+    font-size: 12px;
+    color: var(--muted);
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  /* ── At a Glance ── */
+  .glance {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 36px;
+  }
+  .glance h2 {
+    font-size: 12px;
+    font-weight: 700;
+    letter-spacing: .08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+  }
+  .glance-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+    gap: 12px 24px;
+  }
+  .glance-item { }
+  .glance-label {
+    font-size: 11px;
+    font-weight: 600;
+    color: var(--muted);
+    text-transform: uppercase;
+    letter-spacing: .06em;
+    margin-bottom: 2px;
+  }
+  .glance-value {
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--text);
+    font-family: 'JetBrains Mono', monospace;
+  }
+
+  /* ── Sections ── */
+  .section {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .section-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px solid var(--border);
+    cursor: pointer;
+    user-select: none;
+  }
+  .section-header:hover { background: var(--border); }
+  .section-number {
+    font-size: 11px;
+    font-weight: 700;
+    color: var(--muted);
+    font-family: 'JetBrains Mono', monospace;
+    min-width: 24px;
+  }
+  .section-title {
+    font-size: 13px;
+    font-weight: 700;
+    flex: 1;
+    text-transform: uppercase;
+    letter-spacing: .06em;
+  }
+  .section-status {
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 20px;
+  }
+  .status-done   { background: var(--green-dim);  color: var(--green); }
+  .status-open   { background: var(--amber-dim);  color: var(--amber); }
+  .status-tbd    { background: var(--red-dim);    color: var(--red);   }
+
+  .section-body {
+    padding: 20px;
+  }
+
+  /* ── Q&A within sections ── */
+  .qa { margin-bottom: 18px; }
+  .qa:last-child { margin-bottom: 0; }
+  .qa-q {
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--muted);
+    margin-bottom: 4px;
+  }
+  .qa-a {
+    font-size: 13px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+  .qa-a ol, .qa-a ul {
+    padding-left: 20px;
+    margin-top: 4px;
+  }
+  .qa-a li { margin-bottom: 3px; }
+
+  /* ── Key finding callout ── */
+  .callout {
+    border-left: 3px solid var(--accent);
+    background: var(--accent-dim);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    margin: 10px 0;
+    font-size: 13px;
+  }
+  .callout.amber {
+    border-color: var(--amber);
+    background: var(--amber-dim);
+  }
+  .callout.green {
+    border-color: var(--green);
+    background: var(--green-dim);
+  }
+  .callout.red {
+    border-color: var(--red);
+    background: var(--red-dim);
+  }
+
+  /* ── Tag ── */
+  .tag {
+    display: inline-block;
+    background: var(--tag-bg);
+    color: var(--accent);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-family: 'JetBrains Mono', monospace;
+    margin: 2px 2px 2px 0;
+  }
+
+  /* ── Placeholder / Checklist section ── */
+  .checklist-section {
+    background: var(--surface);
+    border: 1px dashed var(--amber);
+    border-radius: 8px;
+    margin-bottom: 20px;
+    overflow: hidden;
+  }
+  .checklist-header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 14px 20px;
+    border-bottom: 1px dashed var(--amber);
+    background: var(--amber-dim);
+  }
+  .checklist-header .section-title { color: var(--amber); }
+  .checklist-body { padding: 20px; }
+
+  .checklist-group { margin-bottom: 20px; }
+  .checklist-group:last-child { margin-bottom: 0; }
+  .checklist-group-title {
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .07em;
+    color: var(--muted);
+    margin-bottom: 10px;
+    padding-bottom: 6px;
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist-item {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+  }
+  .checklist-item:last-child { border-bottom: none; }
+  .check-box {
+    width: 16px;
+    height: 16px;
+    border: 2px solid var(--border);
+    border-radius: 3px;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+  .checklist-item-text {
+    font-size: 13px;
+    color: var(--text);
+    flex: 1;
+  }
+  .checklist-item-text .note {
+    font-size: 11px;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+  }
+  .badge-tbd {
+    font-size: 10px;
+    font-weight: 700;
+    background: var(--amber-dim);
+    color: var(--amber);
+    padding: 1px 6px;
+    border-radius: 3px;
+    margin-left: 6px;
+    vertical-align: middle;
+  }
+
+  /* ── Research summary table ── */
+  .research-table {
+    width: 100%;
+    border-collapse: collapse;
+    margin-top: 10px;
+    font-size: 12px;
+  }
+  .research-table th {
+    text-align: left;
+    font-weight: 600;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+    padding: 6px 10px;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+  }
+  .research-table td {
+    padding: 7px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .research-table tr:last-child td { border-bottom: none; }
+  .research-table .h-mr { color: var(--green); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .research-table .h-tr { color: var(--amber); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+  .research-table .h-out { color: var(--red); font-weight: 600; font-family: 'JetBrains Mono', monospace; }
+
+  /* ── Divider ── */
+  .divider {
+    border: none;
+    border-top: 1px solid var(--border);
+    margin: 28px 0;
+  }
+
+  /* ── Stopping criteria table ── */
+  .criteria-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 12px;
+    margin-top: 10px;
+  }
+  .criteria-table th {
+    text-align: left;
+    padding: 6px 10px;
+    font-size: 11px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: .05em;
+    color: var(--muted);
+    border-bottom: 1px solid var(--border);
+  }
+  .criteria-table td {
+    padding: 8px 10px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+  .criteria-table tr:last-child td { border-bottom: none; }
+
+  @media (max-width: 600px) {
+    .glance-grid { grid-template-columns: 1fr 1fr; }
+    .header h1 { font-size: 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <!-- Header -->
+  <div class="header">
+    <div class="header-eyebrow">Quantitative Strategy Development</div>
+    <h1>AUD/USD Mean Reversion — Idea Generation Summary</h1>
+    <div class="header-meta">
+      <span>Asset: AUD/USD</span>
+      <span>Strategy Type: Mean Reversion</span>
+      <span>Platform: FTMO / MT5</span>
+      <span>Prepared: September 2026</span>
+      <span>Status: Idea Generation Complete → Pre-Signal Testing</span>
+    </div>
+  </div>
+
+  <!-- At a Glance -->
+  <div class="glance">
+    <h2>Key Decisions — At a Glance</h2>
+    <div class="glance-grid">
+      <div class="glance-item">
+        <div class="glance-label">Strategy Type</div>
+        <div class="glance-value">Mean Reversion (MR only)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">Extreme TF</div>
+        <div class="glance-value">D1 — BB(20, 2σ)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">Execution TF</div>
+        <div class="glance-value">30min (thesis; untested)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">IS Period</div>
+        <div class="glance-value">Jan 2018 → Jun 2024</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">OOS Period</div>
+        <div class="glance-value">Jul 2024 → Present</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">Min Trade Floor</div>
+        <div class="glance-value">50 (raised from 30)</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">S1 Kill Threshold</div>
+        <div class="glance-value">PF &lt; 0.85</div>
+      </div>
+      <div class="glance-item">
+        <div class="glance-label">Est. Trade Freq.</div>
+        <div class="glance-value">2–6 / month</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 1: Strategy Theory -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">01</span>
+      <span class="section-title">Strategy Theory</span>
+      <span class="section-status status-done">Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">What inefficiency is being exploited?</div>
+        <div class="qa-a">Daily-scale mean reversion following overextension. Price displaces significantly from its multi-day mean — driven by news, macro releases, or flow events — and subsequently reverts. The edge is in the fade, not the continuation.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Why does it exist and persist?</div>
+        <div class="qa-a">Caused by macroeconomic releases, geopolitical shocks, and commodity-linked sentiment shifts amplified by retail FOMO and momentum-chasing. Persists because human behavioural bias is structural; participants systematically overshoot in the short run.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Who is on the other side?</div>
+        <div class="qa-a">Retail traders and systematic trend-following funds chasing breakout displacements without accounting for cross-day mean reversion. They mistake temporary exhaustion for confirmed continuation.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Structural or regime-dependent?</div>
+        <div class="qa-a">Regime-dependent. Activates only after price reaches a statistical extreme relative to a multi-day reference. No edge is claimed outside of these conditions.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">What would kill the edge permanently?</div>
+        <div class="qa-a">Complete replacement of human/retail participation by frictionless algorithmic pricing, or a sustained structural regime shift in AUD/USD daily-scale behaviour.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 2: Asset Characterisation -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">02</span>
+      <span class="section-title">Asset Characterisation — AUD/USD</span>
+      <span class="section-status status-done">Research-Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="callout green">
+        <strong>Key Finding:</strong> AUD/USD is confirmed mean-reverting at the daily close-to-close scale. 4/5 academic papers, using 3 independent methodological families (R/S, GPH, Local Whittle, ADF), agree across samples from 7 to 51 years.
+      </div>
+
+      <table class="research-table" style="margin-bottom:16px;">
+        <thead>
+          <tr>
+            <th>Paper</th>
+            <th>Data / Period</th>
+            <th>Method</th>
+            <th>Verdict</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Long Memory in Forex (2022)</td>
+            <td>Daily, 51yr (1971–2022)</td>
+            <td>R/S, GPH, Local Whittle, ADF — 4/4</td>
+            <td class="h-mr">MR ✓</td>
+          </tr>
+          <tr>
+            <td>QCU / Taripe (2026)</td>
+            <td>Daily, 10yr (2016–2026)</td>
+            <td>ADF (p=5.1×10⁻³⁰), R/S H≈0</td>
+            <td class="h-mr">MR ✓</td>
+          </tr>
+          <tr>
+            <td>Szóstakowski (2018)</td>
+            <td>Tick, 1 day (2012)</td>
+            <td>Rolling R/S, H in 0.0–0.2</td>
+            <td class="h-mr">Anti-persistent ✓</td>
+          </tr>
+          <tr>
+            <td><strong>Garcin (2018/19) ★</strong></td>
+            <td>1-min, 9yr (2006–2016)</td>
+            <td>Absolute moment, MPFE</td>
+            <td class="h-mr">Cross-day MR / Intraday Trending</td>
+          </tr>
+          <tr>
+            <td>DLSU / Pagaygay (2024)</td>
+            <td>Daily, 7yr (2013–2020)</td>
+            <td>R/S H=0.5827</td>
+            <td class="h-out">Outlier — downweight</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="callout amber">
+        <strong>Garcin Fractal Finding (most important):</strong> AUD/USD has scale-dependent behaviour. Cross-day H=0.498 (MR). Realized intraday H=0.684 (trending). +23.4% 1-min autocorrelation. H₁=0.011 (daily Hurst itself near-random — regime shifts rapidly). The 2013–2020 DLSU outlier is period-specific; the secular AUD decline temporarily pushed H above 0.5.
+      </div>
+
+      <div class="qa" style="margin-top:14px;">
+        <div class="qa-q">Fractal structure — scale by scale</div>
+        <div class="qa-a">
+          <ul>
+            <li>Tick level: strongly anti-persistent (H = 0.0–0.2)</li>
+            <li>1-min: momentum / trending (+23.4% autocorrelation)</li>
+            <li>Within-day (realized): trending (H ≈ 0.684)</li>
+            <li>Cross-day (daily close-to-close): <strong>mean-reverting (H &lt; 0.5) ← strategy operates here</strong></li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qa">
+        <div class="qa-q">Timeframe hierarchy derived from research</div>
+        <div class="qa-a">
+          <ul>
+            <li><strong>D1 — Extreme identification.</strong> Directly at the confirmed MR scale. BB(20,2) on D1 references ~4 weeks of price data.</li>
+            <li><strong>30min — Execution.</strong> Working with intraday trending behaviour (H=0.684); waiting for the intraday trend to stall and reverse before entry. 30min is the practical lower bound — below this, SL sizing becomes disproportionately tight relative to D1 move magnitudes.</li>
+            <li><strong>15min — Possible but unvalidated.</strong> No research support below 30min; treat as hypothesis if tested.</li>
+          </ul>
+        </div>
+      </div>
+
+      <div class="qa">
+        <div class="qa-q">Why not MR + MF strategy on the same asset?</div>
+        <div class="qa-a">The two behaviours are not alternating regimes — they coexist at different scales simultaneously. Running both would produce opposing positions on the same price series, frequently cancelling out. The correct separation is per-asset: characterise each asset at the daily scale, assign one strategy type. AUD/USD = MR.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 3: Regime & Conditions -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">03</span>
+      <span class="section-title">Regime &amp; Conditions</span>
+      <span class="section-status status-done">Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">When does the strategy activate?</div>
+        <div class="qa-a">When D1 price closes beyond the outer Bollinger Band (20-period, 2σ). This IS the regime definition — no separate ADX or regime filter required. The BB pierce encodes the condition: price has exceeded what would normally be expected given the recent multi-week history.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">ADX — why removed?</div>
+        <div class="qa-a">ADX was the prior regime filter. It was theoretically wrong for this asset: AUD/USD is not sometimes MR and sometimes MF on one timeframe — it is MR cross-day and trending intraday, always and simultaneously. ADX on one timeframe cannot detect that. Removed entirely.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">When does it break down?</div>
+        <div class="qa-a">When the D1 displacement is fundamentally justified — a sustained multi-week directional move driven by structural repricing. Historical example: the 2013–2020 secular AUD decline (Paper 5 H=0.5827). No simple indicator detects this reliably; treated as a tail risk for the validation phase.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Market risk correlation?</div>
+        <div class="qa-a">Approximately market-neutral; takes both long and short positions with no directional bias. Caveat: AUD is a risk-sensitive currency — broad risk-off events may produce correlated drawdowns. Noted but not a blocking constraint at this stage.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 4: Edge Hypothesis -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">04</span>
+      <span class="section-title">Edge Hypothesis</span>
+      <span class="section-status status-done">Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="callout green">
+        <strong>Edge in one sentence:</strong> Fading D1 Bollinger Band extremes on a confirmed daily mean-reverting asset, capturing the statistical reversion of price toward its multi-day mean following overextension events driven by retail and institutional momentum-chasing.
+      </div>
+      <div class="qa" style="margin-top:14px;">
+        <div class="qa-q">Expected metrics</div>
+        <div class="qa-a">TBD — prior system figures (64% WR, 1.1 RR, ~2 trades/week) are not transferable from the deprecated H1/M5 architecture. Expected frequency: 2–6 trades/month at D1 signal scale. WR and RR unknown until signal testing.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">What must be true in the data?</div>
+        <div class="qa-a">Price must frequently exhibit statistical mean-reversion after hitting D1 BB extremes. This structural condition is now <strong>empirically confirmed</strong> — not assumed. The research provides the foundation; individual trade outcomes will still vary.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Falsification condition</div>
+        <div class="qa-a">A sustained shift to non-reverting directional trends — exactly what the 2013–2020 secular AUD decline represented. Mitigating factor: the Garcin MPFE result (H₁=0.011) shows trending regimes have historically been self-limiting and rapidly mean-reverting.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 5: Signal Architecture -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">05</span>
+      <span class="section-title">Signal Architecture</span>
+      <span class="section-status status-open">Framework Set — Instruments TBD</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Signal type</div>
+        <div class="qa-a">Price-derived only. No fundamentals. Three conceptual layers — instruments are working hypotheses pending re-testing at D1/30min scale:
+          <ol style="margin-top:8px;">
+            <li><strong>Statistical Extreme</strong> — D1 BB(20,2) pierce <span class="tag">TRIGGER</span></li>
+            <li><strong>Momentum Exhaustion</strong> — e.g. Volume Delta (tick volume proxy caveat on forex) <span class="tag">CONFIRMATION</span></li>
+            <li><strong>Reversal Momentum</strong> — e.g. CMO (confirmed failed as standalone gate; requires retesting at new TF) <span class="tag">CONFIRMATION</span></li>
+          </ol>
+        </div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Hierarchy</div>
+        <div class="qa-a">Runtime filters gate first (time-of-day exclusions, news release bar avoidance — TBD). Then D1 BB pierce as primary trigger. Then 30min exhaustion and reversal signals as confirmations. No separate HTF alignment rule — the D1 trigger IS the HTF layer.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Layer count</div>
+        <div class="qa-a">Three in the prior build; not derived from first principles. Count remains open and will be determined by signal testing. Each layer must earn its place empirically — layers that only reduce trade count without improving PF are cut.</div>
+      </div>
+      <div class="callout amber">
+        <strong>Important:</strong> The full BB+VD+CMO stack worked at H1/M5 with PF=1.614. The conceptual framework is carried forward; the instruments must be retested at the new timeframe before being treated as confirmed components.
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 6: Performance Expectations -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">06</span>
+      <span class="section-title">Performance Expectations &amp; Stopping Criteria</span>
+      <span class="section-status status-done">Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Data ranges</div>
+        <div class="qa-a">
+          <span class="tag">IS</span> January 2018 → June 2024 (~6.5 years)<br>
+          <span class="tag">OOS</span> July 2024 → Present (~15 months)<br>
+          <br>
+          2018 start is defensible: D1 signals are robust to HFT/quant proliferation — a D1 BB pierce is determined by daily closes vs. a multi-week reference, not by microstructure. If actual S1 trade count is too low, push back to 2016.
+        </div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Expected trade counts (estimates)</div>
+        <div class="qa-a">
+          S1 (D1 BB alone): ~200–300 trades over 6.5yr IS<br>
+          S2 (+ exhaustion): declining as each layer is added<br>
+          Full stack: target minimum 100 trades to advance to OOS<br>
+          <em>Annual frequency: 30–45 trades/year at D1 scale</em>
+        </div>
+      </div>
+
+      <table class="criteria-table">
+        <thead>
+          <tr>
+            <th>Condition</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>S1 PF &lt; 0.85 across parameter range</td>
+            <td style="color: var(--red);">Kill strategy — base signal is net-destructive</td>
+          </tr>
+          <tr>
+            <td>S1 PF 0.85–1.0</td>
+            <td style="color: var(--amber);">Acceptable — proceed with confirmation layers</td>
+          </tr>
+          <tr>
+            <td>S1 PF &gt; 1.0</td>
+            <td style="color: var(--green);">Good — proceed with confidence</td>
+          </tr>
+          <tr>
+            <td>Adding a layer: PF improvement &lt;5% AND trade count drops &gt;30%</td>
+            <td style="color: var(--red);">Kill signal layer</td>
+          </tr>
+          <tr>
+            <td>Only cliff-edge parameter combinations produce results</td>
+            <td style="color: var(--red);">Kill signal layer — no stable plateau</td>
+          </tr>
+          <tr>
+            <td>OOS PF drops &gt;30% from IS PF</td>
+            <td style="color: var(--red);">Kill strategy — structural degradation</td>
+          </tr>
+          <tr>
+            <td>Full stack &lt;100 trades in IS</td>
+            <td style="color: var(--amber);">Extend IS start date; retest before concluding</td>
+          </tr>
+        </tbody>
+      </table>
+
+      <div class="qa" style="margin-top:14px;">
+        <div class="qa-q">OnTester minimum floor</div>
+        <div class="qa-a">Raised from 30 to <strong>50 trades</strong>. Metric remains WR × PF.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 7: Practical Constraints -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">07</span>
+      <span class="section-title">Practical Constraints</span>
+      <span class="section-status status-done">Confirmed</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">Platform &amp; account</div>
+        <div class="qa-a">FTMO challenge — MT5 terminal. $10,000 account. $500 daily drawdown limit. $1,000 maximum drawdown limit. Hard constraints — must be respected at position sizing layer.</div>
+      </div>
+      <div class="qa">
+        <div class="qa-q">Execution constraints</div>
+        <div class="qa-a">Slippage is less material at 30min scale than M5 — proportionally larger move targets. Primary constraint: <strong>news event timing</strong>. D1 BB pierces are frequently caused by high-impact releases (RBA, FOMC, NFP, CPI). 30min entries must avoid the release bar itself. FTMO's $500 daily limit makes this a hard operational requirement. Time-of-day filter for NY-to-Asia dead zone is a future consideration.</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Section 8: Prior Work -->
+  <div class="section">
+    <div class="section-header">
+      <span class="section-number">08</span>
+      <span class="section-title">Prior Work &amp; Root Cause</span>
+      <span class="section-status status-done">Root Cause Identified</span>
+    </div>
+    <div class="section-body">
+      <div class="qa">
+        <div class="qa-q">What failed and in what sequence?</div>
+        <div class="qa-a">
+          <ol>
+            <li>Full stack BB+VD+CMO on H1/M5 → validated on AUDUSD, PF=1.614</li>
+            <li>Cross-asset replication → failed on all other assets</li>
+            <li>Diagnostic signal testing: BB alone (~PF 0.97), then BB+VD (PF decreased), then BB+CMO (PF decreased) — each addition degraded rather than improved performance</li>
+            <li>Edge from original system could not be reconstructed by stacking signals individually</li>
+          </ol>
+        </div>
+      </div>
+      <div class="callout red">
+        <strong>Root cause identified:</strong> H1 extreme identification sits inside the intraday trending regime (Garcin: H=0.684 within-day). The strategy was fading statistically confirmed intraday trends, not cross-day extremes. This is a structural TF misalignment — not a parameter or implementation problem.
+      </div>
+      <div class="qa" style="margin-top:12px;">
+        <div class="qa-q">How is this attempt different?</div>
+        <div class="qa-a">
+          <ol>
+            <li>Asset empirically characterised via academic research before any signal decisions</li>
+            <li>Timeframe hierarchy derived from characterisation — not chosen arbitrarily</li>
+            <li>ADX regime filter removed based on understanding of asset's statistical structure</li>
+            <li>Explicit stopping criteria, trade count minimums, and date ranges decided before code is written</li>
+          </ol>
+          <strong>The previous process was code-first. This process is characterisation-first.</strong>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <hr class="divider">
+
+  <!-- Pre-Signal Testing Checklist -->
+  <div class="checklist-section">
+    <div class="checklist-header">
+      <span class="section-number" style="color:var(--amber);">→</span>
+      <span class="section-title">Pre-Signal Testing Checklist</span>
+      <span class="section-status status-open">To Complete Before Proceeding</span>
+    </div>
+    <div class="checklist-body">
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">S1 — Base Signal Definition</div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Confirm D1 BB parameters: period and sigma multiplier
+            <span class="note">Default: BB(20, 2). Are these the starting sweep values or locked defaults?</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Define what constitutes a valid D1 pierce — close beyond band, or intrabar wick?
+            <span class="note">Close-only is cleaner and avoids wick noise. Confirm before coding.</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Define exit logic for S1 baseline test <span class="badge-tbd">TBD</span>
+            <span class="note">TP at BB midline (20-day MA)? Fixed RR (e.g. 1:1.5)? Time-based expiry? This determines S1 trade count and PF.</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Define stop loss placement for S1 <span class="badge-tbd">TBD</span>
+            <span class="note">Beyond the D1 BB outer band? Fixed ATR multiple? Affects RR and trade viability.</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">S2 — Exhaustion Confirmation Candidates</div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Confirm S2 candidate list to test on 30min <span class="badge-tbd">TBD</span>
+            <span class="note">Volume Delta carried forward from prior system. What else? Candlestick patterns, RSI divergence, ATR contraction?</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Define how S2 integrates with D1 trigger
+            <span class="note">Does S2 gate immediately on D1 pierce bar? Or does it gate each 30min entry attempt independently?</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">S3 — Reversal Confirmation Candidates</div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Confirm S3 candidate list <span class="badge-tbd">TBD</span>
+            <span class="note">CMO carried forward. Does it work on 30min? What alternatives to test?</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">MT5 / EA Setup</div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Raise OnTester minimum trade floor from 30 → 50
+            <span class="note">Required before first optimizer sweep.</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Set IS date range in MT5: 01 Jan 2018 → 30 Jun 2024
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Confirm MT5 has sufficient D1 + 30min historical data for AUD/USD loaded for this range
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Define parameter sweep ranges for S1 baseline run <span class="badge-tbd">TBD</span>
+            <span class="note">BB period (e.g. 15–30), sigma (1.5–2.5), TP multiplier, SL multiplier.</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Confirm position sizing logic for FTMO constraints
+            <span class="note">Must respect $500 daily limit and $1,000 max drawdown. Fixed lot or % risk per trade?</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="checklist-group">
+        <div class="checklist-group-title">Open Questions Before Coding</div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            How is a D1 BB event tracked across multiple 30min bars? <span class="badge-tbd">TBD</span>
+            <span class="note">FSM state needed: IDLE → ARMED (on D1 pierce) → entry conditions on 30min → LOCKED/expired. Expiry logic needed.</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            News filter implementation <span class="badge-tbd">TBD</span>
+            <span class="note">Avoid 30min entry bars coinciding with high-impact news releases. Hardcoded time exclusion or dynamic filter?</span>
+          </div>
+        </div>
+        <div class="checklist-item">
+          <div class="check-box"></div>
+          <div class="checklist-item-text">
+            Time-of-day filter for NY-to-Asia dead zone <span class="badge-tbd">Future — not required for S1</span>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+</div>
+</body>
+</html>

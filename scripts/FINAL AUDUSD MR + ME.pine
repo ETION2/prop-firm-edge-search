@@ -1,0 +1,670 @@
+//@version=6
+strategy("FINALISED AUDUSD MR + ME",
+         overlay          = true,
+         initial_capital  = 10000,
+         currency         = currency.USD,
+         default_qty_type = strategy.fixed,
+         default_qty_value= 1,
+         max_bars_back    = 500,
+         max_labels_count = 500,
+         max_lines_count  = 500)
+import TradingView/ta/12
+
+// ─── State Integer Constants ───────────────────────────────────────────────────
+int STATE_IDLE   = 0
+int STATE_ARMED  = 1
+int STATE_PRIMED = 2
+int STATE_LOCKED = 3
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  STRATEGY PARAMETERS
+// ═══════════════════════════════════════════════════════════════════════════════
+var string G_STRAT = "Strategy Parameters"
+
+// --- Bollinger Band Settings ---
+int   BB_LEN  = input.int(22,   "BB Length (1H & 30M Bars)",         minval=5,   maxval=50,  group=G_STRAT)
+float BB_MULT = input.float(2.2, "BB Multiplier (Sigma Level)",       minval=1.0, maxval=4.0, step=0.1, group=G_STRAT)
+
+// --- State Machine Expiry Timers ---
+int   armed_expiry  = input.int(8, "ARMED Phase Expiry (5M Bars)",   minval=3,   maxval=30,  group=G_STRAT)
+
+// --- Volume Delta Absorption ---
+float vol_delta_pct_floor = input.float(13.0, "Absorption: Min Delta % of Total Volume", minval=0.0, maxval=100.0, step=0.5, group=G_STRAT)
+
+int   primed_expiry = input.int(7, "PRIMED Phase Expiry (5M Bars)",  minval=1,   maxval=30,  group=G_STRAT)
+
+// --- CMO Velocity Signal ---
+int   cmo_length = input.int(5, "CMO Length (5M Bars)",              minval=3,   maxval=30,  group=G_STRAT)
+
+// --- Risk & Sizing ---
+float account_risk_usd = input.float(100.0, "Risk per Trade ($ USD)", minval=1.0, group=G_STRAT)
+float max_lot_cap      = input.float(2.75,  "Maximum Lot Size Cap",   minval=0.01, maxval=10.0, step=0.01, group=G_STRAT)
+
+// --- Take Profit & Breakeven ---
+float tp_r_mult = input.float(1.1, "Take Profit (× R)",       minval=0.05, maxval=10.0, step=0.05, group=G_STRAT)
+float be_r_mult = input.float(10.0, "Breakeven Trigger (× R)", minval=0.5,  maxval=10.0, step=0.25, group=G_STRAT)
+
+// --- ATR Stop-Loss Buffer ---
+int   atr_length   = input.int(14,    "SL Buffer: ATR Length (1H Bars)",  minval=1,   maxval=50,   group=G_STRAT)
+float atr_mult     = input.float(0.15, "SL Buffer: ATR Multiplier",       minval=0.01, maxval=5.0,  step=0.01, group=G_STRAT)
+float atr_min_pips = input.float(1.0,  "SL Buffer: Minimum Floor (Pips)", minval=0.1,  maxval=10.0, step=0.1,  group=G_STRAT)
+
+// --- Tight Consolidation Filter ---
+bool  use_vol_filter   = input.bool(false,  "Enable Tight Consolidation Filter",                      group=G_STRAT)
+int   vol_lookback_hrs = input.int(120,    "Filter Lookback (True 1H Bars · Default 5 Days)",        minval=10, group=G_STRAT)
+float vol_percentile   = input.float(15.0, "Squeeze Compression Floor (Percentile)", minval=1.0, maxval=50.0, step=0.5, group=G_STRAT)
+
+// --- Daily SMA Filter ---
+bool  use_d_sma_filter = input.bool(true, "Enable Daily SMA Filter",          group=G_STRAT)
+int   d_sma_length     = input.int(6,     "Daily SMA Length (Calendar Days)", minval=1, maxval=200, group=G_STRAT)
+
+// --- Band-Walking Filter ---
+bool  use_walk_filter = input.bool(true,  "Enable Band-Walking Filter",           group=G_STRAT)
+float walk_inc_threshold = input.float(0.95, "Band-Walk: Increment Threshold (%B)", minval=0.50, maxval=1.00, step=0.01, group=G_STRAT)
+float walk_dec_threshold = input.float(0.85, "Band-Walk: Decay Threshold (%B)",     minval=0.50, maxval=1.00, step=0.01, group=G_STRAT)
+float walk_upper_inc = walk_inc_threshold
+float walk_lower_inc = 1.0 - walk_inc_threshold
+float walk_upper_dec = walk_dec_threshold
+float walk_lower_dec = 1.0 - walk_dec_threshold
+int   walk_n          = input.int(2,      "Activation Count (1H Bars)",           minval=1,    maxval=10,              group=G_STRAT)
+
+// ─── Visual Toggles ───────────────────────────────────────────────────────────
+var string G_VIS = "Visuals & Debug Controls"
+bool show_bar_count  = input.bool(true, "Show Bar Countdown Text (x/10)",                  group=G_VIS)
+bool show_m2_labels  = input.bool(true, "Show State Transition Labels (ARMED, PRIMED, etc.)", group=G_VIS)
+bool show_resets     = input.bool(true, "Show Reset Labels (RESET, REGRESS, RESET→IDLE)",  group=G_VIS)
+bool show_entry_sig  = input.bool(true, "Show Green 'ENTRY SIGNAL' Badges",                group=G_VIS)
+bool show_trade_lbls = input.bool(true, "Show Trade Execution Labels (Entry/Exit)",        group=G_VIS)
+bool show_r_label    = input.bool(true, "Show Live Floating R-Multiple",                   group=G_VIS)
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M1] MTF DATA LAYER
+// ═══════════════════════════════════════════════════════════════════════════════
+
+f_bb(float src, int len, float mult) =>
+    float basis = ta.sma(src, len)
+    float dev   = mult * ta.stdev(src, len)
+    [basis + dev, basis, basis - dev]
+
+// 1H BB — gaps_on + lookahead_off with fill-forward (identical to indicator)
+[_h1u, _h1m, _h1l] = request.security(
+     syminfo.tickerid, "60",
+     f_bb(close, BB_LEN, BB_MULT),
+     barmerge.gaps_on, barmerge.lookahead_off)
+
+bool  h1_new_bar = not na(_h1u)
+var float h1_upper = na
+var float h1_basis = na
+var float h1_lower = na
+h1_upper := h1_new_bar ? _h1u : h1_upper
+h1_basis := h1_new_bar ? _h1m : h1_basis
+h1_lower := h1_new_bar ? _h1l : h1_lower
+
+// 30M BB — same fetch methodology
+[_m30u, _m30m, _m30l] = request.security(
+     syminfo.tickerid, "30",
+     f_bb(close, BB_LEN, BB_MULT),
+     barmerge.gaps_on, barmerge.lookahead_off)
+
+bool  m30_new_bar = not na(_m30u)
+var float m30_upper = na
+var float m30_basis = na
+var float m30_lower = na
+m30_upper := m30_new_bar ? _m30u : m30_upper
+m30_basis := m30_new_bar ? _m30m : m30_basis
+m30_lower := m30_new_bar ? _m30l : m30_lower
+
+// ─── 1H Historical Bandwidth Percentile Engine ────────────────────────────────
+var float[] h1_bw_history = array.new_float(0)
+float current_h1_bw = not na(h1_basis) and h1_basis > 0.0 ? (h1_upper - h1_lower) / h1_basis : na
+
+// h1_new_bar is true exactly once per 1H close — safe single-fire detection
+if h1_new_bar and not na(current_h1_bw)
+    array.push(h1_bw_history, current_h1_bw)
+    if array.size(h1_bw_history) > vol_lookback_hrs
+        array.shift(h1_bw_history)
+
+float h1_bw_floor      = array.size(h1_bw_history) >= math.min(20, vol_lookback_hrs) ? array.percentile_linear_interpolation(h1_bw_history, vol_percentile) : na
+bool  is_consolidating = use_vol_filter and not na(current_h1_bw) and not na(h1_bw_floor) and (current_h1_bw <= h1_bw_floor)
+
+// ─── Band-Walking Filter Engine ───────────────────────────────────────────────
+//  %B measures where the 1H close sits within the 1H bands.
+//    0.0 = at the lower band · 1.0 = at the upper band
+//    Values above 1.0 or below 0.0 mean price is outside the bands entirely.
+//  Scores update only on h1_new_bar — exactly once per 1H close.
+//  Upper score tracks persistent upper-band hugging (blocks shorts).
+//  Lower score tracks persistent lower-band hugging (blocks longs).
+
+float _h1c_raw = request.security(syminfo.tickerid, "60", close, barmerge.gaps_on, barmerge.lookahead_off)
+var float h1_close = na
+h1_close := not na(_h1c_raw) ? _h1c_raw : h1_close
+
+// ─── Daily SMA — Premium / Discount Filter ────────────────────────────────────
+float _d_sma_raw   = request.security(syminfo.tickerid, "D", ta.sma(close, d_sma_length), barmerge.gaps_on, barmerge.lookahead_off)
+float _d_close_raw = request.security(syminfo.tickerid, "D", close,                        barmerge.gaps_on, barmerge.lookahead_off)
+
+var float d_sma   = na
+var float d_close = na
+d_sma   := not na(_d_sma_raw)   ? _d_sma_raw   : d_sma
+d_close := not na(_d_close_raw) ? _d_close_raw : d_close
+
+float h1_band_width = h1_upper - h1_lower
+float h1_pct_b      = h1_band_width > 0.0 and not na(h1_close) ? (h1_close - h1_lower) / h1_band_width : na
+
+var int upper_walk_score = 0
+var int lower_walk_score = 0
+
+if use_walk_filter and h1_new_bar and not na(h1_pct_b)
+    // Upper band walking score
+    if h1_pct_b >= walk_upper_inc
+        upper_walk_score := math.min(upper_walk_score + 1, 5)
+    else if h1_pct_b < walk_upper_dec
+        upper_walk_score := math.max(upper_walk_score - 1, 0)
+    // Lower band walking score
+    if h1_pct_b <= walk_lower_inc
+        lower_walk_score := math.min(lower_walk_score + 1, 5)
+    else if h1_pct_b > walk_lower_dec
+        lower_walk_score := math.max(lower_walk_score - 1, 0)
+
+bool upper_band_walking = use_walk_filter and upper_walk_score >= walk_n
+bool lower_band_walking = use_walk_filter and lower_walk_score >= walk_n
+
+// ─── Daily SMA Premium / Discount Filter ──────────────────────────────────────
+bool d_sma_long_ok  = not use_d_sma_filter or (not na(d_close) and not na(d_sma) and d_close < d_sma)
+bool d_sma_short_ok = not use_d_sma_filter or (not na(d_close) and not na(d_sma) and d_close > d_sma)
+
+// ─── 1H ATR — Dynamic Stop-Loss Buffer ────────────────────────────────────────
+//  Fetched at the 1H timeframe using the same lookahead-safe fill-forward pattern.
+//  sl_buffer is the price-unit offset applied beyond sl_anchor at entry time only.
+//  The state machine never sees sl_buffer — sl_anchor stays a raw clean wick price.
+//  Fallback: if h1_atr is not yet available (warmup), pip_floor is used instead.
+float _h1_atr_raw = request.security(
+     syminfo.tickerid, "60",
+     ta.atr(atr_length),
+     barmerge.gaps_on, barmerge.lookahead_off)
+
+var float h1_atr = na
+h1_atr := not na(_h1_atr_raw) ? _h1_atr_raw : h1_atr
+
+float pip_floor = atr_min_pips * syminfo.mintick * 10.0
+float sl_buffer = not na(h1_atr) ? math.max(h1_atr * atr_mult, pip_floor) : pip_floor
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M3] SIGNAL DETECTION (Native TV Library Integration)
+// ═══════════════════════════════════════════════════════════════════════════════
+
+var string lowerTimeframe = switch
+    timeframe.isseconds  => "1S"
+    timeframe.isintraday => "1"
+    timeframe.isdaily    => "5"
+    => "60"
+
+[openVolume, maxVolume, minVolume, lastVolume] = ta.requestVolumeDelta(lowerTimeframe)
+float intrabar_delta = lastVolume
+
+// CMO — exact reference implementation (length 5, source close)
+float momm     = ta.change(close)
+float cmo_m1   = momm >= 0.0 ? momm : 0.0
+float cmo_m2   = momm >= 0.0 ? 0.0 : -momm
+float cmo_sm1  = math.sum(cmo_m1, cmo_length)
+float cmo_sm2  = math.sum(cmo_m2, cmo_length)
+float chandeMO = 100.0 * (cmo_sm1 - cmo_sm2) / (cmo_sm1 + cmo_sm2)
+
+// Extreme — wick pierce of 1H BB (intrabar live + confirmed variants)
+bool h1_bands_valid   = not na(h1_upper) and not na(h1_lower)
+bool pierce_bull_live = h1_bands_valid and (low  < h1_lower)
+bool pierce_bear_live = h1_bands_valid and (high > h1_upper)
+bool sig_extreme_bull = pierce_bull_live and barstate.isconfirmed
+bool sig_extreme_bear = pierce_bear_live and barstate.isconfirmed
+
+// Absorption — delta opposes candle direction + optional intensity threshold
+//  delta_ratio  : |net delta| / total bar volume → proportion of volume that is net imbalanced
+//  delta_pct_met: passes when filter is off (any opposing delta qualifies) OR when
+//                 the ratio meets the user-defined floor (institutional-grade imbalance)
+bool  delta_valid        = not na(intrabar_delta)
+float delta_ratio        = delta_valid and volume > 0 ? math.abs(intrabar_delta) / volume : 0.0
+bool  delta_pct_met      = delta_ratio >= vol_delta_pct_floor / 100.0
+bool sig_absorption_bull = barstate.isconfirmed and delta_valid and delta_pct_met and (close > open) and (intrabar_delta < 0)
+bool sig_absorption_bear = barstate.isconfirmed and delta_valid and delta_pct_met and (close < open) and (intrabar_delta > 0)
+
+// CMO cross signals — zero-cross kept for history buffer only
+bool raw_cmo_cross_bull = ta.crossover(chandeMO,  0)
+bool raw_cmo_cross_bear = ta.crossunder(chandeMO, 0)
+bool raw_cmo_entry_bull = ta.crossover(chandeMO,  5.0)
+bool raw_cmo_entry_bear = ta.crossunder(chandeMO, -5.0)
+bool sig_cmo_entry_bull = barstate.isconfirmed and raw_cmo_entry_bull
+bool sig_cmo_entry_bear = barstate.isconfirmed and raw_cmo_entry_bear
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M2] STATE MACHINE CORE — Variable Declarations
+// ═══════════════════════════════════════════════════════════════════════════════
+
+var int   state        = 0
+var int   direction    = 0
+var float sl_anchor    = na
+var int   bar_count    = 0
+var bool  entry_signal = false
+
+var bool debug_initial_armed = false
+var bool debug_sl_reset      = false
+var bool debug_regression    = false
+var bool debug_primed        = false
+var bool debug_entry         = false
+var bool debug_expired       = false
+var bool debug_idle_reset    = false
+
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M5] RISK ENGINE — Variable Declarations
+// ═══════════════════════════════════════════════════════════════════════════════
+
+var bool  mock_active          = false
+var bool  pending_entry        = false
+var int   mock_direction       = 0
+var float mock_entry           = na
+var float mock_sl              = na
+var float mock_sl_init         = na
+var float mock_tp              = na
+var float mock_r               = na
+var float mock_be_level        = na
+var bool  mock_be_active       = false
+var float mock_exit_r          = na
+var float mock_lots            = 0.0
+
+var int   entry_save_direction = 0
+var float entry_save_sl_anchor = na
+var float entry_save_sl_buffer = na
+
+var bool  mock_exit_tp       = false
+var bool  mock_exit_sl       = false
+var bool  debug_entry_filled = false
+var bool primed_cmo_gate = false
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M6] STRATEGY ENGINE — Variable Declarations
+// ═══════════════════════════════════════════════════════════════════════════════
+
+var float strat_sl_init   = na
+var float strat_tp        = na
+var bool  strat_be_active = false
+var float alert_entry_lots = 0.0
+
+// ═══════════════════════════════════════════════════════════════════════════════
+//  MAIN PROCESSING BLOCK
+// ═══════════════════════════════════════════════════════════════════════════════
+
+if barstate.isconfirmed
+
+    // ── Reset all single-bar flags ─────────────────────────────────────────────
+    entry_signal         := false
+    debug_initial_armed  := false
+    debug_sl_reset       := false
+    debug_regression     := false
+    debug_primed         := false
+    debug_entry          := false
+    debug_expired        := false
+    debug_idle_reset     := false
+    mock_exit_tp         := false
+    mock_exit_sl         := false
+    debug_entry_filled   := false
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  [M2] STATE MACHINE
+    // ─────────────────────────────────────────────────────────────────────────
+
+    if state == STATE_LOCKED
+        bool close_inside = h1_bands_valid and (close > h1_lower) and (close < h1_upper)
+        if close_inside
+            state            := STATE_IDLE
+            direction        := 0
+            sl_anchor        := na
+            bar_count        := 0
+            debug_idle_reset := true
+
+    else if state == STATE_IDLE
+        if sig_extreme_bull and not is_consolidating and not lower_band_walking and d_sma_long_ok
+            direction           := 1
+            sl_anchor           := low
+            bar_count           := 0
+            state               := STATE_ARMED
+            debug_initial_armed := true
+        else if sig_extreme_bear and not is_consolidating and not upper_band_walking and d_sma_short_ok
+            direction           := -1
+            sl_anchor           := high
+            bar_count           := 0
+            state               := STATE_ARMED
+            debug_initial_armed := true
+
+    else if state == STATE_ARMED
+        bool armed_new_extreme = (direction ==  1 and low  < sl_anchor) or
+                                 (direction == -1 and high > sl_anchor)
+        bool armed_absorption  = (direction ==  1 and sig_absorption_bull) or
+                                 (direction == -1 and sig_absorption_bear)
+
+        if armed_new_extreme
+            sl_anchor      := direction == 1 ? low : high
+            bar_count      := 0
+            debug_sl_reset := true
+
+        else if armed_absorption
+            state            := STATE_PRIMED
+            bar_count        := 0
+            primed_cmo_gate  := false
+            debug_primed     := true
+
+        else if bar_count >= armed_expiry
+            state          := STATE_LOCKED
+            debug_expired  := true
+
+        else
+            bar_count      += 1
+
+    else if state == STATE_PRIMED
+        if direction == 1 and chandeMO < -5.0
+            primed_cmo_gate := true
+        else if direction == -1 and chandeMO > 5.0
+            primed_cmo_gate := true
+
+        bool primed_new_extreme = (direction ==  1 and low  < sl_anchor) or
+                                  (direction == -1 and high > sl_anchor)
+        bool primed_cmo_cross   = primed_cmo_gate and (
+                                  (direction ==  1 and sig_cmo_entry_bull) or
+                                  (direction == -1 and sig_cmo_entry_bear))
+
+        if primed_new_extreme
+            sl_anchor        := direction == 1 ? low : high
+            bar_count        := 0
+            state            := STATE_ARMED
+            primed_cmo_gate  := false
+            debug_regression := true
+
+        else if primed_cmo_cross
+            entry_signal     := true
+            state            := STATE_LOCKED
+            debug_entry      := true
+
+        else if bar_count >= primed_expiry
+            state            := STATE_LOCKED
+            debug_expired    := true
+
+        else
+            bar_count        += 1
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  [M5-A] Queue mock fill + IMMEDIATELY fire Native Entry on CMO cross bar (N)
+    // ─────────────────────────────────────────────────────────────────────────
+    if entry_signal and not mock_active and not pending_entry
+        pending_entry          := true
+        entry_save_direction   := direction
+        entry_save_sl_anchor   := sl_anchor
+        entry_save_sl_buffer   := sl_buffer
+
+        // Calculate size on signal bar close to prepare native order for next bar open
+        float temp_mock_sl     = direction == 1 ? sl_anchor - sl_buffer : sl_anchor + sl_buffer
+        float temp_mock_r      = math.abs(close - temp_mock_sl)
+        float risk_points      = temp_mock_r / syminfo.mintick
+        float raw_lots         = (risk_points > 0.0 and syminfo.pointvalue > 0.0) ? (account_risk_usd / (risk_points * syminfo.pointvalue)) : 0.0
+        float temp_lots        = math.floor(raw_lots * 100.0) / 100.0
+        
+        if temp_lots > max_lot_cap
+            temp_lots := max_lot_cap
+
+        alert_entry_lots      := temp_lots
+        float m6_units         = temp_lots * 100000.0
+
+        // Fire native order instantly so it fills exactly at the open of Bar N+1
+        if m6_units > 0.0
+            if direction == 1
+                strategy.entry("Long",  strategy.long,  qty=m6_units, comment="Long Entry")
+            else
+                strategy.entry("Short", strategy.short, qty=m6_units, comment="Short Entry")
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  [M5-B] Fill pending mock parameters at THIS bar's open (N+1)
+    // ─────────────────────────────────────────────────────────────────────────
+    if pending_entry and not mock_active and not entry_signal
+        mock_direction     := entry_save_direction
+        mock_entry         := open
+        mock_sl            := mock_direction == 1 ? entry_save_sl_anchor - entry_save_sl_buffer
+                                                  : entry_save_sl_anchor + entry_save_sl_buffer
+        mock_sl_init       := mock_sl
+        mock_r             := math.abs(mock_entry - mock_sl_init)
+        mock_tp            := mock_direction == 1 ? mock_entry + tp_r_mult * mock_r
+                                                  : mock_entry - tp_r_mult * mock_r
+        mock_be_level      := mock_direction == 1 ? mock_entry + be_r_mult * mock_r
+                                                  : mock_entry - be_r_mult * mock_r
+        mock_be_active     := false
+        mock_active        := true
+        pending_entry      := false
+        debug_entry_filled := true
+
+        // Re-sync exact final lot sizes for visual box accuracy
+        float risk_points  = mock_r / syminfo.mintick
+        float raw_lots     = (risk_points > 0.0 and syminfo.pointvalue > 0.0) ? (account_risk_usd / (risk_points * syminfo.pointvalue)) : 0.0
+        mock_lots          := math.floor(raw_lots * 100.0) / 100.0
+        if mock_lots > max_lot_cap
+            mock_lots := max_lot_cap
+
+        // Synchronize strategy variables cleanly 
+        strat_sl_init     := mock_sl
+        strat_tp          := mock_tp
+        strat_be_active   := false
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  [M5-C] Take Profit is fixed at entry — no update needed
+    // ─────────────────────────────────────────────────────────────────────────
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  [M5-D] Breakeven trail (+2R trigger) — Mock system
+    // ─────────────────────────────────────────────────────────────────────────
+    if mock_active and not mock_be_active and not na(mock_be_level)
+        bool be_long  = mock_direction ==  1 and high >= mock_be_level
+        bool be_short = mock_direction == -1 and low  <= mock_be_level
+        if be_long or be_short
+            mock_sl        := mock_entry
+            mock_be_active := true
+
+    // ═══════════════════════════════════════════════════════════════════════════════
+    //  [M5-E] Exit checks & [M6] STRATEGY EXIT MANAGEMENT (Symmetry Sync Version)
+    // ═══════════════════════════════════════════════════════════════════════════════
+    var int last_closed_count = 0
+
+    // Force strict alignment: If the native engine closed a trade on this bar, sync instantly
+    if strategy.closedtrades > last_closed_count
+        int last_index = strategy.closedtrades - 1
+        float exit_p   = strategy.closedtrades.exit_price(last_index)
+        float ent_p    = strategy.closedtrades.entry_price(last_index)
+        
+        // Calculate exact R multiple achieved from native performance data
+        mock_exit_r  := (exit_p - ent_p) * mock_direction / (mock_r > 0 ? mock_r : syminfo.mintick)
+        
+        // Check what truly caused the native exit
+        if mock_direction == 1
+            if exit_p >= mock_tp - (syminfo.mintick * 2) // Close enough to TP target
+                mock_exit_tp := true
+            else
+                mock_exit_sl := true
+        else
+            if exit_p <= mock_tp + (syminfo.mintick * 2)
+                mock_exit_tp := true
+            else
+                mock_exit_sl := true
+
+        // Reset tracking states immediately on the exact bar of termination
+        mock_active       := false
+        strat_sl_init     := na
+        strat_tp          := na
+        strat_be_active   := false
+        last_closed_count := strategy.closedtrades
+
+    // Update historical tracking buffer safely if no trades active
+    if strategy.position_size == 0
+        last_closed_count := strategy.closedtrades
+
+    // Execute Native Orders with protected stop updates
+    if strategy.position_size != 0
+        float ep = strategy.position_size != 0 ? strategy.opentrades.entry_price(0) : na
+        float strat_r_live = not na(ep) and not na(strat_sl_init) ? math.abs(ep - strat_sl_init) : na
+
+        if not strat_be_active and not na(strat_r_live) and strat_r_live > 0.0
+            bool be_long  = strategy.position_size > 0 and high >= ep + be_r_mult * strat_r_live
+            bool be_short = strategy.position_size < 0 and low  <= ep - be_r_mult * strat_r_live
+            if be_long or be_short
+                strat_be_active := true
+
+        // Insulate active stop valuation against empty variable leakage
+        float active_stop = na
+        if not na(strat_sl_init)
+            active_stop := strat_be_active and not na(ep) ? ep : strat_sl_init
+
+        if strategy.position_size > 0
+            strategy.exit("Exit Long",  from_entry="Long",  qty=strategy.position_size, stop=active_stop, limit=strat_tp, comment="Long Exit")
+        else if strategy.position_size < 0
+            strategy.exit("Exit Short", from_entry="Short", qty=math.abs(strategy.position_size), stop=active_stop, limit=strat_tp, comment="Short Exit")
+            
+// ═══════════════════════════════════════════════════════════════════════════════
+//  [M4] VISUAL LAYER
+// ═══════════════════════════════════════════════════════════════════════════════
+plot(h1_upper, "1H Upper", color=color.new(color.red,   0), linewidth=2)
+plot(h1_basis, "1H Basis", color=color.new(color.blue, 40), linewidth=1, display=display.none)
+plot(h1_lower, "1H Lower", color=color.new(color.green, 0), linewidth=2)
+
+plot(m30_upper, "30M Upper", color=color.new(color.orange, 30), linewidth=1)
+plot(m30_basis, "30M Basis", color=color.new(color.purple, 50), linewidth=1, display=display.none)
+plot(m30_lower, "30M Lower", color=color.new(color.teal,   30), linewidth=1)
+
+color c_entry_lbl   = color.new(color.blue,   0)
+color c_tp_exit_lbl = color.new(color.green, 10)
+color c_sl_exit_lbl = color.new(color.red,    0)
+color c_be_exit_lbl = color.new(color.gray,  20)
+color c_r_pos       = color.new(color.green,  0)
+color c_r_neg       = color.new(color.red,    0)
+
+plot(mock_active and not mock_be_active ? mock_sl : na, "Mock SL (Initial)",   color=color.new(color.red,   20), linewidth=1, style=plot.style_linebr)
+plot(mock_active and     mock_be_active ? mock_sl : na, "Mock SL (Breakeven)", color=color.new(color.gray,  10), linewidth=1, style=plot.style_linebr)
+plot(mock_active                        ? mock_tp : na, "Mock TP",             color=color.new(color.green, 20), linewidth=1, style=plot.style_linebr)
+
+plot(use_d_sma_filter ? d_sma : na, "Daily SMA Filter", color=color.new(color.white, 0), linewidth=1)
+
+var line  sl_line = na
+var label r_label = na
+
+if barstate.isconfirmed
+
+    if (state == STATE_ARMED or state == STATE_PRIMED) and not na(sl_anchor) and not mock_active
+        if na(sl_line)
+            sl_line := line.new(
+                 bar_index, sl_anchor,
+                 bar_index + 1, sl_anchor,
+                 extend = extend.right,
+                 color  = color.new(color.yellow, 0),
+                 width  = 1,
+                 style  = line.style_dashed)
+        else
+            line.set_y1(sl_line, sl_anchor)
+            line.set_y2(sl_line, sl_anchor)
+    else
+        if not na(sl_line)
+            line.delete(sl_line)
+            sl_line := na
+
+    if not na(r_label)
+        label.delete(r_label)
+        r_label := na
+    if show_r_label and mock_active and not na(mock_r) and mock_r > 0.0
+        float  live_r = (close - mock_entry) * mock_direction / mock_r
+        color  r_col  = live_r >= 0.0 ? c_r_pos : c_r_neg
+        r_label := label.new(
+             bar_index, close,
+             "R: " + str.tostring(live_r, "#.##"),
+             style     = label.style_label_left,
+             color     = r_col,
+             textcolor = color.white,
+             size      = size.normal)
+
+    if show_trade_lbls and debug_entry_filled
+        string fill_dir = mock_direction == 1 ? "▲ LONG" : "▼ SHORT"
+        float  buffer_in_pips = sl_buffer / (syminfo.mintick * 10.0)
+        string fill_txt = fill_dir + " @ "  + str.tostring(mock_entry,     "#.#####") +
+                          "\nSL: "           + str.tostring(mock_sl,        "#.#####") +
+                          "\n1R = "          + str.tostring(mock_r,         "#.#####") +
+                          "\nBUFFER: "       + str.tostring(buffer_in_pips, "#.##") + " pips" +
+                          "\nMT5 LOTS: "     + str.tostring(mock_lots,      "#.##")
+        label.new(
+             bar_index, mock_entry,
+             fill_txt,
+             style     = label.style_label_right,
+             color     = c_entry_lbl,
+             textcolor = color.white,
+             size=size.small)
+
+    if show_trade_lbls and mock_exit_tp
+        string tp_txt = "TP EXIT  +" + str.tostring(mock_exit_r, "#.##") + "R"
+        if mock_direction == 1
+            label.new(bar_index, mock_tp, tp_txt, style=label.style_label_down, color=c_tp_exit_lbl, textcolor=color.white, size=size.small)
+        else
+            label.new(bar_index, mock_tp, tp_txt, style=label.style_label_up,   color=c_tp_exit_lbl, textcolor=color.white, size=size.small)
+
+    if show_trade_lbls and mock_exit_sl
+        bool   is_be       = mock_be_active
+        string exit_prefix = is_be ? "BE EXIT  " : "SL EXIT  "
+        string exit_txt    = exit_prefix + str.tostring(mock_exit_r, "#.##") + "R"
+        color  exit_col    = is_be ? c_be_exit_lbl : c_sl_exit_lbl
+        if mock_direction == 1
+            label.new(bar_index, mock_sl, exit_txt, style=label.style_label_up,   color=exit_col, textcolor=color.white, size=size.small)
+        else
+            label.new(bar_index, mock_sl, exit_txt, style=label.style_label_down, color=exit_col, textcolor=color.white, size=size.small)
+
+    bool any_debug_label = debug_initial_armed or debug_sl_reset  or debug_regression or
+                           debug_primed        or debug_entry     or debug_expired    or
+                           debug_idle_reset
+
+    if show_bar_count and not any_debug_label and not mock_active
+        if state == STATE_ARMED
+            label.new(bar_index, high, "A:" + str.tostring(bar_count) + "/" + str.tostring(armed_expiry), style=label.style_none, textcolor=color.new(color.orange, 0), size=size.tiny)
+        else if state == STATE_PRIMED
+            label.new(bar_index, low,  "P:" + str.tostring(bar_count) + "/" + str.tostring(primed_expiry), style=label.style_none, textcolor=color.new(color.aqua,   0), size=size.tiny)
+
+    if not mock_active
+        if show_m2_labels and debug_initial_armed
+            label.new(bar_index, high, "ARMED",       style=label.style_label_down, color=color.new(color.orange,  0), textcolor=color.white, size=size.small)
+
+        if show_resets and debug_sl_reset
+            label.new(bar_index, high, "RESET",       style=label.style_label_down, color=color.new(color.orange, 50), textcolor=color.white, size=size.tiny)
+
+        if show_resets and debug_regression
+            label.new(bar_index, high, "REGRESS→ARM", style=label.style_label_down, color=color.new(color.orange,  0), textcolor=color.white, size=size.small)
+
+        if show_m2_labels and debug_primed
+            label.new(bar_index, low,  "PRIMED",      style=label.style_label_up,   color=color.new(color.blue,    0), textcolor=color.white, size=size.small)
+
+        if show_entry_sig and debug_entry
+            string entry_dir  = direction == 1 ? "▲ LONG" : "▼ SHORT"
+            string entry_text = "ENTRY SIGNAL\n" + entry_dir + "\nSL Ref: " + str.tostring(sl_anchor, "#.#####")
+            label.new(bar_index, low, entry_text, style=label.style_label_up, color=color.new(color.lime, 0), textcolor=color.black, size=size.normal)
+
+        if show_m2_labels and debug_expired
+            label.new(bar_index, high, "EXPIRED",     style=label.style_label_down, color=color.new(color.red,     0), textcolor=color.white, size=size.small)
+
+        if show_resets and debug_idle_reset
+            label.new(bar_index, low,  "RESET→IDLE",  style=label.style_label_up,   color=color.new(color.gray,   20), textcolor=color.white, size=size.tiny)
+
+/// ═══════════════════════════════════════════════════════════════════════════════
+//  [ALERTS] Strategy Notifications
+// ═══════════════════════════════════════════════════════════════════════════════
+if barstate.isconfirmed
+    if debug_entry
+        float  a_sl   = direction == 1 ? sl_anchor - sl_buffer : sl_anchor + sl_buffer
+        float  a_r    = math.abs(close - a_sl)
+        float  a_tp   = direction == 1 ? close + tp_r_mult * a_r : close - tp_r_mult * a_r
+        string pc_cmd = direction == 1 ? "buy" : "sell"
+        alert("[REDACTED]," + pc_cmd + ",AUDUSD" +
+              ",sl="    + str.tostring(a_sl,  "#.#####") +
+              ",tp="    + str.tostring(a_tp,  "#.#####") +
+              ",risk=1",
+              alert.freq_once_per_bar_close)
+    if mock_exit_tp
+        alert("TP Hit", alert.freq_once_per_bar_close)
+    if mock_exit_sl
+        alert(mock_be_active ? "BE Exit" : "SL Hit", alert.freq_once_per_bar_close)

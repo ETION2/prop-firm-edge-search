@@ -1,0 +1,599 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MR+ME Signal Testing — Stage 1 Results Log</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:wght@300;400;500;600&display=swap">
+<style>
+  :root {
+    --bg:        #0d0f14;
+    --surface:   #161a24;
+    --surface2:  #1e2535;
+    --border:    #2a3448;
+    --accent:    #00d4a1;
+    --accent2:   #3b82f6;
+    --warn:      #f5c842;
+    --danger:    #ef4444;
+    --text:      #e2e8f0;
+    --muted:     #7a8da8;
+    --faint:     #3a4a60;
+    --mono:      'IBM Plex Mono', monospace;
+    --sans:      'IBM Plex Sans', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 0 0 80px;
+  }
+
+  /* ── Header ── */
+  .doc-header {
+    background: var(--surface);
+    border-bottom: 1px solid var(--border);
+    padding: 36px 48px 28px;
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    gap: 24px;
+  }
+  .doc-header .left .eyebrow {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--accent);
+    text-transform: uppercase;
+    margin-bottom: 6px;
+  }
+  .doc-header h1 {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1.3;
+  }
+  .doc-header .meta {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    text-align: right;
+    line-height: 1.8;
+  }
+  .badge {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    padding: 3px 9px;
+    border-radius: 3px;
+    font-weight: 500;
+  }
+  .badge-proceed { background: rgba(0,212,161,0.12); color: var(--accent); border: 1px solid rgba(0,212,161,0.3); }
+  .badge-warn    { background: rgba(245,200,66,0.12); color: var(--warn);   border: 1px solid rgba(245,200,66,0.3); }
+  .badge-neutral { background: rgba(59,130,246,0.12); color: var(--accent2);border: 1px solid rgba(59,130,246,0.3); }
+
+  /* ── Layout ── */
+  .container {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 0 48px;
+  }
+
+  section {
+    margin-top: 40px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.14em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 14px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .section-title .num {
+    color: var(--faint);
+  }
+
+  p {
+    color: var(--text);
+    font-size: 13.5px;
+    margin-bottom: 10px;
+    max-width: 720px;
+  }
+  p.muted { color: var(--muted); font-size: 12.5px; }
+
+  /* ── Stat tiles ── */
+  .stat-row {
+    display: flex;
+    gap: 12px;
+    flex-wrap: wrap;
+    margin-top: 18px;
+  }
+  .stat-tile {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 16px 20px;
+    min-width: 140px;
+    flex: 1;
+  }
+  .stat-tile .label {
+    font-family: var(--mono);
+    font-size: 9px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--muted);
+    margin-bottom: 6px;
+  }
+  .stat-tile .value {
+    font-family: var(--mono);
+    font-size: 22px;
+    font-weight: 600;
+    color: var(--text);
+    line-height: 1;
+  }
+  .stat-tile .value.accent { color: var(--accent); }
+  .stat-tile .value.warn   { color: var(--warn); }
+  .stat-tile .value.blue   { color: var(--accent2); }
+  .stat-tile .sub {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--muted);
+    margin-top: 4px;
+  }
+
+  /* ── Tables ── */
+  .tbl-wrap { overflow-x: auto; margin-top: 16px; }
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-family: var(--mono);
+    font-size: 12px;
+  }
+  th {
+    background: var(--surface2);
+    color: var(--muted);
+    font-weight: 500;
+    font-size: 10px;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    padding: 9px 14px;
+    text-align: right;
+    border-bottom: 1px solid var(--border);
+  }
+  th:first-child { text-align: left; }
+  td {
+    padding: 8px 14px;
+    text-align: right;
+    color: var(--text);
+    border-bottom: 1px solid rgba(42,52,72,0.5);
+    font-variant-numeric: tabular-nums;
+  }
+  td:first-child { text-align: left; color: var(--muted); }
+  tr:hover td { background: rgba(255,255,255,0.02); }
+  tr.highlight td { background: rgba(0,212,161,0.05); }
+  tr.highlight td:first-child { color: var(--accent); }
+  .peak { color: var(--accent) !important; font-weight: 600; }
+  .warn-cell { color: var(--warn) !important; }
+  .good-cell { color: var(--accent) !important; }
+
+  /* ── TP Curve bar ── */
+  .tp-bar-wrap {
+    margin-top: 18px;
+    display: flex;
+    flex-direction: column;
+    gap: 5px;
+  }
+  .tp-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .tp-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    width: 40px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .tp-bar-outer {
+    flex: 1;
+    background: var(--surface2);
+    border-radius: 2px;
+    height: 18px;
+    position: relative;
+  }
+  .tp-bar-inner {
+    height: 100%;
+    border-radius: 2px;
+    background: var(--faint);
+    transition: width 0.3s;
+  }
+  .tp-bar-inner.peak-bar { background: var(--accent); }
+  .tp-pf {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--muted);
+    width: 52px;
+    flex-shrink: 0;
+    text-align: right;
+  }
+  .tp-pf.peak-val { color: var(--accent); font-weight: 600; }
+
+  /* ── Callout boxes ── */
+  .callout {
+    border-left: 3px solid var(--border);
+    padding: 12px 16px;
+    margin-top: 16px;
+    background: var(--surface);
+    border-radius: 0 4px 4px 0;
+    font-size: 13px;
+    max-width: 720px;
+  }
+  .callout.proceed { border-color: var(--accent); }
+  .callout.warn    { border-color: var(--warn); }
+  .callout.info    { border-color: var(--accent2); }
+  .callout strong  { font-family: var(--mono); font-size: 12px; }
+
+  /* ── Param lock block ── */
+  .param-grid {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 10px;
+    margin-top: 16px;
+  }
+  .param-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 8px 16px;
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+  .param-chip .p-label { font-size: 9px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .param-chip .p-value { font-size: 16px; font-weight: 600; color: var(--accent); }
+  .param-chip.candidate .p-value { color: var(--warn); }
+  .param-chip.fixed .p-value { color: var(--text); }
+
+  /* ── Stage 2 preview ── */
+  .stage2-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 16px;
+  }
+  @media (max-width: 640px) { .stage2-grid { grid-template-columns: 1fr; } }
+  .stage2-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 5px;
+    padding: 16px;
+  }
+  .stage2-card .card-title {
+    font-family: var(--mono);
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent2);
+    margin-bottom: 10px;
+  }
+  .stage2-card p { max-width: 100%; font-size: 13px; }
+
+  /* ── Decision matrix ── */
+  .decision-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 10px 0;
+    border-bottom: 1px solid rgba(42,52,72,0.4);
+  }
+  .decision-row:last-child { border-bottom: none; }
+  .d-zone {
+    font-family: var(--mono);
+    font-size: 11px;
+    padding: 2px 8px;
+    border-radius: 3px;
+    flex-shrink: 0;
+    min-width: 100px;
+    text-align: center;
+  }
+  .d-zone.green { background: rgba(0,212,161,0.12); color: var(--accent); }
+  .d-zone.yellow{ background: rgba(245,200,66,0.12); color: var(--warn); }
+  .d-zone.red   { background: rgba(239,68,68,0.12);  color: var(--danger); }
+  .d-desc { font-size: 12.5px; color: var(--muted); padding-top: 1px; }
+
+  hr.divider { border: none; border-top: 1px solid var(--border); margin: 40px 0 0; }
+
+  .footer {
+    text-align: center;
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--faint);
+    padding-top: 24px;
+    letter-spacing: 0.08em;
+  }
+</style>
+</head>
+<body>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  HEADER                                               -->
+<!-- ══════════════════════════════════════════════════════ -->
+<div class="doc-header">
+  <div class="left">
+    <div class="eyebrow">MR+ME Strategy · AUDUSD · M5</div>
+    <h1>Stage 1 Signal Testing<br>Results Log</h1>
+    <div style="margin-top:12px; display:flex; gap:8px; flex-wrap:wrap;">
+      <span class="badge badge-proceed">S1 COMPLETE</span>
+      <span class="badge badge-neutral">BB PIERCE ANCHOR</span>
+      <span class="badge badge-warn">S2 PENDING</span>
+    </div>
+  </div>
+  <div class="meta">
+    Pair &nbsp;&nbsp;&nbsp;&nbsp;&nbsp; AUDUSD<br>
+    Timeframe &nbsp; M5 (H1 BB)<br>
+    IS Period &nbsp;&nbsp; 2021/01/01 – 2025/06/30<br>
+    OOS Period &nbsp; 2025/07/01 → present<br>
+    Logged &nbsp;&nbsp;&nbsp;&nbsp; 2026-09-09
+  </div>
+</div>
+
+<div class="container">
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 1 — OVERVIEW                                 -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">01</span> What Stage 1 Tests</div>
+  <p>Stage 1 isolates the <strong>BB pierce anchor</strong> — the first layer of the MR+ME signal chain. A Bollinger Band pierce on the H1 timeframe, detected on M5 bars, triggers the 3-state FSM (IDLE → ARMED → LOCKED). No VD absorption filter, no CMO extension gate, no trend or consolidation filters active.</p>
+  <p>The goal is not profitability. The goal is to confirm the BB pierce generates enough directional structure that subsequent layers (VD, CMO) have something real to build on. The kill condition is PF cluster &lt; 0.75. Proceed is PF cluster ≥ 0.90.</p>
+  <div class="callout proceed">
+    <strong>VERDICT: PROCEED TO STAGE 2.</strong> Final PF 0.976 at optimal parameters. WR statistically neutral relative to break-even (z = −0.37). Signal is not profitable in isolation but is not demonstrably losing either — VD only needs to tip a neutral signal, not rescue a losing one.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 2 — FINAL STATS                              -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">02</span> Final Result — Locked Parameters</div>
+
+  <div class="stat-row">
+    <div class="stat-tile">
+      <div class="label">Profit Factor</div>
+      <div class="value accent">0.976</div>
+      <div class="sub">Best cluster (LEN=34, MULT=2.6)</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">Trades (IS)</div>
+      <div class="value">1,161</div>
+      <div class="sub">~258 / year · ~5 / week</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">Win Rate</div>
+      <div class="value warn">28.1%</div>
+      <div class="sub">Break-even: 28.6% at 2.5R</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">WR Gap</div>
+      <div class="value blue">−0.5%</div>
+      <div class="sub">z = −0.37 (noise level)</div>
+    </div>
+    <div class="stat-tile">
+      <div class="label">p (positive edge)</div>
+      <div class="value">0.356</div>
+      <div class="sub">H1: WR &gt; BE · not significant</div>
+    </div>
+  </div>
+
+  <p style="margin-top:18px;" class="muted">WR of 28.1% is not alarming in isolation — it is the mathematically correct WR for a neutral signal at a 2.5R target (break-even = 28.6%). Once VD + CMO filter losing setups, WR is expected to rise substantially. The old full deployed strategy achieved ~60% WR across all layers; that figure is not comparable to BB alone.</p>
+
+  <div class="callout info" style="margin-top:14px;">
+    <strong>On z = −0.37:</strong> Less than half a standard deviation below break-even. Statistically indistinguishable from zero — the signal is neither demonstrably profitable nor demonstrably losing. This is the best possible Stage 1 starting point for a filter-based strategy.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 3 — TP SWEEP                                 -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">03</span> TP Sweep — V2 (LEN=34, MULT=2.5 anchored)</div>
+  <p>Swept TP_R_MULT from 1.2R to 2.9R in 0.1R steps with BB parameters temporarily fixed at LEN=34, MULT=2.5. Purpose: find the PF peak before locking BB parameters at fine resolution.</p>
+
+  <div class="tp-bar-wrap">
+    <!-- bars scaled to max PF = 0.9269 -->
+    <div class="tp-row"><span class="tp-label">1.2R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:89.4%"></div></div><span class="tp-pf">0.829</span></div>
+    <div class="tp-row"><span class="tp-label">1.3R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:91.5%"></div></div><span class="tp-pf">0.848</span></div>
+    <div class="tp-row"><span class="tp-label">1.4R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:92.7%"></div></div><span class="tp-pf">0.859</span></div>
+    <div class="tp-row"><span class="tp-label">1.5R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:93.6%"></div></div><span class="tp-pf">0.867</span></div>
+    <div class="tp-row"><span class="tp-label">1.6R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:95.5%"></div></div><span class="tp-pf">0.885</span></div>
+    <div class="tp-row"><span class="tp-label">1.7R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:95.0%"></div></div><span class="tp-pf">0.880</span></div>
+    <div class="tp-row"><span class="tp-label">1.8R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:96.2%"></div></div><span class="tp-pf">0.892</span></div>
+    <div class="tp-row"><span class="tp-label">1.9R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:98.5%"></div></div><span class="tp-pf">0.913</span></div>
+    <div class="tp-row"><span class="tp-label">2.0R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:97.7%"></div></div><span class="tp-pf">0.906</span></div>
+    <div class="tp-row"><span class="tp-label">2.1R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:97.5%"></div></div><span class="tp-pf">0.904</span></div>
+    <div class="tp-row"><span class="tp-label">2.2R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:97.9%"></div></div><span class="tp-pf">0.908</span></div>
+    <div class="tp-row"><span class="tp-label">2.3R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:98.0%"></div></div><span class="tp-pf">0.909</span></div>
+    <div class="tp-row"><span class="tp-label">2.4R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:97.9%"></div></div><span class="tp-pf">0.908</span></div>
+    <div class="tp-row"><span class="tp-label">2.5R</span><div class="tp-bar-outer"><div class="tp-bar-inner peak-bar" style="width:100%"></div></div><span class="tp-pf peak-val">0.927 ▲</span></div>
+    <div class="tp-row"><span class="tp-label">2.6R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:97.1%"></div></div><span class="tp-pf">0.900</span></div>
+    <div class="tp-row"><span class="tp-label">2.7R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:94.9%"></div></div><span class="tp-pf">0.880</span></div>
+    <div class="tp-row"><span class="tp-label">2.8R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:95.5%"></div></div><span class="tp-pf">0.885</span></div>
+    <div class="tp-row"><span class="tp-label">2.9R</span><div class="tp-bar-outer"><div class="tp-bar-inner" style="width:95.9%"></div></div><span class="tp-pf">0.889</span></div>
+  </div>
+  <p class="muted" style="margin-top:10px;">Clear peak at 2.5R. PF decelerates between 1.9→2.5R (+0.015 per 0.1R step) then drops sharply at 2.6R. TP_R_MULT = 2.5 locked for all subsequent stages.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 4 — BB PARAMETER SWEEP                       -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">04</span> BB Parameter Sweep — V3 (TP = 2.5R fixed)</div>
+  <p>Fine-resolution sweep: LEN 30–42 (step 1) × MULT 2.0–3.0 (step 0.1). 143 combinations. Identifies best LEN/MULT cluster at the confirmed TP.</p>
+
+  <div class="tbl-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Rank</th>
+          <th>BB_LEN</th>
+          <th>BB_MULT</th>
+          <th>PF</th>
+          <th>Trades</th>
+          <th>WR%</th>
+          <th>z</th>
+          <th>p(edge)</th>
+          <th>Note</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr class="highlight">
+          <td>1</td><td>34</td><td class="peak">2.60</td><td class="peak">0.9762</td><td>1,161</td><td>28.1%</td><td>−0.37</td><td>0.356</td><td style="color:var(--accent);font-size:11px;">PRIMARY</td>
+        </tr>
+        <tr>
+          <td>2</td><td>35</td><td>3.00</td><td>0.9717</td><td>798</td><td>27.9%</td><td>−0.47</td><td>0.319</td><td class="warn-cell" style="font-size:11px;">low count</td>
+        </tr>
+        <tr>
+          <td>3</td><td>38</td><td>3.00</td><td>0.9664</td><td>757</td><td>27.8%</td><td>−0.54</td><td>0.296</td><td class="warn-cell" style="font-size:11px;">low count</td>
+        </tr>
+        <tr>
+          <td>4</td><td>37</td><td>3.00</td><td>0.9640</td><td>765</td><td>27.7%</td><td>−0.56</td><td>0.288</td><td class="warn-cell" style="font-size:11px;">low count</td>
+        </tr>
+        <tr>
+          <td>5</td><td>38</td><td>2.90</td><td>0.9598</td><td>828</td><td>27.6%</td><td>−0.65</td><td>0.258</td><td></td>
+        </tr>
+        <tr>
+          <td>—</td><td>34</td><td class="good-cell">2.50</td><td class="good-cell">0.9269</td><td>1,249</td><td>27.0%</td><td>−1.19</td><td>0.117</td><td style="color:var(--warn);font-size:11px;">CANDIDATE</td>
+        </tr>
+        <tr>
+          <td>—</td><td>34</td><td class="warn-cell">2.70</td><td class="warn-cell">0.8870</td><td>1,114</td><td>26.3%</td><td>−1.92</td><td>0.027</td><td style="color:var(--danger);font-size:11px;">sens. drop</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="callout warn" style="margin-top:16px;">
+    <strong>MULT SENSITIVITY FLAG:</strong> LEN=34 shows a notable drop from MULT=2.6 (PF 0.976) to MULT=2.7 (PF 0.887) — a delta of 0.089. The same drop across LEN=33 and LEN=35 is −0.059 and −0.055, making the LEN=34 drop the steepest in the region. MULT=2.5 is the conservative fallback (PF 0.927). Both carry into Stage 2 for sanity-check.
+  </div>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 5 — LOCKED PARAMETERS                        -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">05</span> Parameters Entering Stage 2</div>
+  <p>The following parameters are confirmed from Stage 1. BB_MULT carries two candidates into Stage 2 for robustness validation.</p>
+
+  <div class="param-grid">
+    <div class="param-chip">
+      <span class="p-label">BB_LEN</span>
+      <span class="p-value">34</span>
+    </div>
+    <div class="param-chip candidate">
+      <span class="p-label">BB_MULT (primary)</span>
+      <span class="p-value">2.60</span>
+    </div>
+    <div class="param-chip candidate">
+      <span class="p-label">BB_MULT (sanity)</span>
+      <span class="p-value" style="color:var(--accent2);">2.50</span>
+    </div>
+    <div class="param-chip">
+      <span class="p-label">TP_R_MULT</span>
+      <span class="p-value">2.5R</span>
+    </div>
+    <div class="param-chip fixed">
+      <span class="p-label">ARMED_EXPIRY</span>
+      <span class="p-value" style="color:var(--text);">24</span>
+    </div>
+    <div class="param-chip fixed">
+      <span class="p-label">ATR_LEN</span>
+      <span class="p-value" style="color:var(--text);">14</span>
+    </div>
+    <div class="param-chip fixed">
+      <span class="p-label">ATR_MULT</span>
+      <span class="p-value" style="color:var(--text);">0.15</span>
+    </div>
+    <div class="param-chip fixed">
+      <span class="p-label">ATR_MIN_PIPS</span>
+      <span class="p-value" style="color:var(--text);">10</span>
+    </div>
+  </div>
+
+  <p class="muted" style="margin-top:14px;">Fixed params (ARMED_EXPIRY, ATR_*) remain unchanged at Stage 2. These were inherited from the confirmed-working baseline and are not swept until all signal layers are locked.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 6 — KILL / PROCEED DECISION FRAMEWORK        -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">06</span> Stage 1 Kill / Proceed Framework</div>
+  <div class="decision-row">
+    <div class="d-zone green">PF ≥ 0.90</div>
+    <div class="d-desc">Proceed to Stage 2. BB pierce generates sufficient structure for filter layers to act on.</div>
+  </div>
+  <div class="decision-row">
+    <div class="d-zone yellow">PF 0.75 – 0.90</div>
+    <div class="d-desc">Soft concern. Review entry definition (reversal bar trigger, SL anchor logic) before adding VD. Do not revise BB params — review the FSM implementation first.</div>
+  </div>
+  <div class="decision-row">
+    <div class="d-zone red">PF &lt; 0.75</div>
+    <div class="d-desc">Kill. BB pierce has no structural value on this pair. Try a different anchor (fractal, EMA cross, etc.) or revise the MR definition.</div>
+  </div>
+  <p class="muted" style="margin-top:12px;"><strong>Stage 1 result: PF 0.976 → PROCEED.</strong> Comfortably above the 0.90 threshold. The same framework applies to Stage 2: marginal PF contribution from adding VD is the test, not Stage 2 PF in isolation.</p>
+</section>
+
+<!-- ══════════════════════════════════════════════════════ -->
+<!--  SECTION 7 — STAGE 2 PREVIEW                          -->
+<!-- ══════════════════════════════════════════════════════ -->
+<section>
+  <div class="section-title"><span class="num">07</span> Stage 2 Preview — VD Absorption Gate</div>
+  <p>Stage 2 adds the Volume Delta (VD) absorption filter as the second layer of the signal chain. BB parameters and TP are now fixed; VD parameters become the new swept variables.</p>
+
+  <div class="stage2-grid">
+    <div class="stage2-card">
+      <div class="card-title">What VD Tests</div>
+      <p>Volume Delta measures whether real buying or selling pressure absorbed price at the BB extreme. A meaningful VD absorption signal means institutional/large flow is defending the extended level — consistent with mean reversion rather than trend continuation. The gate filters ARMED setups where the extension has no absorption, typically the false breakout entries that drove Stage 1 losses.</p>
+    </div>
+    <div class="stage2-card">
+      <div class="card-title">What Gets Swept</div>
+      <p>VD lookback window, VD threshold level, and direction condition (absorption vs. exhaustion framing). BB_LEN=34, TP=2.5R are fixed. BB_MULT will be tested at 2.5 and 2.6 separately as a sanity check on the MULT sensitivity identified in Stage 1.</p>
+    </div>
+    <div class="stage2-card">
+      <div class="card-title">What Counts as a Pass</div>
+      <p>Stage 2 PF must exceed Stage 1 PF (0.976) by a meaningful margin — VD must show positive marginal contribution. The combined PF should ideally cross 1.0 at Stage 2. If Stage 2 PF ≈ Stage 1 PF, VD is adding no signal and the layer is either incorrectly defined or structurally irrelevant for AUDUSD BB piercings.</p>
+    </div>
+    <div class="stage2-card">
+      <div class="card-title">Expected Trade Count</div>
+      <p>VD will reject a portion of BB pierce setups. Expected count drop: 30–50% reduction, from ~1,161 to roughly 600–800 trades over IS. This remains well above the 30-trade statistical floor and maps toward the old deployed strategy's full-filter trade rate (~423 over 3 years).</p>
+    </div>
+  </div>
+
+  <div class="callout info" style="margin-top:16px;">
+    <strong>KEY QUESTION FOR STAGE 2:</strong> Does adding VD push WR significantly above the 28.6% break-even threshold at 2.5R? Stage 1 ended at WR=28.1% (z=−0.37, noise level). A meaningful VD filter should raise WR toward 32–35%+, producing PF &gt; 1.0 and ideally p(positive edge) &lt; 0.05 for the first time in the signal chain.
+  </div>
+</section>
+
+<hr class="divider">
+<div class="footer">
+  MR+ME AUDUSD · Stage 1 Complete · Stage 2 Pending · IS 2021/01/01–2025/06/30 · Generated 2026-09-09
+</div>
+
+</div><!-- /container -->
+</body>
+</html>

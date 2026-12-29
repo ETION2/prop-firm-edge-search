@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUDUSD MF — Finite State Machine</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 60px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        header h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #e6edf3;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #8b949e;
+            font-size: 0.82rem;
+            letter-spacing: 0.04em;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            padding: 36px 36px 28px;
+            width: 100%;
+            max-width: 860px;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* ── Legend ──────────────────────────────────────── */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 24px;
+            justify-content: center;
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid #21262d;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: #8b949e;
+            letter-spacing: 0.03em;
+        }
+
+        .swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ── Transition key ──────────────────────────────── */
+        .tx-key {
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid #21262d;
+        }
+
+        .tx-key h2 {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6e7681;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .tx-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 8px 24px;
+        }
+
+        .tx-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.75rem;
+            line-height: 1.45;
+        }
+
+        .tx-arrow {
+            color: #3b82f6;
+            font-weight: 700;
+            flex-shrink: 0;
+            min-width: 110px;
+            white-space: nowrap;
+        }
+
+        .tx-cond {
+            color: #8b949e;
+        }
+
+        .tx-cond em {
+            font-style: normal;
+            color: #e6edf3;
+        }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AUDUSD MF — State Machine</h1>
+    <p>5M Chart &nbsp;·&nbsp; 1H Context (ADX / ATR / BB) &nbsp;·&nbsp; Daily Bias (SMA)</p>
+</header>
+
+<div class="card">
+
+    <div class="mermaid">
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background":         "#161b22",
+    "primaryColor":       "#21262d",
+    "primaryTextColor":   "#e6edf3",
+    "primaryBorderColor": "#30363d",
+    "lineColor":          "#6b7280",
+    "edgeLabelBackground":"#161b22",
+    "fontFamily":         "Segoe UI, system-ui, sans-serif",
+    "fontSize":           "12px",
+    "stateBkg":           "#21262d",
+    "stateBorder":        "#30363d",
+    "labelColor":         "#e6edf3"
+  }
+}}%%
+stateDiagram-v2
+    direction TB
+
+    [*] --> IDLE
+
+    IDLE    --> ARMED   : ADX > 25 · DI aligned · Filters pass
+
+    ARMED   --> IDLE    : ADX drops or Consolidation filter
+    ARMED   --> ARMED   : DI flips → re-arm new direction
+    ARMED   --> ARMED2  : CMO Dip  (< −40 long  ·  > +40 short)
+
+    ARMED2  --> IDLE    : ADX drops
+    ARMED2  --> ARMED   : DI flips · CMO recovers > 0 · or Expires (10 bars)
+    ARMED2  --> ARMED2  : New extreme → anchor tracks lower / higher
+    ARMED2  --> PRIMED  : VD Absorption confirmed
+
+    PRIMED  --> IDLE    : ADX drops
+    PRIMED  --> ARMED   : DI flips or Expires (8 bars)
+    PRIMED  --> ARMED2  : Wick through anchor → false positive · anchor updates
+    PRIMED  --> LOCKED  : CMO Resumption (> +50L · < −50S) · SMA filter
+
+    LOCKED  --> ARMED   : Trade closes · Trend still valid · Filters pass
+    LOCKED  --> IDLE    : Trade closes · No trend or Filters fail
+
+    classDef idle    fill:#1c2128,stroke:#6b7280,color:#9ca3af
+    classDef armed   fill:#2d1f0a,stroke:#d97706,color:#fcd34d
+    classDef armed2  fill:#0a2020,stroke:#0d9488,color:#5eead4
+    classDef primed  fill:#0d1c35,stroke:#2563eb,color:#93c5fd
+    classDef locked  fill:#0a2016,stroke:#16a34a,color:#86efac
+
+    class IDLE    idle
+    class ARMED   armed
+    class ARMED2  armed2
+    class PRIMED  primed
+    class LOCKED  locked
+    </div>
+
+    <!-- ── State legend ──────────────────────────────────────── -->
+    <div class="legend">
+        <div class="legend-item">
+            <div class="swatch" style="background:#6b7280;border:1px solid #6b7280"></div>
+            IDLE — No qualifying trend
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#d97706;border:1px solid #d97706"></div>
+            ARMED — Trend live, awaiting pullback
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#0d9488;border:1px solid #0d9488"></div>
+            ARMED2 — Pullback detected, awaiting absorption
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#2563eb;border:1px solid #2563eb"></div>
+            PRIMED — Absorption confirmed, awaiting resumption
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#16a34a;border:1px solid #16a34a"></div>
+            LOCKED — Trade live (pending or active)
+        </div>
+    </div>
+
+    <!-- ── Transition key ──────────────────────────────────────── -->
+    <div class="tx-key">
+        <h2>Transition Key</h2>
+        <div class="tx-grid">
+            <div class="tx-row">
+                <span class="tx-arrow">IDLE → ARMED</span>
+                <span class="tx-cond">1H ADX > 25, DI aligned, <em>both filters</em> pass</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → IDLE</span>
+                <span class="tx-cond">ADX drops below threshold, or <em>consolidation filter</em> triggers</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → ARMED</span>
+                <span class="tx-cond">DI flips — re-arm in new direction, no expiry reset needed</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → ARMED2</span>
+                <span class="tx-cond">CMO dip: crosses <em>&lt; −40</em> (long) or <em>&gt; +40</em> (short)</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED2 → IDLE</span>
+                <span class="tx-cond">ADX drops</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED2 → ARMED</span>
+                <span class="tx-cond">DI flips · CMO recovers above 0 (no absorption) · or 10-bar expiry</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED2 → ARMED2</span>
+                <span class="tx-cond">New pullback extreme — <em>sl_anchor</em> tracks to new low / high, timer resets</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED2 → PRIMED</span>
+                <span class="tx-cond">VD absorption: bullish bar with net negative delta (or vice versa)</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → IDLE</span>
+                <span class="tx-cond">ADX drops</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → ARMED</span>
+                <span class="tx-cond">DI flips · or 8-bar expiry (VD deemed stale)</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → ARMED2</span>
+                <span class="tx-cond"><em>Wick</em> through sl_anchor — absorption was false positive; anchor updates, fresh absorption required</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → LOCKED</span>
+                <span class="tx-cond">CMO resumption: crosses <em>&gt; +50</em> (long) or <em>&lt; −50</em> (short) · SMA filter re-checked</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">LOCKED → ARMED</span>
+                <span class="tx-cond">Trade closes, trend + filters still valid — re-arms immediately</span>
+            </div>
+            <div class="tx-row">
+                <span class="tx-arrow">LOCKED → IDLE</span>
+                <span class="tx-cond">Trade closes, no trend or filters blocked</span>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        securityLevel: 'loose',
+        stateDiagram: {
+            useMaxWidth: true
+        }
+    });
+</script>
+
+</body>
+</html>

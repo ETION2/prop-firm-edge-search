@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Month-End Event Study Handoff</title>
+<style>
+:root{
+  --ground:#F5F6F3; --panel:#FFFFFF; --ink:#1A2326; --quiet:#5B686C; --rule:#D8DDD8;
+  --accent:#1E6A86; --accent-soft:#E3EFF3; --warn:#9A6414; --warn-soft:#F7EEDC; --code:#EEF1EE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+    --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+  --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+main{max-width:860px;margin:0 auto;padding:32px 20px 72px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin:8px 0}
+.meta{color:var(--quiet);font-size:14px;margin-bottom:28px}
+.part{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 26px;margin-bottom:28px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:5px;margin-bottom:10px}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--code);padding:12px 14px;border-radius:7px;overflow-x:auto;margin:10px 0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--quiet);font-size:13px}
+.note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 7px 7px 0;margin:14px 0;font-size:15px}
+details{border-top:1px solid var(--rule);padding:12px 0}
+details:first-of-type{border-top:none}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}
+summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent);border-radius:7px;padding:7px 14px;cursor:pointer}
+#status{font-size:14px;color:var(--quiet)}
+.quiet{color:var(--quiet)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>FX Month-End Event Study Handoff</h1>
+<p class="meta">Structural flows, step 3 of 3 &middot; prepared 2026-12-24 &middot; Planning chat &rarr; MQL5 Code chat &middot; in-sample only (sealed period untouched)</p>
+
+<!-- ================= PART 1 ================= -->
+<section class="part" id="part1">
+  <span class="tag">Part 1 &middot; For Ethan</span>
+  <h2>What we are doing, in short</h2>
+
+  <ul>
+    <li><strong>What:</strong> does the dollar move against the S&amp;P&rsquo;s monthly direction around the 4pm London fix on the last business day of the month?</li>
+    <li><strong>How:</strong> one MT5 script, 7 USD pairs, 45 month-ends from April 2021 to December 2024. The US500 history only starts in 2021, so that is all we have.</li>
+    <li><strong>How we measure it:</strong> average pip move per time slice, scored so a positive number means the rule works, checked against bars fixed before the run.</li>
+  </ul>
+
+  <h3>Two tests, never pooled</h3>
+  <ul>
+    <li><strong>Test B (the main one):</strong> if the S&amp;P rose over the month, the dollar should fall around the fix, and the reverse if it fell. 5 slices &times; 7 pairs = <strong>35 cells</strong>: the hour before the fix, the 10-minute window, then +1h, +2h and +4h after it. Needs z of at least <strong>3.19</strong>.</li>
+    <li><strong>Test A:</strong> the daily-fix test again (does the move before 15:55 predict a reversal after?), run only on these 45 days. <strong>84 cells</strong>, same as the daily run. Needs z of at least <strong>3.43</strong>.</li>
+    <li>Both also need: the same direction in 3 of the 4 years, at least 5 of 7 pairs agreeing with one clearing the z bar, and an average move of at least 1.5&times; round-trip cost (same cost bars as the daily fix).</li>
+    <li>Test B only counts in the predicted direction. If it goes strongly the other way, we note it but it is not a candidate.</li>
+  </ul>
+
+  <div class="note">Only big effects can show up with 45 events: roughly 3 to 7 pips in the window, against cost bars of 1 to 1.8 pips. If nothing passes, we log it as <strong>fails</strong>, with a short scope note.</div>
+
+  <h3>How</h3>
+  <ol>
+    <li>Give Part 2 to the MQL5 coding chat (the copy button grabs it as text). Attach the data-check script and the daily-fix script so the time conversion and statistics code can be reused as they are.</li>
+    <li>Before running: MT5 Max bars in history and in chart set to Unlimited.</li>
+    <li>Run once. Bring back the CSV files and the whole Experts tab log.</li>
+  </ol>
+
+  <h3>Worth knowing</h3>
+  <ul>
+    <li>Five months have a US holiday or early close in the S&amp;P inputs (Jun 2021, May 2022, Apr 2024, Nov 2024, Dec 2024). The script uses the last earlier trading day for those, and logs it.</li>
+    <li>The S&amp;P sign only uses closes up to the day <em>before</em> the event, so nothing from the event day leaks in.</li>
+  </ul>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<section class="part" id="part2">
+  <span class="tag">Part 2 &middot; For the MQL5 coding chat</span>
+  <h2>Spec: <span class="mono">FxMonthEndEventStudy.mq5</span> (MQL5 script)</h2>
+  <div class="bar">
+    <button type="button" id="copyBtn">Copy Part 2 as text</button>
+    <span id="status" role="status"></span>
+  </div>
+
+  <div id="spec">
+
+  <details open>
+    <summary>1. Purpose and context</summary>
+    <p>Ethan is building an algorithmic-trading research pipeline in MQL5/MT5 for an FTMO $10k Swing account. This script is step 3 of 3 in testing structural flows on FX. Step 1 was the data check (<span class="mono">FxDataCheckStructFlows.mq5</span>) and step 2 the daily-fix event study (the script that produced the <span class="mono">fixstudy_*.csv</span> files). Both are attached. <strong>Reuse their time-conversion functions, symbol loading, OOS clamp, statistics, CSV and Experts-tab check conventions as they are.</strong> They passed their checks. Do not rewrite them.</p>
+    <p>This script is an <strong>event study on the month-end hedge reset</strong>, which runs through the 4pm London benchmark fix on the last business day of each month. Funds holding foreign equities reset their currency hedges that day. The pre-registered idea: if US equities rose over the month, funds sell USD and USD falls around the fix; if they fell, the reverse. The S&amp;P direction is the rule.</p>
+    <p>There are two separate tests in one run, <strong>Test A</strong> and <strong>Test B</strong>. They are never pooled and have separate bars. All cells, bars and rules below are fixed before any run and must not be changed, added to or loosened.</p>
+  </details>
+
+  <details open>
+    <summary>2. Hard rules</summary>
+    <ul>
+      <li><strong>OOS is sealed.</strong> No bar opened after <span class="mono">2024.12.31 23:59:59</span> server time may be read, on any symbol including US500.cash. Hard-clamp in code, print the maximum bar time read per symbol, and check it with a PASS/FAIL line.</li>
+      <li>No trading calls, no indicators, no chart changes. Measurement only.</li>
+      <li>Exactly <strong>84 cells for Test A and 35 cells for Test B</strong>. Do not add, drop or reshape cells, and do not scan other windows.</li>
+      <li>Never fill, interpolate or repair missing bars. An event missing any needed boundary bar is skipped and logged. Never move an event to another day.</li>
+      <li>All timestamps are raw broker server time unless labelled London.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>3. Symbols, period and events</summary>
+    <p>FX symbols, exact names: <span class="mono">EURUSD, GBPUSD, AUDUSD, NZDUSD, USDJPY, USDCAD, USDCHF</span>. Direction symbol: <span class="mono">US500.cash</span> (closes only, section 6). M1 data for all.</p>
+    <p><strong>Event day E</strong> = the last Monday to Friday London date of each calendar month, for months <span class="mono">2021-04</span> to <span class="mono">2024-12</span> inclusive: <strong>45 events per pair</strong>. The first event is 2021.04.30 and the last is 2024.12.31. Reason for the start: US500.cash has no usable 16:00 New York bar before late March 2021, and the server followed US daylight saving from 2021, so the 2015 to 2020 clock-mismatch problem does not apply. All 7 pairs were confirmed fully usable for these 45 events in the data check.</p>
+    <p>Unlike the daily study, <strong>keep clock-mismatch days</strong> (several October month-ends fall in the US/UK mismatch weeks). The time conversion must handle them correctly, and the self-test vectors prove it. Flag each event <span class="mono">mismatch_day = Y/N</span> using the data check's classification.</p>
+    <div class="tw"><table>
+      <tr><th>Exclusion</th><th>Rule</th><th>Log reason</th></tr>
+      <tr><td>Missing bar</td><td>Any of the 8 FX boundary bars absent for that pair and event</td><td class="mono">MISSING_BAR</td></tr>
+      <tr><td>Missing direction</td><td>US500 inputs cannot be found even with the fallback in section 6, or the S&amp;P return is exactly 0</td><td class="mono">NO_SP_SIGN</td></tr>
+    </table></div>
+    <p>Test A does not need the S&amp;P sign, so a <span class="mono">NO_SP_SIGN</span> event is excluded from Test B only. Expected: none.</p>
+  </details>
+
+  <details open>
+    <summary>4. Time handling (reuse the data-check functions)</summary>
+    <p>FTMO server time = New York + 7 hours. Server = UTC+2 in winter and UTC+3 in summer, switching on <strong>US</strong> daylight-saving dates (second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC). London follows UK summer time (last Sunday of March 01:00 UTC to last Sunday of October 01:00 UTC). Convert London &rarr; UTC &rarr; server, one boundary at a time, with the same code as the data check. Keep the start-up self-test vectors and abort if any fails.</p>
+    <p>A London date is <span class="mono">mismatch</span> if UK and US are in different daylight-saving states on it, else <span class="mono">normal</span>. Reuse the data check's classification.</p>
+  </details>
+
+  <details open>
+    <summary>5. FX boundary prices</summary>
+    <p>For each event and pair, the price at a boundary time is the <strong>open of the M1 bar whose open time equals the boundary's server time exactly</strong>. If that bar does not exist, the event is skipped for that pair (<span class="mono">MISSING_BAR</span>). Never use a neighbouring bar.</p>
+    <div class="tw"><table>
+      <tr><th>Label</th><th>London time</th><th>Name in output</th></tr>
+      <tr><td>P1</td><td>12:00</td><td class="mono">p_1200</td></tr>
+      <tr><td>P2</td><td>14:00</td><td class="mono">p_1400</td></tr>
+      <tr><td>P3</td><td>15:00</td><td class="mono">p_1500</td></tr>
+      <tr><td>P4</td><td>15:55</td><td class="mono">p_1555</td></tr>
+      <tr><td>P5</td><td>16:05</td><td class="mono">p_1605</td></tr>
+      <tr><td>P6</td><td>17:00</td><td class="mono">p_1700</td></tr>
+      <tr><td>P7</td><td>18:00</td><td class="mono">p_1800</td></tr>
+      <tr><td>P8</td><td>20:00</td><td class="mono">p_2000</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>6. Direction rule: the S&amp;P sign (US500.cash)</summary>
+    <ul>
+      <li><strong>US500 close</strong> on a date = the open of the M1 bar at <strong>23:00 server time</strong> (16:00 New York, all year).</li>
+      <li>For each event E: <span class="mono">D</span> = the Monday to Friday date immediately before E. <span class="mono">P</span> = the last Monday to Friday date of the previous calendar month.</li>
+      <li><span class="mono">sp_ret_pct = (close(D) / close(P) &minus; 1) &times; 100</span>, and <span class="mono">sp_sign = +1</span> if positive, <span class="mono">&minus;1</span> if negative. Exactly 0 gives <span class="mono">NO_SP_SIGN</span>.</li>
+      <li><strong>No look-ahead:</strong> nothing from day E is used, and D is always before E. The S&amp;P sign must never depend on any price at or after P4 on day E.</li>
+      <li><strong>Fallback for holidays and half-days:</strong> if no 23:00 bar exists on D or P, use the most recent <em>earlier</em> Monday to Friday date that has one (search back at most 5 weekdays). Mark the event <span class="mono">sp_fallback = Y</span> and log the date used. Expected, from the data check: five events need it (2021-06 P, 2022-05 D, 2024-04 P, 2024-11 D, 2024-12 P). Print them; do not treat the count as a pass/fail.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>7. Moves, Test A and Test B</summary>
+    <p><strong>USD move in pips</strong> from price A to price B: <span class="mono">usd_move(A,B) = s &times; (B &minus; A) / pip</span>, where <span class="mono">s = &minus;1</span> for EURUSD, GBPUSD, AUDUSD and NZDUSD and <span class="mono">s = +1</span> for USDJPY, USDCAD and USDCHF. A positive value always means the dollar rose. <span class="mono">pip = 10 &times; SYMBOL_POINT</span> (verify with <span class="mono">SYMBOL_DIGITS</span>, 3 or 5, else abort).</p>
+
+    <h3>Test A: reversion check on month-end days (84 cells)</h3>
+    <p>Identical to the daily-fix study, only the event days differ.</p>
+    <div class="tw"><table>
+      <tr><th>Setup</th><th>From &rarr; to</th><th>Name</th></tr>
+      <tr><td>4h before the window</td><td>P1 &rarr; P4</td><td class="mono">S4H</td></tr>
+      <tr><td>2h before the window</td><td>P2 &rarr; P4</td><td class="mono">S2H</td></tr>
+      <tr><td>1h before the window</td><td>P3 &rarr; P4</td><td class="mono">S1H</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><th>Follow</th><th>From &rarr; to</th><th>Name</th></tr>
+      <tr><td>The fix window</td><td>P4 &rarr; P5</td><td class="mono">FWIN</td></tr>
+      <tr><td>1 hour after</td><td>P5 &rarr; P6</td><td class="mono">F1H</td></tr>
+      <tr><td>2 hours after</td><td>P5 &rarr; P7</td><td class="mono">F2H</td></tr>
+      <tr><td>4 hours after</td><td>P5 &rarr; P8</td><td class="mono">F4H</td></tr>
+    </table></div>
+    <p>Cell = pair &times; setup &times; follow, 7 &times; 3 &times; 4 = <strong>84 cells</strong>; combo = setup &times; follow (12). <span class="mono">scoreA = &minus;sign(setup_move) &times; follow_move</span> in USD pips. Positive average = <strong>REVERSION</strong>, negative = <strong>CONTINUATION</strong>. If the setup move is exactly 0, exclude that event from that cell and count it.</p>
+
+    <h3>Test B: S&amp;P-sign rule (35 cells)</h3>
+    <div class="tw"><table>
+      <tr><th>Slice</th><th>From &rarr; to</th><th>Name</th></tr>
+      <tr><td>The hour before the window (run-up)</td><td>P3 &rarr; P4 (15:00 &rarr; 15:55)</td><td class="mono">PRE1H</td></tr>
+      <tr><td>The fix window</td><td>P4 &rarr; P5 (15:55 &rarr; 16:05)</td><td class="mono">FWIN</td></tr>
+      <tr><td>1 hour after</td><td>P5 &rarr; P6 (16:05 &rarr; 17:00)</td><td class="mono">F1H</td></tr>
+      <tr><td>2 hours after</td><td>P5 &rarr; P7 (16:05 &rarr; 18:00)</td><td class="mono">F2H</td></tr>
+      <tr><td>4 hours after</td><td>P5 &rarr; P8 (16:05 &rarr; 20:00)</td><td class="mono">F4H</td></tr>
+    </table></div>
+    <p>Cell = pair &times; slice, 7 &times; 5 = <strong>35 cells</strong>. <span class="mono">scoreB = &minus;sp_sign &times; usd_move(slice)</span>. The hypothesis is S&amp;P up &rarr; USD sold, so a <strong>positive average confirms the rule</strong>. A negative average means the dollar moved with the S&amp;P (the wrong way for the hypothesis). Report both signs; direction label <span class="mono">RULE</span> (mean &gt; 0) or <span class="mono">WRONG_WAY</span> (mean &lt; 0). The slices are nested (F1H sits inside F2H, inside F4H), so cells are correlated; this is accepted and the bar is left as is.</p>
+    <p>The same events and prices feed both tests. Test A uses P1 to P8 and Test B uses P3 to P8.</p>
+  </details>
+
+  <details open>
+    <summary>8. Statistics and pass rules (fixed, never loosened)</summary>
+    <p>For each cell: <span class="mono">n</span>, <span class="mono">mean</span>, <span class="mono">sd</span> (sample, n&minus;1), <span class="mono">z = mean / (sd / sqrt(n))</span>. Compute mean and variance two independent ways (two-pass and Welford) and CHECK that they agree to 1e-9. With n about 45 the 1% trim removes the single largest <span class="mono">|score|</span> event (round the count up).</p>
+    <div class="tw"><table>
+      <tr><th>Rule</th><th>Test A (84 cells)</th><th>Test B (35 cells)</th></tr>
+      <tr><td><strong>z bar</strong></td><td><span class="mono">|z| &ge; 3.43</span> (p = 0.05 / 84). Input <span class="mono">InpZBarA = 3.43</span>.</td><td><span class="mono">z &ge; 3.19</span> in the RULE direction (two-sided p = 0.05 / 35 gives 3.189). Input <span class="mono">InpZBarB = 3.19</span>.</td></tr>
+      <tr><td><strong>Trim warning</strong> (flag only)</td><td colspan="2">Drop the largest-<span class="mono">|score|</span> 1% of events (round up), recompute z. <span class="mono">TRIM_WARN</span> if the full z passes the bar but the trimmed z does not. It does not change the pass rule.</td></tr>
+      <tr><td><strong>Years rule</strong></td><td colspan="2">Calendar years in sample: 2021 (9 events, April to December), 2022, 2023, 2024. A year <em>matches</em> if its mean has the same sign as the overall mean (a zero mean does not match). Required: at least <strong>3 of the 4</strong> years.</td></tr>
+      <tr><td><strong>Cost bar</strong></td><td colspan="2"><span class="mono">|mean| &ge; cost bar</span> for the pair (section 9). For Test B the mean must also be positive.</td></tr>
+      <tr><td><strong>Pair rule</strong></td><td>Per combo (setup &times; follow). Each pair has a direction (REVERSION if mean &gt; 0, else CONTINUATION). Passes if at least 5 of 7 pairs share a direction and at least one of those pairs has <span class="mono">|z| &ge; 3.43</span>.</td><td>Per slice. Passes if at least <strong>5 of 7 pairs have a positive mean</strong> and at least one of those pairs has <span class="mono">z &ge; 3.19</span>.</td></tr>
+      <tr><td><strong>Candidate</strong></td><td colspan="2">A cell is a <span class="mono">CANDIDATE</span> only if the z bar, years rule, cost bar and pair rule all hold. A candidate is a lead, not an edge. A cell with a strongly negative z in Test B is reported but is never a candidate.</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>9. Cost bars (pips, fixed inputs, same as the daily study)</summary>
+    <p>Bar = 1.5 &times; round-trip cost, where round trip = higher of the 2023 and 2024 median 15:55 bar spread from the data check + commission ($2.50 per lot per side in pips). Month-end spreads at the fix may be wider than these medians. The bars are <strong>not</strong> adjusted.</p>
+    <div class="tw"><table>
+      <tr><th>Pair</th><th>Spread (pips)</th><th>Commission (pips)</th><th>Round trip</th><th>Cost bar</th></tr>
+      <tr><td>EURUSD</td><td>0.2</td><td>0.50</td><td>0.70</td><td class="mono">1.05</td></tr>
+      <tr><td>GBPUSD</td><td>0.5</td><td>0.50</td><td>1.00</td><td class="mono">1.50</td></tr>
+      <tr><td>AUDUSD</td><td>0.3</td><td>0.50</td><td>0.80</td><td class="mono">1.20</td></tr>
+      <tr><td>NZDUSD</td><td>0.6</td><td>0.50</td><td>1.10</td><td class="mono">1.65</td></tr>
+      <tr><td>USDJPY</td><td>0.4</td><td>0.81</td><td>1.21</td><td class="mono">1.82</td></tr>
+      <tr><td>USDCAD</td><td>0.4</td><td>0.72</td><td>1.12</td><td class="mono">1.68</td></tr>
+      <tr><td>USDCHF</td><td>0.4</td><td>0.43</td><td>0.83</td><td class="mono">1.25</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>10. Loading approach</summary>
+    <ul>
+      <li>Reuse the data check's force-sync and stable-load loop. Load M1 with <span class="mono">CopyRates</span> one calendar year at a time (2021 to 2024), look up boundary bars per event with a binary search, and free the array. Same for US500.cash, which also needs the dates P and D in the previous month and the day before E.</li>
+      <li>For events in January and for P dates in the previous year, make sure the prior year's 23:00 bars are available (for the 2021-04 event, P is 2021.03.31).</li>
+      <li>Only boundary opens and the US500 23:00 opens are needed. Do not store whole years.</li>
+      <li>Append CSV rows as each symbol finishes, so partial results survive a stop.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>11. Output files (MQL5/Files, stamped <span class="mono">YYYYMMDD_HHMM</span>)</summary>
+    <div class="tw"><table>
+      <tr><th>File</th><th>One row per</th><th>Columns</th></tr>
+      <tr><td class="mono">monthend_events_*.csv</td><td>event (45 rows)</td><td class="mono">month, event_date_E, D_date_used, P_date_used, close_P, close_D, sp_ret_pct, sp_sign, sp_fallback (Y/N), mismatch_day (Y/N)</td></tr>
+      <tr><td class="mono">monthend_raw_*.csv</td><td>pair, event</td><td class="mono">symbol, month, event_date_E, year, mismatch_day, p_1200, p_1400, p_1500, p_1555, p_1605, p_1700, p_1800, p_2000, sp_sign</td></tr>
+      <tr><td class="mono">monthend_A_cells_*.csv</td><td>Test A cell (84)</td><td class="mono">symbol, setup, follow, n_events, n_setup_zero_excluded, mean_score_pips, sd_pips, z, z_trim, n_pos, n_neg, n_zero, hit_rate_pct, direction, years_in_sample, years_matching, years_required, years_ok, cost_bar, cost_ok, z_ok, trim_warn, combo_pair_ok, candidate</td></tr>
+      <tr><td class="mono">monthend_A_byyear_*.csv</td><td>Test A cell, year</td><td class="mono">symbol, setup, follow, year, n_events, mean_score_pips, matches_overall_sign (Y/N)</td></tr>
+      <tr><td class="mono">monthend_A_combos_*.csv</td><td>combo (12)</td><td class="mono">setup, follow, pairs_reversion, pairs_continuation, majority_direction, pairs_z_ok_in_majority, combo_pair_ok</td></tr>
+      <tr><td class="mono">monthend_B_cells_*.csv</td><td>Test B cell (35)</td><td class="mono">symbol, slice, n_events, mean_score_pips, sd_pips, z, z_trim, n_pos, n_neg, n_zero, hit_rate_pct, direction (RULE/WRONG_WAY), years_in_sample, years_matching, years_required, years_ok, cost_bar, cost_ok, z_ok, trim_warn, slice_pair_ok, candidate</td></tr>
+      <tr><td class="mono">monthend_B_byyear_*.csv</td><td>Test B cell, year</td><td class="mono">symbol, slice, year, n_events, mean_score_pips, matches_overall_sign (Y/N)</td></tr>
+      <tr><td class="mono">monthend_B_slices_*.csv</td><td>slice (5)</td><td class="mono">slice, pairs_positive, pairs_negative, pairs_z_ok_positive, slice_pair_ok</td></tr>
+      <tr><td class="mono">monthend_skips_*.csv</td><td>pair</td><td class="mono">symbol, events_expected, missing_bar, no_sp_sign, events_used_A, events_used_B</td></tr>
+    </table></div>
+    <p><span class="mono">hit_rate_pct</span> = share of events with score &gt; 0 among events with a non-zero score.</p>
+  </details>
+
+  <details open>
+    <summary>12. Experts-tab output and checks</summary>
+    <ul>
+      <li>Header (version, "measurement only, no trading", server-time note), per-pair progress with elapsed time, as in the earlier scripts.</li>
+      <li>Print the 45-event table (E, D, P, sp_ret_pct, sp_sign, fallback, mismatch), the Test A combo table and 84-cell table, the Test B slice table and 35-cell table, and the <span class="mono">CANDIDATE</span> cells for each test (or "none").</li>
+      <li><strong>CHECKS</strong> with PASS/FAIL: OOS seal on all 8 symbols; time self-test vectors; every E is the last Monday to Friday of its month; 45 events per pair accounted for (used + missing + no sign); 84 A rows, 12 combo rows, 35 B rows and 5 slice rows; two-way mean/variance agreement for every cell; yearly event counts sum to n for every cell; CSV row counts equal rows expected; every boundary price positive and in a plausible range; D is always before E and P is always in the previous month.</li>
+      <li><strong>Hand-check:</strong> for EURUSD print the first five events with the 8 prices, close_P, close_D, sp_sign, the five Test B slice moves and scores, and the S1H &times; F1H Test A score. Also print one full Test B cell computation (n, sum, mean, sd, z) for EURUSD FWIN, and print the server-time conversion for every event flagged <span class="mono">mismatch_day = Y</span>.</li>
+      <li>No regression block: there is no earlier run of this study.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>13. Do not</summary>
+    <ul>
+      <li>Do not read any bar after the clamp, on any symbol.</li>
+      <li>Do not add cells, other time windows, other indices, a drift test, a placebo test or any parameter search.</li>
+      <li>Do not change a bar, a z threshold, the years requirement or any exclusion without telling Ethan.</li>
+      <li>Do not fill or repair missing bars, move an event to another day, or use any price from day E in the S&amp;P sign.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>14. What to return to Ethan with the code</summary>
+    <p>The full .mq5 file, a short list of any places where the spec was ambiguous and what was chosen, and any place where the script differs from this spec for a technical reason, stated plainly.</p>
+  </details>
+
+  </div>
+</section>
+
+<p class="quiet">After the run: Ethan returns the CSVs and the Experts log to the Planning chat. Planning reads the cells against the bars above and logs the result in the strategy audit.</p>
+
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('copyBtn'), st=document.getElementById('status'), spec=document.getElementById('spec');
+  btn.addEventListener('click',function(){
+    var text='FxMonthEndEventStudy.mq5 spec (MQL5 script)\n\n'+spec.innerText;
+    function fallback(){
+      var r=document.createRange(); r.selectNodeContents(spec);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      st.textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.';
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){st.textContent='Copied.';},fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

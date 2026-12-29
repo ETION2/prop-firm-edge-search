@@ -1,0 +1,1310 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>MR+ME Strategy Framework</title>
+  <style>
+    :root {
+      --bg: #0f1117;
+      --surface: #1a1d27;
+      --surface2: #22263a;
+      --border: #2e3350;
+      --text: #e2e6f0;
+      --muted: #8892a4;
+      --accent: #5b8dee;
+      --green: #3ecf8e;
+      --amber: #f0a832;
+      --red: #f05a5a;
+      --purple: #a78bfa;
+      --code-bg: #111420;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: 'Segoe UI', system-ui, sans-serif;
+      font-size: 15px;
+      line-height: 1.7;
+      padding: 0;
+    }
+
+    header {
+      background: var(--surface);
+      border-bottom: 1px solid var(--border);
+      padding: 36px 48px 28px;
+    }
+
+    header .eyebrow {
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--accent);
+      margin-bottom: 8px;
+      font-weight: 600;
+    }
+
+    header h1 {
+      font-size: 28px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    header .subtitle {
+      color: var(--muted);
+      font-size: 14px;
+    }
+
+    header .meta {
+      display: flex;
+      gap: 24px;
+      margin-top: 20px;
+      flex-wrap: wrap;
+    }
+
+    header .meta-item {
+      display: flex;
+      flex-direction: column;
+      gap: 2px;
+    }
+
+    header .meta-item .label {
+      font-size: 10px;
+      text-transform: uppercase;
+      letter-spacing: 0.1em;
+      color: var(--muted);
+    }
+
+    header .meta-item .value {
+      font-size: 13px;
+      font-weight: 600;
+      color: var(--text);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .container {
+      max-width: 1100px;
+      margin: 0 auto;
+      padding: 40px 48px 80px;
+    }
+
+    /* NAV */
+    nav {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 40px;
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+      gap: 8px 16px;
+    }
+
+    nav a {
+      color: var(--muted);
+      text-decoration: none;
+      font-size: 13px;
+      padding: 4px 0;
+      transition: color 0.15s;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    nav a::before {
+      content: '→';
+      color: var(--accent);
+      opacity: 0.6;
+      font-size: 12px;
+    }
+
+    nav a:hover { color: var(--text); }
+
+    /* SECTIONS */
+    section {
+      margin-bottom: 48px;
+    }
+
+    .section-header {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 20px;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .section-num {
+      background: var(--accent);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 700;
+      width: 24px;
+      height: 24px;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    h2 {
+      font-size: 20px;
+      font-weight: 700;
+      color: #fff;
+    }
+
+    h3 {
+      font-size: 15px;
+      font-weight: 700;
+      color: var(--text);
+      margin: 20px 0 10px;
+    }
+
+    p {
+      color: var(--text);
+      margin-bottom: 12px;
+    }
+
+    .prose p { max-width: 72ch; }
+
+    /* CARDS */
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px 24px;
+      margin-bottom: 16px;
+    }
+
+    .card-title {
+      font-size: 13px;
+      font-weight: 700;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      margin-bottom: 12px;
+    }
+
+    /* TIER TABLE */
+    .tier-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 16px;
+      margin-bottom: 16px;
+    }
+
+    .tier-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 20px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    .tier-card::before {
+      content: '';
+      position: absolute;
+      top: 0; left: 0; right: 0;
+      height: 3px;
+    }
+
+    .tier-card.kill::before { background: var(--red); }
+    .tier-card.amber::before { background: var(--amber); }
+    .tier-card.green::before { background: var(--green); }
+
+    .tier-label {
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      margin-bottom: 6px;
+    }
+
+    .tier-card.kill .tier-label { color: var(--red); }
+    .tier-card.amber .tier-label { color: var(--amber); }
+    .tier-card.green .tier-label { color: var(--green); }
+
+    .tier-range {
+      font-size: 24px;
+      font-weight: 800;
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+      margin-bottom: 8px;
+    }
+
+    .tier-desc {
+      font-size: 12.5px;
+      color: var(--muted);
+      line-height: 1.5;
+    }
+
+    /* KV PAIRS */
+    .kv-grid {
+      display: grid;
+      grid-template-columns: max-content 1fr;
+      gap: 8px 24px;
+      align-items: start;
+    }
+
+    .kv-key {
+      font-size: 12px;
+      font-weight: 600;
+      color: var(--muted);
+      text-transform: uppercase;
+      letter-spacing: 0.08em;
+      padding-top: 2px;
+      white-space: nowrap;
+    }
+
+    .kv-val {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .kv-val strong {
+      color: #fff;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* PIPELINE */
+    .pipeline {
+      display: flex;
+      flex-direction: column;
+      gap: 0;
+    }
+
+    .pipeline-step {
+      display: grid;
+      grid-template-columns: 48px 1fr;
+      gap: 0 20px;
+      position: relative;
+    }
+
+    .pipeline-step:not(:last-child) .step-connector {
+      position: absolute;
+      left: 23px;
+      top: 44px;
+      bottom: 0;
+      width: 2px;
+      background: var(--border);
+    }
+
+    .step-num {
+      width: 48px;
+      height: 48px;
+      border-radius: 50%;
+      background: var(--surface2);
+      border: 2px solid var(--border);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 800;
+      font-size: 14px;
+      color: var(--accent);
+      flex-shrink: 0;
+      position: relative;
+      z-index: 1;
+    }
+
+    .step-body {
+      padding: 10px 0 32px;
+    }
+
+    .step-title {
+      font-size: 15px;
+      font-weight: 700;
+      color: #fff;
+      margin-bottom: 6px;
+    }
+
+    .step-detail {
+      font-size: 13.5px;
+      color: var(--muted);
+      line-height: 1.6;
+      max-width: 64ch;
+    }
+
+    .step-detail ul {
+      margin-top: 6px;
+      padding-left: 18px;
+    }
+
+    .step-detail li {
+      margin-bottom: 4px;
+    }
+
+    .step-sub {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+
+    .step-sub-item {
+      background: var(--code-bg);
+      border-left: 3px solid var(--accent);
+      border-radius: 4px;
+      padding: 8px 12px;
+      font-size: 13px;
+      color: var(--muted);
+    }
+
+    .step-sub-item strong {
+      color: var(--text);
+    }
+
+    /* PARAMS TABLE */
+    table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 13.5px;
+      font-variant-numeric: tabular-nums;
+    }
+
+    thead tr {
+      background: var(--surface2);
+    }
+
+    th {
+      text-align: left;
+      padding: 10px 14px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+
+    td {
+      padding: 10px 14px;
+      border-bottom: 1px solid var(--border);
+      vertical-align: top;
+    }
+
+    tr:last-child td {
+      border-bottom: none;
+    }
+
+    tr:hover td {
+      background: rgba(255,255,255,0.02);
+    }
+
+    .locked { color: var(--green); font-weight: 700; }
+    .pending { color: var(--amber); }
+    .param-name { font-family: 'Courier New', monospace; color: var(--purple); }
+
+    /* BADGE */
+    .badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 100px;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.04em;
+    }
+
+    .badge-green { background: rgba(62,207,142,0.12); color: var(--green); }
+    .badge-amber { background: rgba(240,168,50,0.12); color: var(--amber); }
+    .badge-red { background: rgba(240,90,90,0.12); color: var(--red); }
+    .badge-blue { background: rgba(91,141,238,0.12); color: var(--accent); }
+
+    /* CALLOUT */
+    .callout {
+      border-radius: 8px;
+      padding: 14px 18px;
+      font-size: 13.5px;
+      margin: 16px 0;
+      display: flex;
+      gap: 12px;
+      align-items: flex-start;
+    }
+
+    .callout-icon {
+      font-size: 16px;
+      flex-shrink: 0;
+      margin-top: 1px;
+    }
+
+    .callout.warn { background: rgba(240,168,50,0.08); border: 1px solid rgba(240,168,50,0.25); color: #d4b060; }
+    .callout.danger { background: rgba(240,90,90,0.08); border: 1px solid rgba(240,90,90,0.25); color: #d47070; }
+    .callout.info { background: rgba(91,141,238,0.08); border: 1px solid rgba(91,141,238,0.25); color: #90aee8; }
+    .callout.success { background: rgba(62,207,142,0.08); border: 1px solid rgba(62,207,142,0.25); color: #6dc9a0; }
+
+    /* FREQ BARS */
+    .freq-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 10px;
+    }
+
+    .freq-label {
+      font-size: 12px;
+      color: var(--muted);
+      min-width: 200px;
+      flex-shrink: 0;
+    }
+
+    .freq-bar-track {
+      flex: 1;
+      height: 8px;
+      background: var(--surface2);
+      border-radius: 4px;
+      overflow: hidden;
+    }
+
+    .freq-bar-fill {
+      height: 100%;
+      border-radius: 4px;
+    }
+
+    .freq-val {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text);
+      min-width: 80px;
+      text-align: right;
+      font-variant-numeric: tabular-nums;
+    }
+
+    /* CODE */
+    code {
+      font-family: 'Courier New', monospace;
+      font-size: 12.5px;
+      background: var(--code-bg);
+      border: 1px solid var(--border);
+      border-radius: 4px;
+      padding: 1px 5px;
+      color: var(--purple);
+    }
+
+    /* DIVIDER */
+    .divider {
+      border: none;
+      border-top: 1px solid var(--border);
+      margin: 40px 0;
+    }
+
+    /* RISK TABLE */
+    .risk-row {
+      display: grid;
+      grid-template-columns: 1fr auto auto;
+      gap: 12px 20px;
+      align-items: center;
+      padding: 12px 0;
+      border-bottom: 1px solid var(--border);
+    }
+
+    .risk-row:last-child {
+      border-bottom: none;
+    }
+
+    .risk-name {
+      font-size: 14px;
+      color: var(--text);
+    }
+
+    .risk-note {
+      font-size: 12px;
+      color: var(--muted);
+    }
+
+    /* FOOTER */
+    footer {
+      background: var(--surface);
+      border-top: 1px solid var(--border);
+      padding: 24px 48px;
+      font-size: 12px;
+      color: var(--muted);
+      display: flex;
+      gap: 16px;
+      flex-wrap: wrap;
+      justify-content: space-between;
+    }
+
+    @media (max-width: 700px) {
+      header, .container, footer { padding-left: 20px; padding-right: 20px; }
+      .tier-grid { grid-template-columns: 1fr; }
+      .freq-label { min-width: 130px; }
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="eyebrow">Forex EA Development — AUD/USD MR+ME</div>
+  <h1>Strategy Development Framework</h1>
+  <p class="subtitle">Minimum criteria, parameter locks, pipeline, and portfolio requirements</p>
+  <div class="meta">
+    <div class="meta-item">
+      <span class="label">Instrument</span>
+      <span class="value">AUD/USD (lead asset)</span>
+    </div>
+    <div class="meta-item">
+      <span class="label">Strategy Type</span>
+      <span class="value">Mean Reversion + Momentum Extension</span>
+    </div>
+    <div class="meta-item">
+      <span class="label">IS Period</span>
+      <span class="value">01 Jan 2015 – 31 Dec 2024</span>
+    </div>
+    <div class="meta-item">
+      <span class="label">OOS Period</span>
+      <span class="value">01 Jan 2025 → present (untouched)</span>
+    </div>
+    <div class="meta-item">
+      <span class="label">Platform</span>
+      <span class="value">MT5 / MQL5 — FTMO target</span>
+    </div>
+    <div class="meta-item">
+      <span class="label">Document Updated</span>
+      <span class="value">September 2026</span>
+    </div>
+  </div>
+</header>
+
+<div class="container">
+
+  <nav>
+    <a href="#locked-params">Locked Parameters (Stage 2)</a>
+    <a href="#pf-tiers">Profit Factor Tiers</a>
+    <a href="#frequency">Trade Frequency Targets</a>
+    <a href="#timeframe">Timeframe Framework</a>
+    <a href="#oos-rules">OOS Validation Rules</a>
+    <a href="#risk-sizing">Risk Sizing Principles</a>
+    <a href="#circuit-breaker">Daily Circuit Breaker</a>
+    <a href="#ftmo-tolerance">FTMO Tolerance</a>
+    <a href="#portfolio-reqs">Portfolio Requirements</a>
+    <a href="#pipeline">Development Pipeline</a>
+    <a href="#overfit-checks">Overfitting Diagnostics</a>
+    <a href="#oos-degradation">OOS Degradation Expectations</a>
+  </nav>
+
+  <!-- ═══ SECTION 1: LOCKED PARAMS ═══ -->
+  <section id="locked-params">
+    <div class="section-header">
+      <div class="section-num">1</div>
+      <h2>Stage 2 Locked Parameters — AUD/USD</h2>
+    </div>
+
+    <p class="prose">All values below are locked after completing the 4-phase optimization sequence on the IS period (Jan 2015 – Dec 2024). Do not revisit these during OOS validation or future filter development.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Parameter</th>
+            <th>Value</th>
+            <th>Locked At</th>
+            <th>PF Result</th>
+            <th>Trades (IS)</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td><code class="param-name">BB_LEN</code></td>
+            <td><strong class="locked">38</strong></td>
+            <td><span class="badge badge-green">Stage 1</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Bollinger Band period. Do not touch.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">BB_MULT</code></td>
+            <td><strong class="locked">2.25</strong></td>
+            <td><span class="badge badge-green">Stage 1</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Bollinger Band deviation multiplier. Do not touch.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">CMO_LEN</code></td>
+            <td><strong class="locked">11</strong></td>
+            <td><span class="badge badge-green">Phase 1 / Phase 4</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Confirmed in Phase 4 re-sweep. Stable cluster.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">CMO_THRESH</code></td>
+            <td><strong class="locked">10</strong></td>
+            <td><span class="badge badge-green">Phase 2</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Threshold of 14–17 showed TP-specific divergence → overfit signal.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">TP_R_MULT</code></td>
+            <td><strong class="locked">1.65</strong></td>
+            <td><span class="badge badge-green">Phase 3</span></td>
+            <td>1.232</td>
+            <td>176</td>
+            <td>Within noisy elevated band 1.55–1.85. Difference from 1.60 is noise-level.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">ARMED_EXPIRY</code></td>
+            <td><strong class="locked">6</strong> <span style="color:var(--muted);font-size:12px;">(or 7)</span></td>
+            <td><span class="badge badge-green">Phase 4</span></td>
+            <td>1.279 (EXPIRY=6) / 1.232 (EXPIRY=7)</td>
+            <td>155 / 176</td>
+            <td>EXPIRY=6 is the preferred post-optimization selection. EXPIRY=7 was held during Phases 2–3 to preserve trade count — that reason no longer applies. Both sit on the same cluster plateau.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">ATR_LEN</code></td>
+            <td><strong>14</strong></td>
+            <td><span class="badge badge-blue">Default</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Stop sizing ATR period. Not swept.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">ATR_MULT</code></td>
+            <td><strong>0.15</strong></td>
+            <td><span class="badge badge-blue">Default</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Stop distance multiplier.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">ATR_MIN_PIPS</code></td>
+            <td><strong>3.0</strong></td>
+            <td><span class="badge badge-blue">Default</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>Minimum stop size floor in pips.</td>
+          </tr>
+          <tr>
+            <td><code class="param-name">MAGIC</code></td>
+            <td><strong>20260922</strong></td>
+            <td><span class="badge badge-blue">Admin</span></td>
+            <td>—</td>
+            <td>—</td>
+            <td>MT5 magic number for position tracking.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">ℹ️</span>
+      <div>The <strong>OnTester custom criterion is WR × PF</strong> with a minimum 50-trade floor. Results below 50 trades are automatically deprioritized regardless of PF. Stage 2 (EXPIRY=6, all phases complete) sits at 155 trades IS — well above floor.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 2: PF TIERS ═══ -->
+  <section id="pf-tiers">
+    <div class="section-header">
+      <div class="section-num">2</div>
+      <h2>Profit Factor Minimum Thresholds</h2>
+    </div>
+
+    <p class="prose">These thresholds apply to the <strong>IS profit factor</strong> measured over a statistically meaningful trade count. A PF above 1.40 is genuinely exceptional — most retail system developers never see consistent IS results above this level without overfitting. Do not raise the bar arbitrarily.</p>
+
+    <div class="tier-grid">
+      <div class="tier-card kill">
+        <div class="tier-label">Kill</div>
+        <div class="tier-range">PF &lt; 1.30</div>
+        <div class="tier-desc">Discard immediately. The edge is too thin to survive OOS compression and real-world costs. Do not "see what happens" in OOS with a kill-zone strategy — you already know.</div>
+      </div>
+      <div class="tier-card amber">
+        <div class="tier-label">Amber — Include, size down</div>
+        <div class="tier-range">1.30 – 1.40</div>
+        <div class="tier-desc">Marginal but not useless. Include in portfolio with reduced allocation (variable risk sizing, lower end of Kelly fraction). Must pass OOS and correlated-asset checks to stay. Watch for further degradation.</div>
+      </div>
+      <div class="tier-card green">
+        <div class="tier-label">Green — Take it</div>
+        <div class="tier-range">PF &gt; 1.40</div>
+        <div class="tier-desc">Strong edge in the context of forex mean reversion. Include with full allocation. Note: PF &gt; 1.5 is extraordinary. At 1.5+ you are dealing with something rare — increase scrutiny for overfitting before celebrating.</div>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <div><strong>OOS compression reality:</strong> Expect 20–40% compression on the edge component (PF − 1) going from IS to OOS. A PF of 1.30 IS compresses to roughly 1.18–1.24 OOS. Factor this in when evaluating whether an amber strategy is worth deploying. A PF of 1.30 IS with poor OOS is borderline worthless live.</div>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">📐</span>
+      <div><strong>Context for PF expectations:</strong> PF &gt; 1.5 by itself in a properly backtested system (no lookahead, spread included, realistic fills) is genuinely rare in forex mean reversion. Do not expect PF &gt; 2.0 as a norm. A well-constructed portfolio of 3–5 strategies at PF 1.30–1.50 each produces materially better FTMO outcomes than one strategy at PF 2.0+ that trades once a month.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 3: FREQUENCY ═══ -->
+  <section id="frequency">
+    <div class="section-header">
+      <div class="section-num">3</div>
+      <h2>Trade Frequency Targets</h2>
+    </div>
+
+    <p class="prose">Frequency is not just a comfort metric — it directly determines FTMO viability. With too few trades per month, the expected time to reach the 8% profit target becomes impractical, and the probability distribution widens to include catastrophic outcomes.</p>
+
+    <div class="card">
+      <div class="card-title">Per-Strategy Frequency Targets</div>
+
+      <div class="freq-row">
+        <span class="freq-label">D1/M30 (current Stage 2)</span>
+        <div class="freq-bar-track"><div class="freq-bar-fill" style="width:8%;background:var(--red);"></div></div>
+        <span class="freq-val" style="color:var(--red);">~1–2 / month</span>
+      </div>
+      <div class="freq-row">
+        <span class="freq-label">Minimum per strategy (target)</span>
+        <div class="freq-bar-track"><div class="freq-bar-fill" style="width:30%;background:var(--amber);"></div></div>
+        <span class="freq-val" style="color:var(--amber);">4 / month</span>
+      </div>
+      <div class="freq-row">
+        <span class="freq-label">Good per-strategy frequency</span>
+        <div class="freq-bar-track"><div class="freq-bar-fill" style="width:60%;background:var(--accent);"></div></div>
+        <span class="freq-val" style="color:var(--accent);">6–8 / month</span>
+      </div>
+      <div class="freq-row">
+        <span class="freq-label">H12-H4 / M30-M15 target (new TF)</span>
+        <div class="freq-bar-track"><div class="freq-bar-fill" style="width:50%;background:var(--green);"></div></div>
+        <span class="freq-val" style="color:var(--green);">3–7 / month</span>
+      </div>
+      <div class="freq-row">
+        <span class="freq-label">Portfolio minimum (all strategies combined)</span>
+        <div class="freq-bar-track"><div class="freq-bar-fill" style="width:100%;background:var(--green);"></div></div>
+        <span class="freq-val" style="color:var(--green);">15+ / month</span>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">FTMO Timeline Estimates (illustrative)</div>
+      <div class="kv-grid">
+        <span class="kv-key">Single D1 strategy, 1% risk</span>
+        <span class="kv-val">~5 months expected to reach 8% target — <strong>borderline viable</strong>, wide distribution, high variance</span>
+        <span class="kv-key">Portfolio of 3 strategies, 5 trades/month each, 1% risk</span>
+        <span class="kv-val"><strong>~2–3 months expected</strong> — viable, tighter distribution, more consistent pressure on the target</span>
+        <span class="kv-key">Portfolio of 5 strategies, 4 trades/month each</span>
+        <span class="kv-val">~1.5–2 months expected — strong FTMO candidate, portfolio MC required to confirm</span>
+      </div>
+    </div>
+
+    <div class="callout danger">
+      <span class="callout-icon">🚫</span>
+      <div>The Stage 2 D1/M30 strategy alone (~1.5 trades/month) is <strong>insufficient for FTMO deployment</strong> in isolation. It should be treated as one component of a portfolio, not a standalone trading vehicle. Do not submit to FTMO on a single D1 strategy.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 4: TIMEFRAME ═══ -->
+  <section id="timeframe">
+    <div class="section-header">
+      <div class="section-num">4</div>
+      <h2>Timeframe Architecture</h2>
+    </div>
+
+    <p class="prose">The dual-timeframe architecture separates the job of identifying the extreme from the job of executing the entry. These two jobs have different frequency requirements and should be on different timeframes.</p>
+
+    <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;">
+      <div class="card">
+        <div class="card-title">Current Architecture (Stage 2)</div>
+        <div class="kv-grid">
+          <span class="kv-key">HTF (Extreme ID)</span>
+          <span class="kv-val"><strong>D1 (Daily)</strong></span>
+          <span class="kv-key">LTF (Execution)</span>
+          <span class="kv-val"><strong>M30</strong></span>
+          <span class="kv-key">Expected freq.</span>
+          <span class="kv-val"><strong>~1–2 trades/month</strong></span>
+          <span class="kv-key">Status</span>
+          <span class="kv-val"><span class="badge badge-amber">IS complete — awaiting OOS</span></span>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-title">Next Development Target</div>
+        <div class="kv-grid">
+          <span class="kv-key">HTF (Extreme ID)</span>
+          <span class="kv-val"><strong>H12 to H4</strong></span>
+          <span class="kv-key">LTF (Execution)</span>
+          <span class="kv-val"><strong>M30 or M15</strong></span>
+          <span class="kv-key">Expected freq.</span>
+          <span class="kv-val"><strong>3–7 trades/month</strong> (40–80/year IS)</span>
+          <span class="kv-key">Status</span>
+          <span class="kv-val"><span class="badge badge-blue">Not yet started</span></span>
+        </div>
+      </div>
+    </div>
+
+    <h3>Principle: Test Before Applying</h3>
+    <p>Before applying this strategy framework to a new forex pair, verify that mean-reversion behavior exists on that asset at that timeframe. Not all pairs behave the same way. Do not assume AUD/USD IS results will transfer to, e.g., GBP/JPY without per-asset signal testing.</p>
+
+    <div class="callout info">
+      <span class="callout-icon">📋</span>
+      <div><strong>Correlated pairs to consider eventually:</strong> NZD/USD and AUD/NZD share structural correlation with AUD/USD. These are candidates for applying the same parameter set (without re-optimization) as a correlated-asset robustness check. Do not deploy all three simultaneously without checking cross-correlation — they may amplify drawdown on correlated bad days rather than diversify it.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 5: OOS RULES ═══ -->
+  <section id="oos-rules">
+    <div class="section-header">
+      <div class="section-num">5</div>
+      <h2>OOS Validation Rules</h2>
+    </div>
+
+    <p class="prose">Out-of-sample data is the only honest test of whether the strategy generalizes. Its value is destroyed the moment you look at it mid-development and adjust based on what you see. Treat it as a sealed envelope.</p>
+
+    <div class="card">
+      <div class="kv-grid">
+        <span class="kv-key">OOS Period</span>
+        <span class="kv-val"><strong>01 Jan 2025 → present day</strong> — untouched until all IS optimization and IS robustness MC is complete</span>
+        <span class="kv-key">Access rule</span>
+        <span class="kv-val">Open OOS <strong>once only</strong>, after full pipeline is complete. This is a one-way door.</span>
+        <span class="kv-key">If OOS passes</span>
+        <span class="kv-val">Proceed to correlated-asset check, then portfolio MC. Do not re-optimize based on OOS results.</span>
+        <span class="kv-key">If OOS fails</span>
+        <span class="kv-val"><strong>Kill the strategy.</strong> Do not go back to IS to "fix" it. Any fix you make after seeing OOS failure is just fitting to OOS — you no longer have a true holdout.</span>
+        <span class="kv-key">What counts as OOS failure</span>
+        <span class="kv-val">PF &lt; 1.0 in OOS, or OOS edge compression &gt; 50% relative to IS (i.e., PF−1 in OOS is less than half of PF−1 in IS).</span>
+      </div>
+    </div>
+
+    <h3>Correlated Asset Check</h3>
+    <div class="card">
+      <p>Apply the exact same locked parameters to a correlated pair (e.g., NZD/USD for AUD/USD strategies) without any re-optimization. Run the IS period only. Expected to perform worse — that's fine. What you're checking is that the edge is not completely absent, confirming it is structural rather than AUD/USD-specific noise.</p>
+      <div style="margin-top:12px" class="kv-grid">
+        <span class="kv-key">Pass condition</span>
+        <span class="kv-val">PF &gt; 1.0 on correlated pair IS, same parameters (no tuning)</span>
+        <span class="kv-key">Fail condition</span>
+        <span class="kv-val">PF ≤ 1.0 on correlated pair — raises overfitting concern on original pair</span>
+        <span class="kv-key">Important</span>
+        <span class="kv-val">This is a robustness check, not a deployment decision. Even if NZD/USD passes, confirm its own behavior before deploying on it separately.</span>
+      </div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 6: OOS DEGRADATION ═══ -->
+  <section id="oos-degradation">
+    <div class="section-header">
+      <div class="section-num">6</div>
+      <h2>OOS Degradation Expectations</h2>
+    </div>
+
+    <p class="prose">IS PF is not what you trade live. Compression from IS to OOS (and further to live) is expected and should be modeled, not ignored.</p>
+
+    <div class="card">
+      <div class="card-title">Edge Component Compression Model</div>
+      <table>
+        <thead>
+          <tr>
+            <th>IS PF</th>
+            <th>IS Edge (PF − 1)</th>
+            <th>OOS Edge (−20%)</th>
+            <th>OOS Edge (−40%)</th>
+            <th>OOS PF low</th>
+            <th>OOS PF high</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>1.25</td>
+            <td>0.25</td>
+            <td>0.20</td>
+            <td>0.15</td>
+            <td>1.15</td>
+            <td>1.20</td>
+          </tr>
+          <tr>
+            <td>1.30</td>
+            <td>0.30</td>
+            <td>0.24</td>
+            <td>0.18</td>
+            <td>1.18</td>
+            <td>1.24</td>
+          </tr>
+          <tr>
+            <td>1.40</td>
+            <td>0.40</td>
+            <td>0.32</td>
+            <td>0.24</td>
+            <td>1.24</td>
+            <td>1.32</td>
+          </tr>
+          <tr>
+            <td>1.50</td>
+            <td>0.50</td>
+            <td>0.40</td>
+            <td>0.30</td>
+            <td>1.30</td>
+            <td>1.40</td>
+          </tr>
+        </tbody>
+      </table>
+      <p style="margin-top:12px;font-size:12.5px;color:var(--muted);">Compression range of 20–40% applied to (PF − 1) only. OOS PF = 1 + (IS edge × compression factor). This is an empirical heuristic, not a guarantee. Your actual OOS result will be the single true data point.</p>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <div>Size risk and FTMO pass probability estimates using the <strong>OOS-degraded PF estimate</strong>, not IS PF. The IS number is for selection; the OOS estimate is for sizing. When you have an actual OOS result, use that instead.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 7: RISK SIZING ═══ -->
+  <section id="risk-sizing">
+    <div class="section-header">
+      <div class="section-num">7</div>
+      <h2>Risk Sizing Principles</h2>
+    </div>
+
+    <p class="prose">Risk allocation across strategies is variable — stronger edge gets more capital at risk. This is the core principle of fractional Kelly sizing applied to a portfolio of trading strategies.</p>
+
+    <div class="card">
+      <div class="kv-grid">
+        <span class="kv-key">Sizing basis</span>
+        <span class="kv-val">Combined IS + OOS trade history — not IS alone. Using only IS overstates confidence in the sizing estimate.</span>
+        <span class="kv-key">Method</span>
+        <span class="kv-val">Fractional Kelly (typically 25–50% of full Kelly). Full Kelly optimizes theoretical growth but produces intolerable drawdowns in practice.</span>
+        <span class="kv-key">Allocation by tier</span>
+        <span class="kv-val">Green (PF &gt;1.40): full target risk. Amber (PF 1.30–1.40): reduced risk (e.g., 50–75% of target). Kill (&lt;1.30): no allocation.</span>
+        <span class="kv-key">Specific % numbers</span>
+        <span class="kv-val"><strong>TBD after portfolio Monte Carlo simulation</strong> completes on 3+ validated strategies. Do not lock in specific risk % now.</span>
+        <span class="kv-key">Correlation adjustment</span>
+        <span class="kv-val">If running correlated pairs simultaneously (e.g., AUD/USD + NZD/USD), reduce position sizing per pair to account for covariance — you are not getting √2 diversification benefit from two correlated strategies.</span>
+      </div>
+    </div>
+
+    <div class="callout info">
+      <span class="callout-icon">📐</span>
+      <div><strong>Portfolio Sharpe scaling:</strong> If you have N uncorrelated strategies each with Sharpe ratio S, the combined Sharpe is approximately S × √N. The key word is <em>uncorrelated</em>. AUD/USD and NZD/USD are correlated — the effective N for Sharpe scaling purposes is less than 2. Plan accordingly when building the portfolio across truly independent pairs or timeframes.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 8: CIRCUIT BREAKER ═══ -->
+  <section id="circuit-breaker">
+    <div class="section-header">
+      <div class="section-num">8</div>
+      <h2>Daily Circuit Breaker</h2>
+    </div>
+
+    <p class="prose">This is a future-phase implementation item — note it now so it is not forgotten when building the live EA. The daily drawdown rule exists to protect against the FTMO 5% daily limit, which is the harder constraint relative to the 10% overall maximum.</p>
+
+    <div class="card">
+      <div class="kv-grid">
+        <span class="kv-key">FTMO hard daily limit</span>
+        <span class="kv-val"><strong>5%</strong> of account — breaching this results in immediate account failure regardless of overall equity</span>
+        <span class="kv-key">EA soft halt threshold</span>
+        <span class="kv-val"><strong>2.8% intraday drawdown from day's open</strong> — EA closes all open positions and sets an internal halt flag</span>
+        <span class="kv-key">Why 2.8% not 3%</span>
+        <span class="kv-val">~0.2% buffer for spread and commission costs. A position at exactly 3% floating loss can exceed 5% after closing costs on a fast move. 2.8% provides the fee buffer.</span>
+        <span class="kv-key">Soft limit concept</span>
+        <span class="kv-val">The 3% level is a "soft limit" — hitting it triggers halt but does not fail the account. It is the EA-managed warning level to prevent getting anywhere near the hard 5%.</span>
+        <span class="kv-key">Reset</span>
+        <span class="kv-val">Halt flag clears at next daily open (00:00 server time, or configured broker daily reset time)</span>
+        <span class="kv-key">Implementation timing</span>
+        <span class="kv-val">Implement before live FTMO deployment — not a development optimization concern, but a capital protection concern</span>
+      </div>
+    </div>
+
+    <div class="callout warn">
+      <span class="callout-icon">⚠️</span>
+      <div>The 5% daily limit is particularly dangerous when running correlated strategies simultaneously (e.g., AUD/USD + NZD/USD both long). A correlated adverse event can hit the daily limit faster than an individual strategy would. The circuit breaker must account for the aggregate account drawdown, not per-strategy drawdown.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 9: FTMO TOLERANCE ═══ -->
+  <section id="ftmo-tolerance">
+    <div class="section-header">
+      <div class="section-num">9</div>
+      <h2>FTMO Risk Tolerance Framework</h2>
+    </div>
+
+    <p class="prose">FTMO pass probability is a function of edge, frequency, risk per trade, and time. Set explicit tolerance for the probability of hitting the hard DD limit before reaching the profit target.</p>
+
+    <div class="card">
+      <div class="kv-grid">
+        <span class="kv-key">Profit target</span>
+        <span class="kv-val"><strong>8%</strong> of starting balance (FTMO Phase 1 requirement)</span>
+        <span class="kv-key">Hard DD limit</span>
+        <span class="kv-val"><strong>10% maximum drawdown</strong> (trailing from initial balance on most FTMO accounts)</span>
+        <span class="kv-key">Daily DD limit</span>
+        <span class="kv-val"><strong>5%</strong> — the harder constraint in practice, especially for correlated positions</span>
+        <span class="kv-key">Acceptable probability of hitting hard DD limit</span>
+        <span class="kv-val"><strong>~5%</strong> — i.e., the Monte Carlo simulation should show ≤5% of scenarios ending in hard DD breach before profit target is reached</span>
+        <span class="kv-key">How to evaluate</span>
+        <span class="kv-val">Portfolio-level Monte Carlo simulation (resample trades from IS + OOS combined, simulate N challenge runs, count DD breach scenarios)</span>
+        <span class="kv-key">When to run</span>
+        <span class="kv-val">After at least 3 strategies are validated through the full pipeline. Not before — there is no stable portfolio to simulate yet.</span>
+      </div>
+    </div>
+
+    <div class="callout success">
+      <span class="callout-icon">✅</span>
+      <div>Accepting ~5% hard DD breach probability is reasonable — it means you expect to pass ~19 out of 20 challenge attempts under the modeled conditions. In practice, live execution has additional slippage and behavioral risk not captured in MC. Build in conservatism.</div>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 10: PORTFOLIO REQUIREMENTS ═══ -->
+  <section id="portfolio-reqs">
+    <div class="section-header">
+      <div class="section-num">10</div>
+      <h2>Portfolio Minimum Requirements</h2>
+    </div>
+
+    <p class="prose">A single strategy is not a deployable portfolio. Do not submit to FTMO until the minimum portfolio conditions below are satisfied.</p>
+
+    <div class="card">
+      <table>
+        <thead>
+          <tr>
+            <th>Requirement</th>
+            <th>Minimum</th>
+            <th>Notes</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Number of independent, validated strategies</td>
+            <td><span class="badge badge-green">3 minimum</span></td>
+            <td>Each must have passed IS + OOS + correlated asset check individually</td>
+          </tr>
+          <tr>
+            <td>Portfolio trade frequency</td>
+            <td><span class="badge badge-green">15+ trades/month</span></td>
+            <td>Across all strategies combined</td>
+          </tr>
+          <tr>
+            <td>Portfolio-level Monte Carlo run</td>
+            <td><span class="badge badge-green">Required before deployment</span></td>
+            <td>Must show ≤5% hard DD breach probability under the target risk allocation</td>
+          </tr>
+          <tr>
+            <td>Cross-strategy correlation</td>
+            <td><span class="badge badge-amber">Must be checked</span></td>
+            <td>Pairs on correlated assets (AUD/USD + NZD/USD) count as less than 2 independent strategies for Sharpe and sizing purposes</td>
+          </tr>
+          <tr>
+            <td>Per-strategy OOS status</td>
+            <td><span class="badge badge-green">All must have passed OOS</span></td>
+            <td>No IS-only strategies in the live portfolio</td>
+          </tr>
+          <tr>
+            <td>Risk sizing method</td>
+            <td><span class="badge badge-green">Fractional Kelly on IS+OOS combined</span></td>
+            <td>Specific percentages determined by portfolio MC output</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 11: PIPELINE ═══ -->
+  <section id="pipeline">
+    <div class="section-header">
+      <div class="section-num">11</div>
+      <h2>Development Pipeline (Full Order)</h2>
+    </div>
+
+    <p class="prose">This is the required order of operations for each new strategy. Do not skip or reorder steps. Each gate exists for a reason.</p>
+
+    <div class="pipeline">
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">1</div>
+        <div class="step-body">
+          <div class="step-title">Idea Generation & Signal Testing</div>
+          <div class="step-detail">
+            Verify that the underlying signal (e.g., BB extreme + CMO gate) shows evidence of mean-reversion edge on the target asset and timeframe before writing a full EA. Test on a subset of IS data or use signal studies. Do not optimize yet — just confirm the signal isn't random.
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Deliverable:</strong> Signal test confirms edge exists. Proceed to full assembly only if confirmed.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">2</div>
+        <div class="step-body">
+          <div class="step-title">Full EA Assembly (MQL5)</div>
+          <div class="step-detail">
+            Write the full Expert Advisor with all logic: FSM (IDLE → ARMED → LOCKED), entry/exit rules, ATR-based stop sizing, all filters confirmed in signal testing. No optimization parameters yet beyond the ones already locked from Stage 1/2.
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">3</div>
+        <div class="step-body">
+          <div class="step-title">4-Phase Parameter Optimization (IS Only)</div>
+          <div class="step-detail">
+            Run the phased sweep sequence on IS period only. Never look at OOS during this phase.
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Phase 1:</strong> Primary signal parameters (e.g., CMO_LEN × ARMED_EXPIRY). Select cluster — flat region, not spike.</div>
+              <div class="step-sub-item"><strong>Phase 2:</strong> Secondary filter parameters (e.g., CMO_THRESH). Check cross-TP consistency — divergence between TP values at a parameter value = overfit signal, reject it.</div>
+              <div class="step-sub-item"><strong>Phase 3:</strong> TP sweep. Select within plateau — do not optimize to a spike. Noise-level differences are noise.</div>
+              <div class="step-sub-item"><strong>Phase 4:</strong> Re-sweep Phase 1 parameters with Phase 2 and 3 locked. Confirm anchor reproduced (exact match to Phase 3 result = parameter stability confirmed).</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">4</div>
+        <div class="step-body">
+          <div class="step-title">IS Robustness — Monte Carlo (Trade Resampling)</div>
+          <div class="step-detail">
+            Resample the IS trade sequence with replacement to simulate alternative orderings of the same trades. Check that PF and DD remain acceptable across the distribution — not just the specific historical order.
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Pass condition:</strong> Median and 10th percentile PF across resampled runs remain above 1.0. DD stays within tolerable range across runs.</div>
+              <div class="step-sub-item"><strong>Fail condition:</strong> A meaningful fraction of resampled runs show PF &lt; 1.0 or DD exceeds tolerable limits — suggests the IS result depended on a lucky sequence of wins.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">5a</div>
+        <div class="step-body">
+          <div class="step-title">OOS Validation (One-Time Only)</div>
+          <div class="step-detail">
+            Run the locked parameters on the OOS period (01 Jan 2025 → present). This is a sealed envelope — open it once. Do not look at it mid-development, and do not revisit IS after seeing OOS results.
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Pass:</strong> OOS PF &gt; 1.0 and OOS edge compression &lt; 50% of IS edge. Proceed.</div>
+              <div class="step-sub-item"><strong>Fail:</strong> Kill the strategy. No second chances. Any "fix" made after seeing OOS failure is now fitting to OOS data.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-connector"></div>
+        <div class="step-num">5b</div>
+        <div class="step-body">
+          <div class="step-title">Correlated Asset Check</div>
+          <div class="step-detail">
+            Apply the exact same locked parameter set to a correlated pair (e.g., NZD/USD for an AUD/USD strategy) with no re-optimization. Run on IS period.
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Pass:</strong> PF &gt; 1.0 on correlated pair — edge is structural, not AUD/USD-specific noise. Strategy confirmed.</div>
+              <div class="step-sub-item"><strong>Fail:</strong> PF ≤ 1.0 on correlated pair — raises overfitting concern. Investigate before proceeding; do not automatically kill but do not blindly proceed either.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <div class="pipeline-step">
+        <div class="step-num">6</div>
+        <div class="step-body">
+          <div class="step-title">Portfolio Monte Carlo (FTMO Pass Probability)</div>
+          <div class="step-detail">
+            Run only after at least 3 strategies have individually passed steps 1–5. Simulate FTMO challenge runs using the full portfolio of validated strategies, at the target risk allocation, to estimate the probability of reaching 8% profit before breaching the 10% hard DD limit (and the 5% daily limit).
+            <div class="step-sub">
+              <div class="step-sub-item"><strong>Input:</strong> All validated strategy trade sequences (IS + OOS combined), proposed risk % per strategy, correlation matrix estimate.</div>
+              <div class="step-sub-item"><strong>Pass condition:</strong> ≤5% of simulated runs breach the hard DD limit. Adjust risk sizing if this threshold is exceeded.</div>
+              <div class="step-sub-item"><strong>Deliverable:</strong> Finalized risk allocation per strategy, cleared for FTMO submission.</div>
+            </div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+  </section>
+
+  <hr class="divider">
+
+  <!-- ═══ SECTION 12: OVERFIT CHECKS ═══ -->
+  <section id="overfit-checks">
+    <div class="section-header">
+      <div class="section-num">12</div>
+      <h2>Overfitting Diagnostics</h2>
+    </div>
+
+    <p class="prose">Overfitting is the main failure mode. These are the specific tests and warning signs used to detect it during the optimization phase. Know what to look for before you see it.</p>
+
+    <div class="card" style="margin-bottom:16px;">
+      <div class="card-title">Red Flags — Reject This Parameter Value</div>
+      <table>
+        <thead>
+          <tr><th>Symptom</th><th>What It Means</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Isolated spike in PF (one or two values surrounded by much lower PF)</td>
+            <td>The optimizer found a narrow parameter value that fits historical noise. No edge will reproduce this in live trading.</td>
+          </tr>
+          <tr>
+            <td>Divergence between TP=1.0 and TP=1.6 results at a THRESH value</td>
+            <td>An edge that only works at one specific TP is TP-specific overfitting, not a real signal. The THRESH=14–17 bump is the Stage 2 example of this.</td>
+          </tr>
+          <tr>
+            <td>Very high PF with very low trade count (e.g., PF=1.38 on 81 trades)</td>
+            <td>Thin-count signature. A few outlier trades are driving the PF. This will not be reproducible. Stage 2: LEN=13–15 region was rejected for this reason.</td>
+          </tr>
+          <tr>
+            <td>Best results on very short CMO_LEN (3–6)</td>
+            <td>Short lookbacks overfit to recent price patterns. Universally poor performance across all EXPIRY values in Stage 2.</td>
+          </tr>
+          <tr>
+            <td>OOS PF edge compression &gt; 50% relative to IS</td>
+            <td>The IS result was significantly curve-fitted. The strategy does not generalize.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="card">
+      <div class="card-title">Green Flags — This Is Likely Real Edge</div>
+      <table>
+        <thead>
+          <tr><th>Symptom</th><th>What It Means</th></tr>
+        </thead>
+        <tbody>
+          <tr>
+            <td>Flat plateau of acceptable PF across a range of parameter values (e.g., CMO_LEN=9–13 all acceptable)</td>
+            <td>The signal is not parameter-sensitive. Results reflect a real underlying pattern. Pick the center of the plateau.</td>
+          </tr>
+          <tr>
+            <td>Phase 4 anchor exactly reproduces Phase 3 result</td>
+            <td>Parameter optimization is internally consistent. The global optimum is stable across re-sweeps.</td>
+          </tr>
+          <tr>
+            <td>Consistent PF across different TP values in the elevated band</td>
+            <td>The edge is TP-robust — it's not being manufactured by a specific TP selection.</td>
+          </tr>
+          <tr>
+            <td>Correlated pair passes with same parameters at PF &gt; 1.0</td>
+            <td>The signal is structural, not asset-specific noise.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+
+</div>
+
+<footer>
+  <span>MR+ME Strategy Framework — AUD/USD, Stage 2 Complete</span>
+  <span>IS period: Jan 2015 – Dec 2024 &nbsp;|&nbsp; OOS: Jan 2025 → present (sealed)</span>
+  <span>For internal development use only. Not financial advice.</span>
+</footer>
+
+</body>
+</html>

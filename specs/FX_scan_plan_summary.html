@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Scan Plan Summary</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:10px;margin:0 0 32px;flex-wrap:wrap}
+nav a{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);text-decoration:none;font-weight:600;font-size:14px;border-radius:4px}
+nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h2{font-size:24px;margin:44px 0 4px;text-wrap:balance}
+h3{font-size:18px;margin:28px 0 8px;padding-top:6px;border-top:1px solid var(--line);text-wrap:balance}
+p,li{max-width:70ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;margin:16px 0;max-width:70ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.formula{font:16px/1.5 ui-monospace,Consolas,monospace;background:var(--code-bg);padding:12px 16px;border-radius:4px;margin:12px 0;max-width:70ch}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+td.num,th.num{font-variant-numeric:tabular-nums}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+mark{background:#FFF2A8;color:#1B2430;padding:0 3px}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">FX scan &middot; Plan and decisions</div>
+  <h1>FX Scan Plan Summary</h1>
+  <p>Everything decided so far for the multi-pair FX event-testing scan, written so Ethan, or any other chat, can pick it up cold.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#where">Where we are</a>
+  <a href="#decisions">Decisions</a>
+  <a href="#passbar">Pass bar</a>
+  <a href="#confirm">Confirmation</a>
+  <a href="#run">Run checklist</a>
+  <a href="#parked">Parked notes</a>
+  <a href="#open">Open items</a>
+</nav>
+
+<!-- ============ 1 ============ -->
+<section id="where">
+<h2>1. Where we are</h2>
+<ul>
+  <li><strong>Goal:</strong> an FTMO $10k Swing account. We measure first and build later. The scan finds <strong>candidates</strong>, which are pairs and timeframes worth following up. A candidate is not an edge.</li>
+  <li><strong>AUDUSD is closed for both strategy types.</strong> Mean reversion closed on frequency (too few extreme events for the S1/S2/S3 design). Trend following closed on persistence (0 of 64 cells passed). Short-horizon reversal at M15 to H1 is real but about 0.1 pip per event, against an estimated 1.4&ndash;1.8 pip round-trip cost.</li>
+  <li><strong>Direction:</strong> stay FX-only and generalise the pipeline so it can scan many pairs.</li>
+  <li><strong>Documents done:</strong> the generalised FX idea-generation document (answers for mean reversion and trend following), and the merged FX Event Testing Handoff (Part 1 summary, Part 2 spec for the MQL5 chat).</li>
+  <li><strong>Scripts:</strong> PersistenceTest v2.00 and S1_FreqCounter v2.00 are written (multi-symbol, per-symbol pip size, one CSV per run). They have been read through for errors but <strong>not yet compiled or run</strong> on the new version. See the run checklist.</li>
+  <li><strong>Hard rules, unchanged:</strong> the OOS period (2025-01-01 onward) is sealed, and every script clamps its end to 2024-12-31 23:59:59. PF above 1.0 is the pass line at every strategy stage. No martingale, no grid.</li>
+</ul>
+</section>
+
+<!-- ============ 2 ============ -->
+<section id="decisions">
+<h2>2. Decisions locked</h2>
+
+<h3>The two tests</h3>
+<ul>
+  <li><strong>Test 1, persistence (every pair).</strong> If the last N bars closed net up (or down), did the next N bars also close net up (or down)? Continuation above 50% points to trend following. Below 50% points to mean reversion. One test, two possible readings.</li>
+  <li><strong>Test 2, frequency counter (reversion candidates only).</strong> Counts how often a bar closes outside its own Bollinger Band. It measures how many opportunities exist, not what price does next. It is run only where persistence shows <em>significant</em> reversion.</li>
+  <li>The two tests use different events. Reversion after N-bar net moves does not prove reversion after a band close.</li>
+</ul>
+
+<h3>Shortlist and settings</h3>
+<ul>
+  <li><strong>Pairs (7):</strong> AUDUSD, NZDUSD, GBPUSD, EURUSD, USDCAD, USDCHF, USDJPY. AUDUSD is a control: it is already a known negative, and it is the regression baseline for the new scripts. The exact broker symbol names (suffixes) must be confirmed in MT5 Market Watch.</li>
+  <li><strong>Timeframes:</strong> M15, M30, H1, H4, H6, H8, H12, D1.</li>
+  <li><strong>N (bars):</strong> 1, 3, 5, 10. N bars on a timeframe is the time horizon.</li>
+  <li><strong>Offsets:</strong> offset 0 is the test. Offset N is a consistency check and is never pooled.</li>
+  <li><strong>Size:</strong> measured in ATR units (comparable across pairs) and pips (for the cost check).</li>
+  <li><strong>Headline cells:</strong> 7 pairs &times; 8 timeframes &times; 4 N values = <strong>224</strong> at offset 0.</li>
+  <li><strong>Data:</strong> scan on 2015&ndash;2024 (full ten years, kept whole for statistical power). 2010&ndash;2014 is a one-time confirmation set. 2025 onward is sealed.</li>
+</ul>
+
+<h3>Evidence rules (fixed before any run, never loosened afterwards)</h3>
+<ol>
+  <li><strong>Scan bar:</strong> |z_cont| &ge; 2.5 at offset 0 (either direction).</li>
+  <li><strong>Consistency:</strong> the same direction in at least 7 of 10 years (<code>years_cont_gt50</code> for continuation, <code>years_cont_lt50</code> for reversion).</li>
+  <li><strong>Pattern:</strong> neighbouring timeframes and N values agree, not a lone cell. <mark>Exact wording to be fixed before the first run (see open items).</mark></li>
+  <li><strong>Confirmation:</strong> same direction and z &ge; 1.0 (one-sided) on 2010&ndash;2014. Survivors are labelled &ldquo;not contradicted&rdquo;, never &ldquo;confirmed&rdquo;.</li>
+  <li><strong>Cost:</strong> follow-through must beat the real round-trip cost, using the per-pair spread looked up for survivors only.</li>
+</ol>
+<p>Dropped: a recency guard (the last 3 years must not point the other way). The sealed OOS answers that question later.</p>
+<p>If nothing passes, we stop. We do not loosen the rule after seeing results.</p>
+</section>
+
+<!-- ============ 3 ============ -->
+<section id="passbar">
+<h2>3. Why we need a pass bar</h2>
+
+<h3>The coin-flip idea</h3>
+<ul>
+  <li>Imagine a market with no persistence at all. Each test is a coin flip: over 1,000 tests we expect about 500 continuations.</li>
+  <li>We won&rsquo;t get exactly 500, because luck makes the result wobble. At 1,000 tests the typical wobble is about 1.6 percentage points, so 51% or 48% is ordinary noise.</li>
+  <li><code>z_cont</code> measures how many typical wobbles a result sits away from 50%. A bigger |z| means luck is a less plausible explanation.</li>
+</ul>
+<div class="formula">z_cont = (cont_rate &minus; 0.5) / (0.5 / &radic;n_events)</div>
+<p>Example: 53% continuation over 1,000 tests is 3 points above 50%. One wobble is 1.6 points, so z is about 1.9. A |z| of 2 or more happens by luck about 1 time in 20 when there is no real effect.</p>
+
+<h3>The lottery-ticket problem</h3>
+<ul>
+  <li>Run 224 tests and some will pass by luck alone, like buying 224 lottery tickets. One winning ticket does not show skill at picking numbers.</li>
+  <li>So the more tests we run, the more extreme a result must be before we believe it. Expected lucky passes across all 224 cells, if no real effect exists:</li>
+</ul>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Bar (|z|)</th><th>Chance one cell passes by luck</th><th class="num">Lucky passes across 224 cells</th></tr></thead>
+  <tbody>
+    <tr><td class="num">2.0</td><td>about 1 in 20</td><td class="num">about 11</td></tr>
+    <tr><td class="num">2.5</td><td>about 1 in 80</td><td class="num">about 3 (chosen)</td></tr>
+    <tr><td class="num">3.0</td><td>about 1 in 370</td><td class="num">about 0.6</td></tr>
+    <tr><td class="num">3.7</td><td>about 1 in 4,600</td><td class="num">about 0.05</td></tr>
+  </tbody>
+</table>
+</div>
+<p>These are rough. Cells are not independent: neighbouring N values and timeframes share data, and all 7 pairs share a USD leg. Luck tends to arrive in clusters.</p>
+
+<h3>What the bar demands in practice</h3>
+<p>Continuation rate needed to reach |z| = 2.5 (offset 0, about ten years of data, rounded):</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Timeframe</th><th class="num">N=1: tests</th><th class="num">N=1: needed</th><th class="num">N=10: tests</th><th class="num">N=10: needed</th></tr></thead>
+  <tbody>
+    <tr><td>D1</td><td class="num">about 1,300</td><td class="num">53.5%</td><td class="num">about 130</td><td class="num">61.0%</td></tr>
+    <tr><td>H1</td><td class="num">about 31,000</td><td class="num">50.7%</td><td class="num">about 3,100</td><td class="num">52.2%</td></tr>
+    <tr><td>M15</td><td class="num">about 125,000</td><td class="num">50.4%</td><td class="num">about 12,500</td><td class="num">51.1%</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li>The bar bites hardest on slow timeframes and large N, where D1 with N=10 would need about 61% and we will almost never see it.</li>
+  <li>On fast timeframes the bar is met by tiny effects that costs would eat anyway. Statistical significance is not the same as a tradable size, which is why the cost check comes last.</li>
+</ul>
+
+<h3>Why not a looser bar, given later filters?</h3>
+<ul>
+  <li>This scan is a screening gate. A false pass costs time, not money, so the bar can be looser than a final verdict would be (z = 2.5, not 3.0).</li>
+  <li>But the later in-sample stages (S1 to S3, a filter) involve tuning, which tends to help a lucky candidate survive. Out-of-sample and Monte Carlo test only the survivor, and cannot undo the selection from 224 tries.</li>
+  <li>The cheap, strong protection is the 2010&ndash;2014 confirmation, which is why the looser bar is paired with it.</li>
+</ul>
+
+<h3>Why the full 2015&ndash;2024 and no split</h3>
+<ul>
+  <li>z scales with the square root of the number of events. Half the data cuts z by about 30%, and four years instead of ten cuts it by about 40%.</li>
+  <li>Splitting 2015&ndash;2024 is not a fresh test, because the winners were chosen using the whole period. The by-year CSV already gives the split, and the 7-of-10-years rule uses it.</li>
+  <li>Recent-only data (the early 2020-onward choice) was a convenience and cherry-picks one regime.</li>
+</ul>
+</section>
+
+<!-- ============ 4 ============ -->
+<section id="confirm">
+<h2>4. The 2010&ndash;2014 confirmation rule</h2>
+<ul>
+  <li>For each survivor, run <em>exactly that cell</em> (same pair, timeframe, N, offset 0) on 2010&ndash;2014.</li>
+  <li>The direction is already known, so the test is one-sided and the threshold is numerically lower than the scan bar. There are also half as many events, so a real effect is expected to score lower.</li>
+</ul>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Bar (z, same direction)</th><th>Luck passes</th><th>Real effect at scan bar passes</th><th>Of about 3 lucky scan passes, expected survivors</th></tr></thead>
+  <tbody>
+    <tr><td class="num">&ge; 1.0 (chosen)</td><td class="num">16%</td><td class="num">about 78%</td><td class="num">about 0.5</td></tr>
+    <tr><td class="num">&ge; 1.5</td><td class="num">7%</td><td class="num">about 61%</td><td class="num">about 0.2</td></tr>
+    <tr><td class="num">&ge; 2.0 (rejected)</td><td class="num">2%</td><td class="num">about 41%</td><td class="num">about 0.07</td></tr>
+  </tbody>
+</table>
+</div>
+<ul>
+  <li><strong>Why 1.0:</strong> the confirmation set is a different market and time. A wrongly dropped real candidate is lost for good, while a wrongly kept one only costs time and dies at a later stage.</li>
+  <li><strong>Winner&rsquo;s curse:</strong> the best cells from a big scan overstate their true strength, so real effects will replicate somewhat less often than the table suggests.</li>
+  <li><strong>A pass is weak evidence</strong> (&ldquo;not contradicted&rdquo;). A fail is a warning, not proof of luck, because 2010&ndash;2014 was a different regime (post-crisis, low volatility). A failed candidate is shelved with a note, not deleted.</li>
+  <li>It is a one-time use per candidate.</li>
+  <li><strong>Script change needed:</strong> PersistenceTest currently refuses a range start before 2014-01-01 (<code>WARMUP_FROM</code>). For the confirmation run, set the range to 2010-01-01 to 2014-12-31 and move <code>WARMUP_FROM</code> earlier (for example 2009-01-01). The OOS clamp is unaffected. Check <code>data_start_ok</code> for every timeframe, since M15 and M30 history from 2010 is not yet confirmed.</li>
+</ul>
+</section>
+
+<!-- ============ 5 ============ -->
+<section id="run">
+<h2>5. Run checklist</h2>
+<ul class="checks">
+  <li>Compile both v2 scripts in MetaEditor (F7) with no warnings.</li>
+  <li><strong>AUDUSD regression:</strong> run AUDUSD only and compare with the earlier CSVs in the other chat. Persistence should match all 8 timeframes. The counter should match D1, H12, H8, H4 and H1 for the old grid. Any difference needs an explanation.</li>
+  <li><strong>JPY pip check:</strong> run USDJPY and check the hand-check lines. The pip should print as 0.01 and the before/after moves should look like realistic pips (tens, not thousands or hundredths). This affects only the pips columns, not z_cont or ATR units.</li>
+  <li>Confirm the OOS seal prints PASS for every symbol, and that no sanity check says FAIL.</li>
+  <li>Confirm the exact symbol names in Market Watch before typing the list.</li>
+  <li><strong>Expected row counts:</strong> persistence 64 summary rows per symbol (448 for 7 pairs). The counter 1,848 per symbol if every timeframe loads.</li>
+  <li>Check the &ldquo;ISSUES TO REVIEW&rdquo; list at the end of each run. A first run on a newly selected symbol can time out while history downloads (60 s per timeframe). Re-run once, and do not trust rows marked <code>data_start_ok=false</code>.</li>
+  <li><strong>Order:</strong> persistence on all 7 pairs, then the rules in section 2, then the counter on reversion candidates only, then the 2010&ndash;2014 confirmation, then the cost check.</li>
+</ul>
+</section>
+
+<!-- ============ 6 ============ -->
+<section id="parked">
+<h2>6. Parked notes</h2>
+<ul>
+  <li><strong>JPY pip check:</strong> deferred to the run (see checklist).</li>
+  <li><strong>AUDUSD rerun:</strong> a quick regression and control run, compared in the other chat.</li>
+  <li><strong>Filtering events by the size of the prior move</strong> (for example only moves above 2 ATR). Reversion could hide inside large moves and be averaged away. Revisit only for candidates.</li>
+  <li><strong>Other asset classes:</strong> FTMO also offers metals (XAUUSD, XAGUSD and others), crypto CFDs and equity CFDs. They are not planned. Each needs its own handling: crypto trades 24/7 (breaking the weekend-gap and D1 logic), equities have market hours and gaps, metals have different digits so the pip rule needs rethinking, and costs differ a lot.</li>
+  <li><strong>Later FX ideas:</strong> non-USD crosses (for example EURGBP, EURJPY, GBPJPY, AUDNZD) are a cleaner second batch because they break the shared-USD problem. If exotics are tested at all, pick a small high-cost group in advance and do not add them as we go.</li>
+</ul>
+</section>
+
+<!-- ============ 7 ============ -->
+<section id="open">
+<h2>7. Open items</h2>
+<div class="callout warn">
+  <p><strong>Fix before the first run:</strong></p>
+  <ul>
+    <li>The exact wording of &ldquo;neighbouring cells agree&rdquo; (for example, at least one adjacent timeframe or N with the same sign and a stated minimum |z|). It is vague as written.</li>
+    <li>The role of offset N. Working assumption: it must show the same sign as offset 0, as a consistency check and not a second test.</li>
+  </ul>
+</div>
+<ul>
+  <li><strong>$5 per lot commission:</strong> believed fixed across pairs. Still unconfirmed: per side or per round turn. This halves or doubles the cost estimate.</li>
+  <li><strong>Per-pair spreads:</strong> a manual lookup for survivors only (MT5 gives only the current spread, not historical). AUDUSD was quoted at about 0.83 by Ethan and about 0.89&ndash;1.33 by third-party figures.</li>
+  <li>The yellow gaps in the idea-generation document stay empty until a candidate passes (mechanism sources, regime identification, risk per trade, time limit and others).</li>
+  <li>C++ syllabus: sessions 1&ndash;6 done, session 7 next.</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

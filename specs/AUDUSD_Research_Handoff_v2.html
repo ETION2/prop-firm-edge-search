@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>AUD/USD Research Handoff</title>
+<style>
+  :root{--bg:#ffffff;--fg:#1b2233;--muted:#5a6275;--line:#d9dfec;--soft:#f3f6fb;--accent:#2e4f8a;--warn-bg:#fff4e0;--warn-line:#e0a030;--bad-bg:#fdeceb;--bad-line:#c9473d;--ok-bg:#e8f5ee;--ok-line:#2f8a58}
+  @media (prefers-color-scheme:dark){:root{--bg:#14171f;--fg:#e6e9f2;--muted:#9aa3b8;--line:#2d3345;--soft:#1c212d;--accent:#8fb0ee;--warn-bg:#2d2512;--warn-line:#b98a2a;--bad-bg:#2e1a19;--bad-line:#c9473d;--ok-bg:#16281f;--ok-line:#2f8a58}}
+  *{box-sizing:border-box}
+  body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+  main{max-width:860px;margin:0 auto;padding:32px 16px 80px}
+  h1{font-size:1.9rem;line-height:1.2;margin:0 0 4px}
+  h2{font-size:1.35rem;margin:2.2em 0 .5em;padding-bottom:.25em;border-bottom:2px solid var(--line);color:var(--accent)}
+  h3{font-size:1.08rem;margin:1.6em 0 .3em}
+  p{margin:.6em 0}
+  .sub{color:var(--muted);margin:0 0 1.2em}
+  .meta{color:var(--muted);font-size:.9rem}
+  .box{border-left:4px solid var(--accent);background:var(--soft);padding:12px 16px;margin:1.1em 0;border-radius:0 6px 6px 0}
+  .box.warn{border-color:var(--warn-line);background:var(--warn-bg)}
+  .box.bad{border-color:var(--bad-line);background:var(--bad-bg)}
+  .box.ok{border-color:var(--ok-line);background:var(--ok-bg)}
+  .box p:first-child{margin-top:0}.box p:last-child{margin-bottom:0}
+  table{border-collapse:collapse;width:100%;margin:1em 0;font-size:.93rem;display:block;overflow-x:auto}
+  th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+  th{background:var(--soft)}
+  .tag{display:inline-block;font-size:.75rem;font-weight:600;padding:1px 8px;border-radius:10px;border:1px solid var(--line);background:var(--soft);margin-right:4px;white-space:nowrap}
+  .tag.a{border-color:var(--ok-line)}.tag.d{border-color:var(--warn-line)}.tag.e{border-color:var(--bad-line)}
+  ul{margin:.4em 0 .8em;padding-left:1.3em}li{margin:.25em 0}
+  dl.src dt{font-weight:600;margin-top:.7em}dl.src dd{margin:0 0 0 0}
+  code{background:var(--soft);padding:1px 5px;border-radius:4px;font-size:.9em}
+</style>
+</head>
+<body>
+<main>
+
+<h1>AUD/USD Behaviour Research: Handoff</h1>
+<p class="sub">From the research chat to the planning chat. Self-contained: no need to have seen the source papers.</p>
+<p class="meta">Prepared November 2026. Supersedes the earlier "AUD/USD Research Handover" document, which overstated several findings (see section 7).</p>
+
+<h2>1. Bottom line</h2>
+<p>The published evidence does <strong>not</strong> establish that AUD/USD is mean-reverting at the daily scale, and it does <strong>not</strong> establish that it trends at any intraday scale. The research stage has produced a handful of suggestive results, several flawed or weak ones, and one clear gap: there is almost no usable evidence for the 5-minute to 4-hour range, which is where execution decisions get made.</p>
+<p>The practical conclusion is that the behaviour question has to be answered with our own data. The recommended next step is a small MQL5 test measuring autocorrelation and variance ratios across horizons (section 5). The project's daily mean-reversion thesis should be treated as a working assumption to test, not a confirmed fact.</p>
+
+<div class="box warn">
+<p><strong>Why this differs from what you may have been told before.</strong> An earlier handoff said four of five papers confirmed daily mean-reversion. On re-checking the source tables, one paper's own results show no significant effect, one reports an implausible number, and one is a trending outlier. Details in section 3.</p>
+</div>
+
+<h2>2. Confirmed, uncertain, conflicting</h2>
+
+<table>
+<tr><th style="width:18%">Status</th><th>Finding</th></tr>
+<tr><td><span class="tag a">Reasonably supported</span></td><td>AUD/USD <strong>volatility</strong> clusters and is persistent, at 5-minute through monthly horizons (several independent papers, different methods). Volatility also follows a session pattern: spikes around market opens/closes, fixes and data releases.</td></tr>
+<tr><td><span class="tag a">Reasonably supported</span></td><td>At <strong>tick level</strong> AUD/USD shows strongly anti-persistent behaviour (Szóstakowski). This is expected from bid/ask bounce and microstructure noise and is not necessarily tradable.</td></tr>
+<tr><td><span class="tag d">Uncertain</span></td><td><strong>Daily mean-reversion.</strong> Garcin finds a marginal effect (H = 0.498). The Long Memory paper finds no significant long memory in daily returns. The QCU paper's number is implausible. No paper cleanly demonstrates it.</td></tr>
+<tr><td><span class="tag d">Uncertain</span></td><td><strong>Intraday trending.</strong> Only Garcin reports it (realized daily H about 0.684; +23.4% adjacent 1-minute correlation). Not replicated anywhere. A 5-minute study (MDPI, 6 weeks of 2019) found no significant return autocorrelation after lag 1.</td></tr>
+<tr><td><span class="tag e">Conflicting</span></td><td>DLSU 2024 finds daily AUD/USD trending (H = 0.5827) while Garcin finds daily-scale reversion. The difference may be sample period (2013 to 2020) or method.</td></tr>
+<tr><td><span class="tag e">Conflicting</span></td><td>Garcin's global H = 0.498 over 1 to 200 minute scales versus his own average realized daily H = 0.684 over intraday data. He reconciles this as time-varying H, but per-day Hurst estimates on short windows can be biased, so this tension is not fully resolved.</td></tr>
+<tr><td><span class="tag">Gap</span></td><td>Where persistence flips to reversion (15 min, 1h, 4h, 1 day). No source found. No FX variance-ratio or multi-horizon autocorrelation study for AUD/USD was located.</td></tr>
+</table>
+
+<h2>3. Source-by-source findings</h2>
+<p>Each source follows the standard breakdown: behaviour, data and method, timeframe, practical implications. Reliability tags: <span class="tag a">A</span> peer-reviewed or formal paper, <span class="tag">B</span> working paper, thesis or conference, <span class="tag">C</span> regulator bulletin, <span class="tag d">D</span> broker or educational content, <span class="tag e">E</span> unsourced hearsay. Sources marked "excerpt only" were assessed from quoted passages supplied by the user, not from the full paper.</p>
+
+<h3>3.1 Long Memory in Forex Markets: An Empirical Analysis <span class="tag a">A</span></h3>
+<p><strong>Behaviour.</strong> The abstract says AUD/USD (and RMB/USD) "exhibit anti-persistent behavior". The paper's own tables do not support that for AUD/USD returns. Local Whittle (d = 0.029, p = 0.32) and GPH (d = 0.045, p = 0.23) both find no significant long memory, which is random-walk behaviour. The R/S Hurst result is an Anis-Lloyd corrected H of 0.475 with a 95% CI of [0.42, 0.53], which includes 0.5 and so is not significantly different from a random walk, although the paper labels it anti-persistent. The text also claims anti-persistence "in both frequency domain tests", which contradicts its Table 5 and Table 6.</p>
+<p><strong>Data and method.</strong> 13 USD currency pairs; AUD/USD daily from 1 April 1971 to 11 March 2022 (12,323 return observations); also monthly. Applied to returns, absolute returns and squared returns using R/S Hurst, Local Whittle and GPH.</p>
+<p><strong>Timeframe.</strong> Daily and monthly.</p>
+<p><strong>Implications and caveats.</strong> Absolute and squared AUD/USD returns do show significant long memory under Local Whittle and GPH (d = 0.18 and 0.47), consistent with volatility clustering. The Hurst estimates for AUD/USD are exactly 0.500 for returns, squared returns and absolute returns, while other pairs differ across those measures, which looks like an estimation artifact. Net reading: no detectable long memory in daily AUD/USD returns. This is neither evidence of mean-reversion nor of its absence at tradable horizons.</p>
+
+<h3>3.2 QCU / Taripe study (daily, 28 pairs) <span class="tag">B</span></h3>
+<p><strong>Behaviour.</strong> Reported as mean-reverting for AUD/USD. <strong>Treat with suspicion.</strong></p>
+<p><strong>Data and method.</strong> Daily data from Google Finance, March 2016 to March 2026, 28 pairs. ADF statistic of -17.37 (p = 5.13E-30) and a Hurst exponent of -0.0006 for AUD/USD.</p>
+<p><strong>Timeframe.</strong> Daily.</p>
+<p><strong>Caveats.</strong> A Hurst exponent of -0.0006 lies outside the usual 0 to 1 range and is implausibly extreme, which points to a computational artifact. An ADF test on returns would be stationary almost by construction, so it says little about mean-reversion of price. The original PDF was not re-checked for which series the ADF was run on. Low weight.</p>
+
+<h3>3.3 Szóstakowski (2018), Przegląd Statystyczny <span class="tag a">A</span></h3>
+<p><strong>Behaviour.</strong> AUD/USD strongly anti-persistent at tick level: rolling Hurst values clustered in the 0.0 to 0.2 range.</p>
+<p><strong>Data and method.</strong> Tick data for one trading day (5pm 3 March to 5pm 6 March 2012), about 533,000 bid and 533,000 ask observations for AUD/USD, plus six other pairs. Rolling-window R/S analysis, window of 150 values.</p>
+<p><strong>Timeframe.</strong> Tick level, a single day.</p>
+<p><strong>Implications and caveats.</strong> Machine-learning classifiers (logistic regression, LDA) reached only about 60% directional accuracy regardless of Hurst level, and forecast error fell as H rose. One day of data is a very thin sample. Strong tick-level anti-persistence is plausibly bid/ask bounce (the author's microstructure explanation is not confirmed; this is the research chat's inference).</p>
+
+<h3>3.4 Garcin (2018/19), Mathematical Methods in Economics and Finance <span class="tag a">A</span></h3>
+<p><strong>Behaviour.</strong> Scale-dependent. Global H = 0.498 over 1 to 200 minute scales (statistically below 0.5, marginally anti-persistent). Average realized daily Hurst, computed within each day from minute data, is 0.684 (SD 0.039), which is persistent. Adjacent 1-minute increments for AUD/USD are positively correlated at +23.4%. The Hurst exponent of the daily Hurst series is 0.011, meaning the daily regime flips quickly.</p>
+<p><strong>Data and method.</strong> Minute data for 10 FX pairs, December 2006 to January 2016, over 3.35 million observations per pair. Absolute-moment estimator within fBm, fLsm, mBm and MPRE/MPFE models.</p>
+<p><strong>Timeframe.</strong> Minute data; conclusions span 1-minute, intraday and cross-day scales.</p>
+<p><strong>Implications and caveats.</strong> This is the only source in the set suggesting intraday trending, and it has not been replicated. A +23.4% 1-minute correlation is unusually large for FX (microstructure effects typically push it negative), so it should be checked against our own data before anything is built on it. Data ends in 2016, before much of the current algorithmic market structure.</p>
+
+<h3>3.5 Pagaygay, Lim and Lao (2024), DLSU Research Congress <span class="tag">B</span></h3>
+<p><strong>Behaviour.</strong> Persistent/trending: H = 0.5827.</p>
+<p><strong>Data and method.</strong> Daily AUD/USD closes, 1 May 2013 to 2 March 2020 (1,772 records). R/S Hurst, then a two-layer stacked LSTM for trend direction. AUD/USD was chosen because it passed an H &gt; 0.5 screen, so the paper selected on the result.</p>
+<p><strong>Timeframe.</strong> Daily.</p>
+<p><strong>Implications and caveats.</strong> The sample window includes a strong multi-year AUD trend. Pearson correlations of closing prices in the period: AUD/JPY +0.80, AUD/NZD +0.58, AUD/CAD +0.54, EUR/AUD -0.64. Useful context for related-pair filters only; correlations of price levels are not reliable evidence of co-movement in returns.</p>
+
+<h3>3.6 Intraday Time Series Momentum: International Evidence (Li, Sakkas, Urquhart) <span class="tag a">A</span></h3>
+<p><strong>Behaviour.</strong> Intraday momentum found in equity indices: the first half-hour return predicts the last half-hour return in 12 of 16 markets, and the US first half-hour predicts international markets.</p>
+<p><strong>Data and method.</strong> 1-minute data for 16 MSCI developed-market <strong>equity indices</strong> (FX used only to convert currencies). Predictive regressions and ITSM portfolios.</p>
+<p><strong>Timeframe.</strong> 30-minute first/last-of-day windows.</p>
+<p><strong>Implications.</strong> <strong>Contains no AUD/USD or FX evidence.</strong> Its value is as a test-design idea (does a session's first window predict a later window in AUD/USD?) and as support for a mechanism: liquidity provision and information continuity. Transfer of the mechanism to FX is an assumption.</p>
+
+<h3>3.7 Volatility-focused AUD/USD sources (excerpt only)</h3>
+<dl class="src">
+<dt>Modelling Australian Dollar Volatility at Multiple Horizons with High-Frequency Data (MDPI) <span class="tag a">A</span></dt>
+<dd>5-minute USD/AUD, 7 August to 16 September 2019 (8,481 observations; about 6 weeks). Returns showed no significant autocorrelation after the first lag; volatility showed long-range dependence with Hurst significantly above 0.5 across methods (wavelet MRA, 12 decomposition levels). No single frequency band drives the long memory, which the authors attribute to a diverse trader base switching horizons. Very short sample; quote direction is USD/AUD.</dd>
+<dt>Forecasting the AUD/USD Exchange Rate with HAR (Atlantis Press) <span class="tag">B</span></dt>
+<dd>5-minute AUD/USD, 15 January 2019 to 16 September 2021, aggregated to daily/weekly/monthly realized volatility. Volatility at all three horizons predicts future volatility, most strongly mid and long term. Volatility only; says nothing about direction.</dd>
+<dt>Long memory cointegration and dynamic connectedness of volatility (AIMS Press) <span class="tag a">A</span></dt>
+<dd>Notes USD/AUD is among the more turbulent pairs. Volatility only.</dd>
+<dt>Intraday Currency Market Volatility and Turnover (RBA Bulletin, December 2007) <span class="tag">C</span></dt>
+<dd>Volatility spikes around the London and Tokyo fixes and around market opens and closes, especially the Sydney/Tokyo wind-down into London. Turnover peaks around Australian and US data releases. Data is from 2007 and times were quoted in AEST, so session timing needs re-checking against current daylight-saving conventions.</dd>
+</dl>
+<p><strong>Collective reading.</strong> These establish volatility persistence and session structure. They do not show directional persistence, and the "no autocorrelation after lag 1" finding is, if anything, mild evidence against 5-minute trending.</p>
+
+<h3>3.8 Excerpt-only, not read in full</h3>
+<ul>
+<li><em>A Framework for Intraday Ensemble Trading on the Foreign Exchange</em> (Koegelenberg thesis): only the title was captured. Deliberately not pursued.</li>
+</ul>
+
+<h2>4. Why might intraday moves persist? (working hypothesis)</h2>
+<div class="box warn">
+<p>None of the sources test this for AUD/USD direction. What follows is the research chat's reasoned hypothesis, a patch until the test produces evidence. The volatility sources explain why <em>volatility</em> persists (session handovers, fixes, data releases, multi-horizon traders), not why <em>direction</em> would.</p>
+</div>
+<p>The most plausible mechanisms: large orders are worked gradually rather than executed at once, so order flow clusters in one direction; information from releases and session changes is priced in over minutes to hours; and stop and breakout orders cluster around obvious levels and amplify moves once triggered. The Li, Sakkas and Urquhart "liquidity provision and information continuity" finding in equities is consistent with the first two, but its transfer to FX is unproven.</p>
+
+<h2>5. Persistence by horizon: gap and proposed test</h2>
+<p><strong>What exists by scale.</strong> Tick: strongly anti-persistent (Szóstakowski, one day). 1 minute: positive correlation (Garcin, 2006 to 2016). 5 minutes: no significant autocorrelation after lag 1 (MDPI excerpt, six weeks, 2019). 15 minutes to 4 hours: no evidence found. Daily: inconclusive (section 3). The 5-minute to 4-hour range is the main gap.</p>
+<p><strong>Proposed own-data test (MQL5).</strong> For M5, M15, M30, H1, H4, H12 and D1:</p>
+<ul>
+<li>Autocorrelation of returns at lags 1 to about 5, with significance bands.</li>
+<li>Lo-MacKinlay variance ratio at several holding periods (ratio above 1 suggests trending, below 1 suggests reversion).</li>
+<li>Optionally a rolling-window Hurst to see regime stability.</li>
+<li>A session-conditional version: does the first window of the London (or NY) session predict a later window, as in the equity ITSM result.</li>
+</ul>
+<p><strong>Pitfalls to design around.</strong> Use mid prices and be aware of spread-driven negative autocorrelation at very short horizons (bid/ask bounce); handle weekend gaps and the daily rollover; avoid overlapping-window artifacts in variance ratios; split the sample (in-sample versus out-of-sample, and by year) because the literature suggests the behaviour is regime-dependent; and report effect sizes after costs, not only significance.</p>
+
+<h2>6. General search topics</h2>
+
+<h3>6.1 Win rate and R:R <span class="tag d">D</span> (practitioner rule of thumb, not research)</h3>
+<p>Sources (TMGM, AfterPrime, Axiory, Binance Square) describe trend-following generally, not intraday FX. Consistent claim: win rates are often low, roughly 30 to 45%, offset by reward-to-risk of about 1:3 or higher. Worked example: a 35% win rate with 3R winners and 1R losers has expectancy +0.40R. This follows from the payoff shape of trend-following (many small stop-outs, a few large winners), so it sets expectations for what a trend filter would look like <em>if an edge exists</em>. It does not show AUD/USD offers one, and the examples ignore spread and costs, which matter more as trade frequency rises. Mean-reversion systems typically have the opposite profile (high win rate, low R:R).</p>
+
+<h3>6.2 ADX threshold <span class="tag d">D</span></h3>
+<p>Sources (CMC Markets, StockCharts ChartSchool, PrimeXBT, Tradeify, OANDA) agree: Wilder's default period is 14; ADX above 25 indicates a trending market, below 20 ranging or trendless, with 20 to 25 an ambiguous grey zone; above 40 is a strong trend. The intended use here is a coarse trending-versus-not filter at fixed round values, deliberately not optimised, to limit regime overfitting. Caveats: ADX measures trend strength, not direction; it lags; and "14 periods" is a bar count, so it means different clock time on M15 and H4. No source tests the thresholds on AUD/USD. A useful check is whether ADX above 25 separates higher-autocorrelation periods from lower ones in the own-data test.</p>
+
+<h3>6.3 FTMO rules <span class="tag d">D</span> (FTMO Australia pages; accessed by the user, not independently re-verified, with user-supplied clarifications noted)</h3>
+<table>
+<tr><th style="width:30%">Item</th><th>Detail</th></tr>
+<tr><td>2-Step Challenge targets</td><td>Profit target 10% (phase 1) + 5% (phase 2); minimum 4 trading days; unlimited trading period.</td></tr>
+<tr><td>Maximum daily loss</td><td>5% of initial capital. On a $10,000 account, $500. User clarification: measured from the account value at the start of the FTMO day (balance plus any open positions at server reset), so floating losses count; resets with the FTMO server clock.</td></tr>
+<tr><td>Maximum loss</td><td>10% of initial capital ($1,000 on $10,000).</td></tr>
+<tr><td>Swing account (Australian clients)</td><td>Leverage up to 1:30 (standard is 1:100). No restriction on trading around restricted news and no restriction on holding positions through market breaks or weekends.</td></tr>
+<tr><td>Standard account</td><td>Cannot hold positions through market breaks longer than 2 hours (not applicable in Challenge or Verification per the FTMO quote); restricted news windows apply (example: no opening or closing USDJPY or GBPUSD within 2 minutes either side of NFP).</td></tr>
+<tr><td>Forbidden practices (sourced excerpt)</td><td>Includes repeated activity that results in higher "Risk per Trade Idea", exposing the account to cumulative exposure in a specific or correlated symbols. The excerpt is cut off and states no numeric threshold.</td></tr>
+<tr><td>"1% per trade" claim</td><td><strong>Not an FTMO rule</strong> in any supplied source. No numeric per-trade risk rule was found. 1% is a self-imposed convention based on community practice.</td></tr>
+<tr><td>Unsourced community claims <span class="tag e">E</span></td><td>Second-hand reports (videos, forums) that one-sided bets, risk well above 1%, unequal position sizing and consistency problems can cause issues. Unverified; do not treat as FTMO rules.</td></tr>
+</table>
+<p>The user reports the rules have been stable for several years and is not concerned about changes for now. No re-verification was done in this research round.</p>
+
+<h2>7. Corrections to the earlier handoff</h2>
+<table>
+<tr><th style="width:36%">Earlier claim</th><th>Corrected position</th></tr>
+<tr><td>"Four of five papers confirm daily mean-reversion; AUD/USD is mean-reverting with high confidence."</td><td>Not established. One paper (Long Memory) shows no significant effect in its own tables, one (QCU) reports an implausible value, one (DLSU) finds the opposite, and Garcin's effect is marginal.</td></tr>
+<tr><td>"All four methods agreed on anti-persistence for AUD/USD (Long Memory paper)."</td><td>Only the R/S Hurst point estimate pointed that way, with a confidence interval including 0.5; Local Whittle and GPH found no long memory.</td></tr>
+<tr><td>QCU H = -0.0006 described as the strongest mean-reversion signal.</td><td>Implausible value outside the 0 to 1 range; likely an artifact.</td></tr>
+<tr><td>Garcin's intraday trending presented as a settled resolution of the daily-versus-intraday conflict.</td><td>One unreplicated study with an unresolved tension between its global and realized Hurst values.</td></tr>
+<tr><td>Timeframe hierarchy (Daily for extremes, 4H for exhaustion, 1H/30m for execution, 15m floor) presented as research-supported.</td><td>That hierarchy was the research chat's inference from the papers above, and no source tests it. Treat as a hypothesis for the own-data test.</td></tr>
+</table>
+
+<h2>8. Open questions and suggested search directions</h2>
+<table>
+<tr><th style="width:42%">Open question</th><th>Suggested search direction</th></tr>
+<tr><td>Is there any horizon at which AUD/USD (or FX majors) shows significant autocorrelation or variance-ratio deviation?</td><td>Own-data test first. Literature: "variance ratio" with "high-frequency exchange rates"; "Lo MacKinlay" with "intraday FX"; "intraday return autocorrelation currency majors".</td></tr>
+<tr><td>Does intraday time-series momentum exist in FX specifically?</td><td>"intraday momentum" with "currency" or "FX futures"; "first hour return predicts" with "foreign exchange"; "session-based predictability" with "EUR/USD" or "AUD/USD".</td></tr>
+<tr><td>Does the Garcin intraday trending result replicate on recent data (post-2016)?</td><td>Own data (the 1-minute adjacent-increment correlation is cheap to compute). Literature: "realized Hurst" with "high-frequency FX".</td></tr>
+<tr><td>Does the effect depend on session or time of day?</td><td>RBA and Krohn-style time-of-day work; "FX returns around the clock"; own session-conditional tests.</td></tr>
+<tr><td>FTMO: does "Risk per Trade Idea" carry a numeric threshold, and how are floating losses treated in the daily limit?</td><td>Read the full Forbidden Trading Practices clause and the Maximum Daily Loss definition on the FTMO site; support or FTMO FAQ if still ambiguous.</td></tr>
+<tr><td>Transaction costs: does any measured effect survive AUD/USD spreads on a prop account?</td><td>Own broker spread data; no literature needed.</td></tr>
+</table>
+
+<h2>9. Implications for strategy design</h2>
+<p>The signal is not disproven, but its academic support is thin, so own-data measurement now takes priority over further literature search. Until the test is run, the project's timeframe choices (signal on a higher timeframe, execution lower) are working assumptions. Risk-side facts that are solid enough to design against: a 5% daily and 10% total loss limit measured on a $10,000 starting balance (so $500 and $1,000), a Swing account without news or weekend-hold restrictions, no sourced per-trade risk rule, and the forbidden-practices language about risk per trade idea and correlated exposure, which argues against uneven, stacked or one-sided sizing.</p>
+
+</main>
+</body>
+</html>

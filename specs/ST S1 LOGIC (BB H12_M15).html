@@ -1,0 +1,582 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 1 Signal Test — H12/M15</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap">
+<style>
+  :root {
+    --bg: #0f1117;
+    --bg-card: #181c27;
+    --bg-card-alt: #1d2133;
+    --border: #2a2f45;
+    --text: #e4e8f0;
+    --text-muted: #7b849a;
+    --text-dim: #4e566a;
+    --accent: #4f9cf9;
+    --accent-dim: #1e3a5f;
+    --green: #3ecf8e;
+    --green-dim: #0f3326;
+    --amber: #f5a623;
+    --amber-dim: #3d2a0a;
+    --red: #f26c6c;
+    --red-dim: #3d1212;
+    --mono: 'JetBrains Mono', monospace;
+    --sans: 'Inter', sans-serif;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 14px;
+    line-height: 1.7;
+    padding: 48px 24px 80px;
+  }
+
+  .page {
+    max-width: 860px;
+    margin: 0 auto;
+  }
+
+  /* Header */
+  .doc-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 40px;
+  }
+
+  .doc-eyebrow {
+    font-size: 11px;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    font-weight: 600;
+    margin-bottom: 10px;
+  }
+
+  h1 {
+    font-size: 26px;
+    font-weight: 700;
+    color: var(--text);
+    line-height: 1.2;
+    margin-bottom: 12px;
+  }
+
+  .doc-meta {
+    font-size: 12px;
+    color: var(--text-muted);
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+
+  .doc-meta span { display: flex; align-items: center; gap: 6px; }
+
+  /* Sections */
+  .section {
+    margin-bottom: 40px;
+  }
+
+  h2 {
+    font-size: 13px;
+    font-weight: 700;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 16px;
+    padding-bottom: 8px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  p {
+    color: var(--text);
+    margin-bottom: 12px;
+  }
+
+  p:last-child { margin-bottom: 0; }
+
+  /* Cards */
+  .card {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 12px;
+  }
+
+  .card-title {
+    font-size: 12px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    margin-bottom: 8px;
+  }
+
+  .card-value {
+    font-size: 15px;
+    font-weight: 500;
+    color: var(--text);
+  }
+
+  /* FSM */
+  .fsm-row {
+    display: grid;
+    grid-template-columns: 1fr auto 1fr auto 1fr;
+    align-items: center;
+    gap: 0;
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+
+  .fsm-state {
+    padding: 18px 20px;
+    text-align: center;
+  }
+
+  .fsm-state-name {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--text);
+    margin-bottom: 4px;
+  }
+
+  .fsm-state-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.4;
+  }
+
+  .fsm-arrow {
+    text-align: center;
+    padding: 8px 4px;
+    color: var(--text-dim);
+    font-size: 18px;
+    border-left: 1px solid var(--border);
+    border-right: 1px solid var(--border);
+    min-width: 40px;
+  }
+
+  .fsm-arrow-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    display: block;
+    margin-top: 2px;
+  }
+
+  /* Parameter table */
+  .param-table {
+    width: 100%;
+    border-collapse: collapse;
+    background: var(--bg-card);
+    border-radius: 8px;
+    overflow: hidden;
+    border: 1px solid var(--border);
+  }
+
+  .param-table th {
+    background: var(--bg-card-alt);
+    font-size: 11px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    padding: 10px 16px;
+    text-align: left;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .param-table td {
+    padding: 11px 16px;
+    border-bottom: 1px solid var(--border);
+    vertical-align: top;
+  }
+
+  .param-table tr:last-child td { border-bottom: none; }
+
+  .param-table td:first-child {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  .param-table td:nth-child(2) {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text);
+  }
+
+  .param-table td:nth-child(3) {
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .tag {
+    display: inline-block;
+    padding: 2px 8px;
+    border-radius: 4px;
+    font-size: 10px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .tag-sweep { background: var(--accent-dim); color: var(--accent); }
+  .tag-fixed { background: var(--bg-card-alt); color: var(--text-muted); }
+  .tag-per-run { background: #2a1f4a; color: #a78bfa; }
+
+  /* TP runs */
+  .tp-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 10px;
+  }
+
+  .tp-cell {
+    background: var(--bg-card);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 14px 12px;
+    text-align: center;
+  }
+
+  .tp-run {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-bottom: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.06em;
+  }
+
+  .tp-value {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--text);
+  }
+
+  .tp-r {
+    font-size: 10px;
+    color: var(--text-muted);
+    margin-top: 2px;
+  }
+
+  /* Pass/kill */
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 12px;
+  }
+
+  .criteria-card {
+    border-radius: 8px;
+    padding: 18px 20px;
+    border-width: 1px;
+    border-style: solid;
+  }
+
+  .criteria-card.pass {
+    background: var(--green-dim);
+    border-color: var(--green);
+  }
+
+  .criteria-card.warn {
+    background: var(--amber-dim);
+    border-color: var(--amber);
+  }
+
+  .criteria-card.kill {
+    background: var(--red-dim);
+    border-color: var(--red);
+  }
+
+  .criteria-label {
+    font-size: 10px;
+    font-weight: 700;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    margin-bottom: 6px;
+  }
+
+  .criteria-card.pass .criteria-label { color: var(--green); }
+  .criteria-card.warn .criteria-label { color: var(--amber); }
+  .criteria-card.kill .criteria-label { color: var(--red); }
+
+  .criteria-threshold {
+    font-family: var(--mono);
+    font-size: 20px;
+    font-weight: 700;
+    margin-bottom: 4px;
+  }
+
+  .criteria-card.pass .criteria-threshold { color: var(--green); }
+  .criteria-card.warn .criteria-threshold { color: var(--amber); }
+  .criteria-card.kill .criteria-threshold { color: var(--red); }
+
+  .criteria-desc {
+    font-size: 11px;
+    color: var(--text-muted);
+    line-height: 1.5;
+  }
+
+  /* Note box */
+  .note {
+    background: var(--accent-dim);
+    border: 1px solid var(--accent);
+    border-radius: 6px;
+    padding: 12px 16px;
+    font-size: 12px;
+    color: var(--text);
+    margin-top: 14px;
+  }
+
+  .note strong { color: var(--accent); }
+
+  /* Info row */
+  .info-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+
+  @media (max-width: 600px) {
+    .fsm-row { grid-template-columns: 1fr; }
+    .fsm-arrow { border: none; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); padding: 6px; }
+    .tp-grid { grid-template-columns: repeat(3, 1fr); }
+    .criteria-grid { grid-template-columns: 1fr; }
+    .info-grid { grid-template-columns: 1fr; }
+  }
+</style>
+</head>
+<body>
+<div class="page">
+
+  <div class="doc-header">
+    <div class="doc-eyebrow">MR+ME Strategy · Signal Testing</div>
+    <h1>Stage 1: Bollinger Band Extreme Test<br>H12 / M15 Architecture</h1>
+    <div class="doc-meta">
+      <span>Version 1.0</span>
+      <span>Instrument: AUD/USD</span>
+      <span>IS: 01 Jan 2015 – 31 Dec 2024</span>
+      <span>OOS: Sealed</span>
+    </div>
+  </div>
+
+  <!-- OBJECTIVE -->
+  <div class="section">
+    <h2>Objective</h2>
+    <p>Stage 1 tests whether a Bollinger Band pierce on the H12 timeframe — used as a statistical extreme identifier — carries any edge on its own, prior to the addition of exhaustion or momentum signals. This is a signal isolation test, not a deployable strategy.</p>
+    <p>The D1/M30 predecessor was canned due to insufficient trade frequency (~1–2 trades/month IS) and a PF below the 1.3 portfolio threshold. The shift to H12 as the extreme timeframe targets a meaningful increase in pierce events while remaining within the cross-day mean-reversion regime established by Garcin (2018/19) fractal research on AUD/USD.</p>
+    <div class="note">
+      <strong>Note:</strong> H12 is a hypothesis, not a validated regime boundary. Garcin confirms D1 cross-day MR (H&lt;0.5) and intraday trending (H=0.684). H12 sits at the outer edge of the sub-daily range. If Stage 1 fails, step down to H8 before reconsidering.
+    </div>
+  </div>
+
+  <!-- FSM -->
+  <div class="section">
+    <h2>State Machine</h2>
+    <p style="margin-bottom: 16px;">Three-state FSM. Signals are evaluated on each new M15 bar close. The H12 BB reference is always read from position 1 (last fully closed H12 bar).</p>
+
+    <div class="fsm-row">
+      <div class="fsm-state">
+        <div class="fsm-state-name">IDLE</div>
+        <div class="fsm-state-desc">No signal active.<br>Monitoring H12 BB for pierce.</div>
+      </div>
+      <div class="fsm-arrow">
+        →
+        <span class="fsm-arrow-label">H12 BB pierce<br>detected (wick)</span>
+      </div>
+      <div class="fsm-state">
+        <div class="fsm-state-name">ARMED</div>
+        <div class="fsm-state-desc">Pierce confirmed. Tracking most extreme M15 wick. Awaiting reversal bar.</div>
+      </div>
+      <div class="fsm-arrow">
+        →
+        <span class="fsm-arrow-label">Reversal M15<br>bar closes</span>
+      </div>
+      <div class="fsm-state">
+        <div class="fsm-state-name">LOCKED</div>
+        <div class="fsm-state-desc">Entry placed at next M15 bar open. Manages open position.</div>
+      </div>
+    </div>
+
+    <div class="note" style="margin-top: 14px;">
+      <strong>ARMED expiry:</strong> 48 M15 bars (~12 hours). Timer resets on each new extreme wick — accumulation only begins when price has stopped extending. On expiry, return to IDLE with no trade. On new opposing pierce during ARMED, the existing arm is cancelled and a new one begins.
+    </div>
+  </div>
+
+  <!-- PIERCE LOGIC -->
+  <div class="section">
+    <h2>Pierce Detection</h2>
+    <p>A pierce is registered when the M15 bar wick (high or low) crosses the H12 BB band (upper or lower). This is evaluated against the H12 BB at position 1 — the last fully closed H12 bar — to avoid referencing a repainting partial bar.</p>
+    <p><strong>Upper pierce (bearish setup):</strong> M15 bar high &gt; H12 upper band → ARMED, tracking SELL.<br>
+    <strong>Lower pierce (bullish setup):</strong> M15 bar low &lt; H12 lower band → ARMED, tracking BUY.</p>
+    <p>The SL anchor is updated on each new M15 bar to the most extreme wick reached during the ARMED window. This ensures the SL reflects the true extreme of the excursion, not just the first pierce bar.</p>
+  </div>
+
+  <!-- PARAMETERS -->
+  <div class="section">
+    <h2>Parameters</h2>
+    <table class="param-table">
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Value / Range</th>
+          <th>Notes</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td>BB_LEN</td>
+          <td>10–40, step 2 <span class="tag tag-sweep">Swept</span></td>
+          <td>H12 Bollinger Band lookback period</td>
+        </tr>
+        <tr>
+          <td>BB_MULT</td>
+          <td>1.5–3.0, step 0.25 <span class="tag tag-sweep">Swept</span></td>
+          <td>H12 standard deviation multiplier</td>
+        </tr>
+        <tr>
+          <td>TP_R_MULT</td>
+          <td>5 runs (see below) <span class="tag tag-per-run">Per Run</span></td>
+          <td>TP expressed as R-multiple of SL distance</td>
+        </tr>
+        <tr>
+          <td>ATR_LEN</td>
+          <td>14 <span class="tag tag-fixed">Fixed</span></td>
+          <td>H12 ATR lookback for SL buffer calculation</td>
+        </tr>
+        <tr>
+          <td>ATR_MULT</td>
+          <td>0.15 <span class="tag tag-fixed">Fixed</span></td>
+          <td>Applied to H12 ATR. Scales buffer to current volatility.</td>
+        </tr>
+        <tr>
+          <td>ATR_MIN_PIPS</td>
+          <td>6.0 <span class="tag tag-fixed">Fixed</span></td>
+          <td>Minimum SL buffer floor. Engages when H12 ATR &lt; ~40 pips (compressed vol regime).</td>
+        </tr>
+        <tr>
+          <td>ARMED_EXPIRY</td>
+          <td>48 M15 bars (~12h) <span class="tag tag-fixed">Fixed</span></td>
+          <td>Max wait in ARMED state. Reset on new extremes.</td>
+        </tr>
+        <tr>
+          <td>ACCOUNT_RISK</td>
+          <td>100.0 (USD) <span class="tag tag-fixed">Fixed</span></td>
+          <td>Fixed risk per trade for testing purposes</td>
+        </tr>
+        <tr>
+          <td>MAX_LOT_CAP</td>
+          <td>2.75 <span class="tag tag-fixed">Fixed</span></td>
+          <td>Hard lot ceiling regardless of risk calc</td>
+        </tr>
+      </tbody>
+    </table>
+
+    <div class="note" style="margin-top: 14px;">
+      <strong>SL Buffer logic:</strong> <code style="font-family: var(--mono); font-size: 11px;">slBuffer = MAX(H12_ATR × 0.15,  6 pips)</code>. Buffer is added to the most extreme M15 wick in the ARMED window to set SL. TP is recalculated from the confirmed fill price after entry.
+    </div>
+  </div>
+
+  <!-- TP RUNS -->
+  <div class="section">
+    <h2>TP Runs</h2>
+    <p style="margin-bottom: 16px;">5 independent optimisation runs, one per TP R-multiple. BB_LEN × BB_MULT sweep (112 combinations) is run in full for each TP setting. Results are evaluated as a 3D surface: BB_LEN × BB_MULT × TP.</p>
+    <div class="tp-grid">
+      <div class="tp-cell">
+        <div class="tp-run">Run 1</div>
+        <div class="tp-value">1.1</div>
+        <div class="tp-r">R-multiple</div>
+      </div>
+      <div class="tp-cell">
+        <div class="tp-run">Run 2</div>
+        <div class="tp-value">1.4</div>
+        <div class="tp-r">R-multiple</div>
+      </div>
+      <div class="tp-cell">
+        <div class="tp-run">Run 3</div>
+        <div class="tp-value">1.7</div>
+        <div class="tp-r">R-multiple</div>
+      </div>
+      <div class="tp-cell">
+        <div class="tp-run">Run 4</div>
+        <div class="tp-value">2.0</div>
+        <div class="tp-r">R-multiple</div>
+      </div>
+      <div class="tp-cell">
+        <div class="tp-run">Run 5</div>
+        <div class="tp-value">2.3</div>
+        <div class="tp-r">R-multiple</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- CUSTOM CRITERION -->
+  <div class="section">
+    <h2>Optimiser Criterion</h2>
+    <p>Custom OnTester return: <code style="font-family: var(--mono); font-size: 12px; background: var(--bg-card); padding: 2px 6px; border-radius: 3px;">WR × PF</code>, with a hard floor of 50 trades minimum. Results below the floor are returned as 0.0 and discarded. Low-count combinations (&lt;50 trades) will be manually reviewed given the expected increase in frequency at H12/M15 vs D1/M30.</p>
+  </div>
+
+  <!-- PASS / KILL -->
+  <div class="section">
+    <h2>Pass / Warn / Kill Criteria</h2>
+    <p style="margin-bottom: 16px;">Evaluated per TP run across the BB_LEN × BB_MULT parameter space. The objective is identifying a stable cluster — a contiguous region of the heatmap where PF remains above threshold across the majority of TP runs. A narrow spike is not a cluster.</p>
+    <div class="criteria-grid">
+      <div class="criteria-card pass">
+        <div class="criteria-label">Pass ✓</div>
+        <div class="criteria-threshold">PF ≥ 0.90</div>
+        <div class="criteria-desc">Visible cluster across majority of TP runs. Proceed to Stage 2 signal testing.</div>
+      </div>
+      <div class="criteria-card warn">
+        <div class="criteria-label">Warn ⚠</div>
+        <div class="criteria-threshold">0.85–0.90</div>
+        <div class="criteria-desc">Weak or narrow cluster. Evaluate cluster shape before deciding Stage 2.</div>
+      </div>
+      <div class="criteria-card kill">
+        <div class="criteria-label">Kill ✗</div>
+        <div class="criteria-threshold">PF &lt; 0.85</div>
+        <div class="criteria-desc">No stable cluster. H12 BB has no edge. Step down to H8 and re-run.</div>
+      </div>
+    </div>
+    <div class="note">
+      <strong>Reminder:</strong> Stage 1 PF target is intentionally below 1.0. The BB signal alone is expected to be marginally negative to roughly break-even before signal stacking. We are testing for latent edge in the extreme identifier, not a deployable PF.
+    </div>
+  </div>
+
+  <!-- IS / OOS -->
+  <div class="section">
+    <h2>Data Periods</h2>
+    <div class="info-grid">
+      <div class="card">
+        <div class="card-title">In-Sample (IS)</div>
+        <div class="card-value">01 Jan 2015 – 31 Dec 2024</div>
+      </div>
+      <div class="card">
+        <div class="card-title">Out-of-Sample (OOS)</div>
+        <div class="card-value">01 Jan 2025 → Present<br><span style="font-size: 12px; color: var(--red); font-weight: 500;">Sealed — do not touch until full stack validated</span></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- WHAT SUCCESS LOOKS LIKE -->
+  <div class="section">
+    <h2>What Stage 1 Success Unlocks</h2>
+    <p>A passing Stage 1 cluster confirms the H12 BB extreme identifier has statistical edge as a trigger. It does not imply the strategy is tradeable. The next steps are:</p>
+    <p><strong>Stage 2:</strong> Add Signal 2 (prior participant momentum exhaustion — instrument TBD, replacing the failed forex tick volume proxy from the D1 build).</p>
+    <p><strong>Stage 3:</strong> Add Signal 3 (new participant momentum building — CMO or equivalent at M15 scale).</p>
+    <p>Portfolio deployment requires 3 independently validated strategies with PF ≥ 1.3 and a combined minimum of 15 trades/month.</p>
+  </div>
+
+</div>
+</body>
+</html>

@@ -1,0 +1,456 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S1 V1 – BB Parameter Heatmaps (AUDUSD M30)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f1117;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 28px 20px 40px;
+  }
+  h1 {
+    text-align: center;
+    font-size: 19px;
+    font-weight: 600;
+    color: #f1f5f9;
+    margin-bottom: 4px;
+  }
+  .subtitle {
+    text-align: center;
+    font-size: 12px;
+    color: #64748b;
+    margin-bottom: 20px;
+  }
+  .controls {
+    display: flex;
+    justify-content: center;
+    gap: 10px;
+    margin-bottom: 28px;
+  }
+  .btn {
+    padding: 7px 22px;
+    border-radius: 6px;
+    border: 1px solid #334155;
+    background: #1e2330;
+    color: #94a3b8;
+    font-size: 13px;
+    cursor: pointer;
+    transition: all 0.15s;
+  }
+  .btn.active {
+    background: #3b82f6;
+    border-color: #3b82f6;
+    color: #fff;
+    font-weight: 600;
+  }
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 24px;
+    max-width: 1500px;
+    margin: 0 auto;
+  }
+  .panel {
+    background: #1e2330;
+    border: 1px solid #2d3548;
+    border-radius: 12px;
+    padding: 20px 16px 14px;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+  .panel-title {
+    font-size: 14px;
+    font-weight: 600;
+    color: #cbd5e1;
+    margin-bottom: 14px;
+  }
+  canvas { display: block; border-radius: 4px; cursor: crosshair; }
+  .axis-label-x {
+    font-size: 11px;
+    color: #64748b;
+    margin-top: 5px;
+  }
+  .step-note {
+    font-size: 10px;
+    color: #475569;
+    margin-top: 2px;
+  }
+  .legend-row {
+    display: flex;
+    justify-content: center;
+    gap: 40px;
+    margin-top: 28px;
+    flex-wrap: wrap;
+  }
+  .legend-item {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 5px;
+  }
+  .legend-item canvas { border-radius: 3px; }
+  .legend-label { font-size: 11px; color: #64748b; }
+  .legend-ends {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+    font-size: 11px;
+    color: #94a3b8;
+  }
+  #tooltip {
+    position: fixed;
+    background: #0d1117ee;
+    border: 1px solid #334155;
+    border-radius: 7px;
+    padding: 9px 13px;
+    font-size: 12px;
+    color: #e2e8f0;
+    pointer-events: none;
+    display: none;
+    z-index: 200;
+    line-height: 1.8;
+    backdrop-filter: blur(6px);
+    min-width: 160px;
+  }
+  .analysis {
+    max-width: 900px;
+    margin: 40px auto 0;
+    background: #1e2330;
+    border: 1px solid #2d3548;
+    border-radius: 12px;
+    padding: 24px 28px;
+  }
+  .analysis h2 {
+    font-size: 14px;
+    font-weight: 600;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 16px;
+    border-bottom: 1px solid #2d3548;
+    padding-bottom: 10px;
+  }
+  .analysis-section {
+    margin-bottom: 18px;
+  }
+  .analysis-section h3 {
+    font-size: 13px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+  .tag-green  { color: #4ade80; }
+  .tag-yellow { color: #fbbf24; }
+  .tag-red    { color: #f87171; }
+  .tag-blue   { color: #60a5fa; }
+  .analysis-section p, .analysis-section li {
+    font-size: 12.5px;
+    color: #94a3b8;
+    line-height: 1.7;
+  }
+  .analysis-section ul { padding-left: 18px; }
+  .combo {
+    display: inline-block;
+    background: #0f1117;
+    border: 1px solid #334155;
+    border-radius: 4px;
+    padding: 1px 7px;
+    font-family: monospace;
+    font-size: 11.5px;
+    color: #e2e8f0;
+    margin: 1px 2px;
+  }
+</style>
+</head>
+<body>
+
+<h1>S1 V1 – BB LEN × MULT Heatmaps (AUDUSD M30 · IS: Jan 2015 – Dec 2024)</h1>
+<p class="subtitle">4 TP multiples · BB_LEN 10–40 · BB_MULT 1.5–3.0 · PF diverging scale centred at 1.0 · toggle to see trade count</p>
+
+<div class="controls">
+  <button class="btn active" id="btnPF"     onclick="setMode('pf')">Profit Factor</button>
+  <button class="btn"        id="btnTrades" onclick="setMode('trades')">Trade Count</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="legend-row" id="legendRow"></div>
+
+<div id="tooltip"></div>
+
+<div class="analysis">
+  <h2>📋 Analysis Notes — S1 V1 AUDUSD M30</h2>
+
+  <div class="analysis-section">
+    <h3 class="tag-green">① Best Performing Combinations</h3>
+    <p>The highest PF values (~1.16–1.19) appear consistently in the <strong>high BB_LEN (32–40) + high BB_MULT (2.75–3.0)</strong> zone across all four TP variants:</p>
+    <ul>
+      <li><span class="combo">BB_LEN=33 MULT=3.0</span> → TP1.1: PF 1.163 (135 trades), TP1.5: PF 1.188 (126 trades)</li>
+      <li><span class="combo">BB_LEN=40 MULT=2.75</span> → TP1.75: PF 1.188 (150 trades), TP2.0: PF 1.161 (141 trades)</li>
+    </ul>
+    <p style="margin-top:6px">The fact that the same region appears as the best cluster across <em>all four</em> TP files is a mild positive signal — it's not a one-off artefact. However, the trade counts are a serious concern (see below).</p>
+  </div>
+
+  <div class="analysis-section">
+    <h3 class="tag-red">② Overfitting Red Flags</h3>
+    <ul>
+      <li>The top PF combos all have <strong>84–177 trades over 10 years</strong> (8–18 per year on M30). That is statistically very thin — a handful of good trades can swing PF dramatically.</li>
+      <li>High BB_MULT (2.75–3.0) means the bands are extremely wide, so the strategy only triggers on extreme outlier moves. With the 30min TF this creates sparse, infrequent signals that are inherently noisy.</li>
+      <li><span class="combo">BB_LEN=38 MULT=3.0 TP1.75</span> PF=1.131 on just 96 trades — ~10/year. Any regime change erases this edge quickly.</li>
+      <li>The jump from ~0.93 PF to ~1.16 PF as MULT moves from 2.5→3.0 is a discontinuity worth noting — it suggests the strategy is picking up on a very specific tail condition rather than a broad edge.</li>
+    </ul>
+  </div>
+
+  <div class="analysis-section">
+    <h3 class="tag-yellow">③ Decent Trade Count for S1 (Recommended Zone)</h3>
+    <p>For S1 of the ST process, you want enough trades to be statistically meaningful. On M30 over 10 years, <strong>300–600 trades</strong> (~30–60/year) is a reasonable target — it's not so dense that you're in noise, but not so sparse that one bad month kills the sample.</p>
+    <ul>
+      <li><span class="combo">BB_LEN=28 MULT=2.25</span> → <strong>TP1.1: PF 1.000 (485 trades)</strong> — this is your breakeven-but-statistically-robust option. Barely profitable but the trade count is solid.</li>
+      <li><span class="combo">BB_LEN=40 MULT=2.25</span> → <strong>TP1.5: PF 1.014 (416 trades)</strong> — marginally profitable with decent count.</li>
+      <li><span class="combo">BB_LEN=28 MULT=1.5 TP2.0</span> → PF 1.003 (734 trades) — unusually high trade count; may be worth inspecting separately as it suggests very frequent signals at this MULT level.</li>
+    </ul>
+    <p style="margin-top:6px">Your instinct was right: <span class="combo">BB_LEN=28 MULT=2.25 TP1.1</span> has PF≈1.0 at ~485 trades — the low-MULT, mid-LEN zone is the only place where you get both a positive PF <em>and</em> a trade count worth trusting for forward-testing.</p>
+  </div>
+
+  <div class="analysis-section">
+    <h3 class="tag-blue">④ M30 Execution TF Context</h3>
+    <p>Shifting to the 30-min TF for execution affects signal density. Relative to a 5-min TF, you'll see fewer entries but larger per-trade moves — this is part of why the higher BB_MULT combos thin out so quickly. For S1 anchor viability, the zone around <span class="combo">MULT=2.0–2.25</span> and <span class="combo">LEN=24–32</span> offers the best balance of signal frequency and selectivity on M30 AUDUSD.</p>
+  </div>
+</div>
+
+<script>
+const RAW = {"TP 1.1": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.829529, "trades": 1537}, {"bb_len": 11, "bb_mult": 1.5, "pf": 0.836183, "trades": 1430}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.846311, "trades": 1383}, {"bb_len": 13, "bb_mult": 1.5, "pf": 0.823715, "trades": 1293}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.844187, "trades": 1263}, {"bb_len": 15, "bb_mult": 1.5, "pf": 0.816661, "trades": 1204}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.792002, "trades": 1187}, {"bb_len": 17, "bb_mult": 1.5, "pf": 0.824178, "trades": 1174}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.804844, "trades": 1129}, {"bb_len": 19, "bb_mult": 1.5, "pf": 0.783682, "trades": 1119}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.838922, "trades": 1067}, {"bb_len": 21, "bb_mult": 1.5, "pf": 0.771834, "trades": 1032}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.809903, "trades": 981}, {"bb_len": 23, "bb_mult": 1.5, "pf": 0.829095, "trades": 969}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.829744, "trades": 924}, {"bb_len": 25, "bb_mult": 1.5, "pf": 0.858973, "trades": 903}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.948869, "trades": 902}, {"bb_len": 27, "bb_mult": 1.5, "pf": 0.865925, "trades": 888}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.940818, "trades": 848}, {"bb_len": 29, "bb_mult": 1.5, "pf": 0.889137, "trades": 822}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.851136, "trades": 823}, {"bb_len": 31, "bb_mult": 1.5, "pf": 0.818011, "trades": 808}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.789503, "trades": 805}, {"bb_len": 33, "bb_mult": 1.5, "pf": 0.819098, "trades": 772}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.801315, "trades": 737}, {"bb_len": 35, "bb_mult": 1.5, "pf": 0.813151, "trades": 711}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.812046, "trades": 722}, {"bb_len": 37, "bb_mult": 1.5, "pf": 0.772929, "trades": 725}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.767602, "trades": 709}, {"bb_len": 39, "bb_mult": 1.5, "pf": 0.768738, "trades": 711}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.808715, "trades": 743}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.8099, "trades": 1366}, {"bb_len": 11, "bb_mult": 1.75, "pf": 0.807629, "trades": 1288}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.806562, "trades": 1226}, {"bb_len": 13, "bb_mult": 1.75, "pf": 0.803154, "trades": 1146}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.805891, "trades": 1115}, {"bb_len": 15, "bb_mult": 1.75, "pf": 0.864239, "trades": 1075}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.82812, "trades": 1068}, {"bb_len": 17, "bb_mult": 1.75, "pf": 0.852507, "trades": 1038}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.825865, "trades": 988}, {"bb_len": 19, "bb_mult": 1.75, "pf": 0.85701, "trades": 996}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.845418, "trades": 952}, {"bb_len": 21, "bb_mult": 1.75, "pf": 0.814364, "trades": 926}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.770809, "trades": 916}, {"bb_len": 23, "bb_mult": 1.75, "pf": 0.767547, "trades": 889}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.752042, "trades": 875}, {"bb_len": 25, "bb_mult": 1.75, "pf": 0.771607, "trades": 848}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.757965, "trades": 820}, {"bb_len": 27, "bb_mult": 1.75, "pf": 0.800801, "trades": 804}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.766752, "trades": 775}, {"bb_len": 29, "bb_mult": 1.75, "pf": 0.788264, "trades": 741}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.775099, "trades": 737}, {"bb_len": 31, "bb_mult": 1.75, "pf": 0.785043, "trades": 720}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.786044, "trades": 730}, {"bb_len": 33, "bb_mult": 1.75, "pf": 0.749689, "trades": 726}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.745225, "trades": 734}, {"bb_len": 35, "bb_mult": 1.75, "pf": 0.751043, "trades": 713}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.749969, "trades": 695}, {"bb_len": 37, "bb_mult": 1.75, "pf": 0.777506, "trades": 686}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.798091, "trades": 677}, {"bb_len": 39, "bb_mult": 1.75, "pf": 0.779607, "trades": 658}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.785446, "trades": 643}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.74781, "trades": 1138}, {"bb_len": 11, "bb_mult": 2.0, "pf": 0.769228, "trades": 1060}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.791048, "trades": 1001}, {"bb_len": 13, "bb_mult": 2.0, "pf": 0.828594, "trades": 975}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.848206, "trades": 934}, {"bb_len": 15, "bb_mult": 2.0, "pf": 0.787888, "trades": 904}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.775404, "trades": 843}, {"bb_len": 17, "bb_mult": 2.0, "pf": 0.759016, "trades": 802}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.826488, "trades": 803}, {"bb_len": 19, "bb_mult": 2.0, "pf": 0.769364, "trades": 782}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.765685, "trades": 777}, {"bb_len": 21, "bb_mult": 2.0, "pf": 0.876032, "trades": 746}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.924862, "trades": 722}, {"bb_len": 23, "bb_mult": 2.0, "pf": 0.866327, "trades": 701}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.841722, "trades": 694}, {"bb_len": 25, "bb_mult": 2.0, "pf": 0.798502, "trades": 679}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.809464, "trades": 699}, {"bb_len": 27, "bb_mult": 2.0, "pf": 0.756318, "trades": 679}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.795935, "trades": 652}, {"bb_len": 29, "bb_mult": 2.0, "pf": 0.818686, "trades": 653}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.820985, "trades": 659}, {"bb_len": 31, "bb_mult": 2.0, "pf": 0.804964, "trades": 637}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.751171, "trades": 634}, {"bb_len": 33, "bb_mult": 2.0, "pf": 0.744518, "trades": 624}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.774613, "trades": 616}, {"bb_len": 35, "bb_mult": 2.0, "pf": 0.76151, "trades": 606}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.794263, "trades": 591}, {"bb_len": 37, "bb_mult": 2.0, "pf": 0.803102, "trades": 598}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.813656, "trades": 589}, {"bb_len": 39, "bb_mult": 2.0, "pf": 0.807528, "trades": 574}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.857139, "trades": 572}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.812547, "trades": 886}, {"bb_len": 11, "bb_mult": 2.25, "pf": 0.802515, "trades": 839}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.781619, "trades": 808}, {"bb_len": 13, "bb_mult": 2.25, "pf": 0.745223, "trades": 786}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.786644, "trades": 741}, {"bb_len": 15, "bb_mult": 2.25, "pf": 0.824746, "trades": 705}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.832018, "trades": 670}, {"bb_len": 17, "bb_mult": 2.25, "pf": 0.805018, "trades": 634}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.749626, "trades": 601}, {"bb_len": 19, "bb_mult": 2.25, "pf": 0.80493, "trades": 587}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.837709, "trades": 561}, {"bb_len": 21, "bb_mult": 2.25, "pf": 0.896028, "trades": 534}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.867418, "trades": 530}, {"bb_len": 23, "bb_mult": 2.25, "pf": 0.79368, "trades": 502}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.812258, "trades": 518}, {"bb_len": 25, "bb_mult": 2.25, "pf": 0.893755, "trades": 508}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.791116, "trades": 503}, {"bb_len": 27, "bb_mult": 2.25, "pf": 0.849676, "trades": 482}, {"bb_len": 28, "bb_mult": 2.25, "pf": 1.000059, "trades": 485}, {"bb_len": 29, "bb_mult": 2.25, "pf": 0.948465, "trades": 484}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.912519, "trades": 474}, {"bb_len": 31, "bb_mult": 2.25, "pf": 0.953149, "trades": 463}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.902561, "trades": 464}, {"bb_len": 33, "bb_mult": 2.25, "pf": 0.804257, "trades": 461}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.821948, "trades": 469}, {"bb_len": 35, "bb_mult": 2.25, "pf": 0.934583, "trades": 452}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.907274, "trades": 442}, {"bb_len": 37, "bb_mult": 2.25, "pf": 0.87123, "trades": 454}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.915145, "trades": 444}, {"bb_len": 39, "bb_mult": 2.25, "pf": 0.887948, "trades": 434}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.927077, "trades": 437}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.860275, "trades": 670}, {"bb_len": 11, "bb_mult": 2.5, "pf": 0.919622, "trades": 638}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.916718, "trades": 613}, {"bb_len": 13, "bb_mult": 2.5, "pf": 0.816563, "trades": 596}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.761504, "trades": 555}, {"bb_len": 15, "bb_mult": 2.5, "pf": 0.772686, "trades": 523}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.745704, "trades": 503}, {"bb_len": 17, "bb_mult": 2.5, "pf": 0.826454, "trades": 468}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.871925, "trades": 443}, {"bb_len": 19, "bb_mult": 2.5, "pf": 0.864908, "trades": 444}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.8453, "trades": 417}, {"bb_len": 21, "bb_mult": 2.5, "pf": 0.859779, "trades": 396}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.837499, "trades": 372}, {"bb_len": 23, "bb_mult": 2.5, "pf": 0.780139, "trades": 348}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.797843, "trades": 339}, {"bb_len": 25, "bb_mult": 2.5, "pf": 0.878515, "trades": 334}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.863925, "trades": 320}, {"bb_len": 27, "bb_mult": 2.5, "pf": 0.86421, "trades": 314}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.925963, "trades": 313}, {"bb_len": 29, "bb_mult": 2.5, "pf": 0.844067, "trades": 314}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.8323, "trades": 310}, {"bb_len": 31, "bb_mult": 2.5, "pf": 0.91174, "trades": 303}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.94394, "trades": 312}, {"bb_len": 33, "bb_mult": 2.5, "pf": 0.924009, "trades": 307}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.942528, "trades": 303}, {"bb_len": 35, "bb_mult": 2.5, "pf": 0.944404, "trades": 301}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.901846, "trades": 296}, {"bb_len": 37, "bb_mult": 2.5, "pf": 0.989475, "trades": 292}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.960851, "trades": 284}, {"bb_len": 39, "bb_mult": 2.5, "pf": 1.051756, "trades": 283}, {"bb_len": 40, "bb_mult": 2.5, "pf": 1.076111, "trades": 276}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.794039, "trades": 486}, {"bb_len": 11, "bb_mult": 2.75, "pf": 0.876832, "trades": 460}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.780323, "trades": 417}, {"bb_len": 13, "bb_mult": 2.75, "pf": 0.833309, "trades": 401}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.853181, "trades": 383}, {"bb_len": 15, "bb_mult": 2.75, "pf": 0.932722, "trades": 369}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.868796, "trades": 372}, {"bb_len": 17, "bb_mult": 2.75, "pf": 0.879045, "trades": 347}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.815051, "trades": 323}, {"bb_len": 19, "bb_mult": 2.75, "pf": 0.769467, "trades": 311}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.722977, "trades": 286}, {"bb_len": 21, "bb_mult": 2.75, "pf": 0.781851, "trades": 285}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.726117, "trades": 278}, {"bb_len": 23, "bb_mult": 2.75, "pf": 0.731067, "trades": 258}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.767488, "trades": 246}, {"bb_len": 25, "bb_mult": 2.75, "pf": 0.786438, "trades": 236}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.850063, "trades": 239}, {"bb_len": 27, "bb_mult": 2.75, "pf": 0.925816, "trades": 232}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.878514, "trades": 222}, {"bb_len": 29, "bb_mult": 2.75, "pf": 0.836711, "trades": 203}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.901345, "trades": 208}, {"bb_len": 31, "bb_mult": 2.75, "pf": 0.872257, "trades": 209}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.949171, "trades": 206}, {"bb_len": 33, "bb_mult": 2.75, "pf": 0.963364, "trades": 198}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.989875, "trades": 194}, {"bb_len": 35, "bb_mult": 2.75, "pf": 1.062698, "trades": 185}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.995339, "trades": 179}, {"bb_len": 37, "bb_mult": 2.75, "pf": 0.963109, "trades": 172}, {"bb_len": 38, "bb_mult": 2.75, "pf": 1.020555, "trades": 169}, {"bb_len": 39, "bb_mult": 2.75, "pf": 0.948456, "trades": 165}, {"bb_len": 40, "bb_mult": 2.75, "pf": 1.163131, "trades": 162}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.755763, "trades": 342}, {"bb_len": 11, "bb_mult": 3.0, "pf": 0.7218, "trades": 308}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.829109, "trades": 293}, {"bb_len": 13, "bb_mult": 3.0, "pf": 0.835897, "trades": 274}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.775423, "trades": 252}, {"bb_len": 15, "bb_mult": 3.0, "pf": 0.729004, "trades": 234}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.738717, "trades": 232}, {"bb_len": 17, "bb_mult": 3.0, "pf": 0.798721, "trades": 222}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.899575, "trades": 221}, {"bb_len": 19, "bb_mult": 3.0, "pf": 0.872254, "trades": 216}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.912863, "trades": 200}, {"bb_len": 21, "bb_mult": 3.0, "pf": 0.79544, "trades": 179}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.730749, "trades": 181}, {"bb_len": 23, "bb_mult": 3.0, "pf": 0.776747, "trades": 184}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.752105, "trades": 177}, {"bb_len": 25, "bb_mult": 3.0, "pf": 0.745468, "trades": 169}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.696604, "trades": 156}, {"bb_len": 27, "bb_mult": 3.0, "pf": 0.76319, "trades": 155}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.856463, "trades": 163}, {"bb_len": 29, "bb_mult": 3.0, "pf": 0.835909, "trades": 154}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.853981, "trades": 150}, {"bb_len": 31, "bb_mult": 3.0, "pf": 0.994801, "trades": 148}, {"bb_len": 32, "bb_mult": 3.0, "pf": 1.08565, "trades": 134}, {"bb_len": 33, "bb_mult": 3.0, "pf": 1.163363, "trades": 135}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.981764, "trades": 125}, {"bb_len": 35, "bb_mult": 3.0, "pf": 1.068899, "trades": 124}, {"bb_len": 36, "bb_mult": 3.0, "pf": 1.044984, "trades": 116}, {"bb_len": 37, "bb_mult": 3.0, "pf": 0.917219, "trades": 111}, {"bb_len": 38, "bb_mult": 3.0, "pf": 0.947428, "trades": 105}, {"bb_len": 39, "bb_mult": 3.0, "pf": 0.901106, "trades": 97}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.835759, "trades": 90}], "TP 1.5": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.817454, "trades": 1399}, {"bb_len": 11, "bb_mult": 1.5, "pf": 0.829978, "trades": 1300}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.811194, "trades": 1255}, {"bb_len": 13, "bb_mult": 1.5, "pf": 0.808221, "trades": 1188}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.822912, "trades": 1146}, {"bb_len": 15, "bb_mult": 1.5, "pf": 0.80434, "trades": 1104}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.808916, "trades": 1077}, {"bb_len": 17, "bb_mult": 1.5, "pf": 0.821047, "trades": 1078}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.847521, "trades": 1029}, {"bb_len": 19, "bb_mult": 1.5, "pf": 0.841985, "trades": 1038}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.878308, "trades": 992}, {"bb_len": 21, "bb_mult": 1.5, "pf": 0.811072, "trades": 958}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.83079, "trades": 899}, {"bb_len": 23, "bb_mult": 1.5, "pf": 0.86334, "trades": 880}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.863231, "trades": 840}, {"bb_len": 25, "bb_mult": 1.5, "pf": 0.884874, "trades": 825}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.934099, "trades": 821}, {"bb_len": 27, "bb_mult": 1.5, "pf": 0.872074, "trades": 811}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.916497, "trades": 774}, {"bb_len": 29, "bb_mult": 1.5, "pf": 0.910777, "trades": 751}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.852377, "trades": 756}, {"bb_len": 31, "bb_mult": 1.5, "pf": 0.860415, "trades": 744}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.842036, "trades": 748}, {"bb_len": 33, "bb_mult": 1.5, "pf": 0.841735, "trades": 712}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.789552, "trades": 677}, {"bb_len": 35, "bb_mult": 1.5, "pf": 0.771383, "trades": 645}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.79955, "trades": 663}, {"bb_len": 37, "bb_mult": 1.5, "pf": 0.779833, "trades": 661}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.758362, "trades": 637}, {"bb_len": 39, "bb_mult": 1.5, "pf": 0.742771, "trades": 638}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.764865, "trades": 664}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.832604, "trades": 1260}, {"bb_len": 11, "bb_mult": 1.75, "pf": 0.808547, "trades": 1190}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.792822, "trades": 1112}, {"bb_len": 13, "bb_mult": 1.75, "pf": 0.784914, "trades": 1058}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.784977, "trades": 1029}, {"bb_len": 15, "bb_mult": 1.75, "pf": 0.823442, "trades": 990}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.818024, "trades": 989}, {"bb_len": 17, "bb_mult": 1.75, "pf": 0.819348, "trades": 959}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.768744, "trades": 918}, {"bb_len": 19, "bb_mult": 1.75, "pf": 0.833973, "trades": 916}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.861822, "trades": 877}, {"bb_len": 21, "bb_mult": 1.75, "pf": 0.814917, "trades": 851}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.79118, "trades": 842}, {"bb_len": 23, "bb_mult": 1.75, "pf": 0.785351, "trades": 826}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.795628, "trades": 810}, {"bb_len": 25, "bb_mult": 1.75, "pf": 0.844215, "trades": 788}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.794052, "trades": 759}, {"bb_len": 27, "bb_mult": 1.75, "pf": 0.863715, "trades": 751}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.815719, "trades": 727}, {"bb_len": 29, "bb_mult": 1.75, "pf": 0.86053, "trades": 699}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.835706, "trades": 688}, {"bb_len": 31, "bb_mult": 1.75, "pf": 0.828283, "trades": 674}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.799479, "trades": 678}, {"bb_len": 33, "bb_mult": 1.75, "pf": 0.747219, "trades": 678}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.74655, "trades": 691}, {"bb_len": 35, "bb_mult": 1.75, "pf": 0.765986, "trades": 673}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.770148, "trades": 651}, {"bb_len": 37, "bb_mult": 1.75, "pf": 0.782104, "trades": 628}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.790936, "trades": 624}, {"bb_len": 39, "bb_mult": 1.75, "pf": 0.803039, "trades": 610}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.828673, "trades": 597}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.755556, "trades": 1056}, {"bb_len": 11, "bb_mult": 2.0, "pf": 0.785697, "trades": 985}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.771364, "trades": 930}, {"bb_len": 13, "bb_mult": 2.0, "pf": 0.831842, "trades": 910}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.838958, "trades": 864}, {"bb_len": 15, "bb_mult": 2.0, "pf": 0.794624, "trades": 845}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.760005, "trades": 781}, {"bb_len": 17, "bb_mult": 2.0, "pf": 0.766176, "trades": 750}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.776213, "trades": 751}, {"bb_len": 19, "bb_mult": 2.0, "pf": 0.729724, "trades": 721}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.73969, "trades": 719}, {"bb_len": 21, "bb_mult": 2.0, "pf": 0.823911, "trades": 689}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.842284, "trades": 663}, {"bb_len": 23, "bb_mult": 2.0, "pf": 0.787056, "trades": 644}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.799857, "trades": 641}, {"bb_len": 25, "bb_mult": 2.0, "pf": 0.815075, "trades": 635}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.83254, "trades": 655}, {"bb_len": 27, "bb_mult": 2.0, "pf": 0.784416, "trades": 641}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.813199, "trades": 615}, {"bb_len": 29, "bb_mult": 2.0, "pf": 0.81862, "trades": 618}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.81835, "trades": 615}, {"bb_len": 31, "bb_mult": 2.0, "pf": 0.870554, "trades": 603}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.781139, "trades": 590}, {"bb_len": 33, "bb_mult": 2.0, "pf": 0.817033, "trades": 582}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.826106, "trades": 577}, {"bb_len": 35, "bb_mult": 2.0, "pf": 0.808349, "trades": 560}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.833773, "trades": 541}, {"bb_len": 37, "bb_mult": 2.0, "pf": 0.834214, "trades": 554}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.795027, "trades": 542}, {"bb_len": 39, "bb_mult": 2.0, "pf": 0.878588, "trades": 536}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.909919, "trades": 534}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.854338, "trades": 815}, {"bb_len": 11, "bb_mult": 2.25, "pf": 0.83773, "trades": 782}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.829974, "trades": 761}, {"bb_len": 13, "bb_mult": 2.25, "pf": 0.799612, "trades": 749}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.808306, "trades": 703}, {"bb_len": 15, "bb_mult": 2.25, "pf": 0.841734, "trades": 668}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.858405, "trades": 629}, {"bb_len": 17, "bb_mult": 2.25, "pf": 0.846843, "trades": 602}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.761097, "trades": 565}, {"bb_len": 19, "bb_mult": 2.25, "pf": 0.820468, "trades": 553}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.844179, "trades": 527}, {"bb_len": 21, "bb_mult": 2.25, "pf": 0.890016, "trades": 496}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.821013, "trades": 498}, {"bb_len": 23, "bb_mult": 2.25, "pf": 0.745418, "trades": 472}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.797948, "trades": 484}, {"bb_len": 25, "bb_mult": 2.25, "pf": 0.869479, "trades": 466}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.772986, "trades": 467}, {"bb_len": 27, "bb_mult": 2.25, "pf": 0.850443, "trades": 451}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.98314, "trades": 449}, {"bb_len": 29, "bb_mult": 2.25, "pf": 0.931171, "trades": 446}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.903806, "trades": 443}, {"bb_len": 31, "bb_mult": 2.25, "pf": 0.931297, "trades": 427}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.853591, "trades": 438}, {"bb_len": 33, "bb_mult": 2.25, "pf": 0.80978, "trades": 438}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.850515, "trades": 435}, {"bb_len": 35, "bb_mult": 2.25, "pf": 0.911954, "trades": 417}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.884124, "trades": 417}, {"bb_len": 37, "bb_mult": 2.25, "pf": 0.893286, "trades": 435}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.96737, "trades": 424}, {"bb_len": 39, "bb_mult": 2.25, "pf": 0.940549, "trades": 412}, {"bb_len": 40, "bb_mult": 2.25, "pf": 1.014031, "trades": 416}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.881746, "trades": 633}, {"bb_len": 11, "bb_mult": 2.5, "pf": 0.951822, "trades": 602}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.939088, "trades": 579}, {"bb_len": 13, "bb_mult": 2.5, "pf": 0.917142, "trades": 564}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.840938, "trades": 531}, {"bb_len": 15, "bb_mult": 2.5, "pf": 0.805343, "trades": 492}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.805312, "trades": 476}, {"bb_len": 17, "bb_mult": 2.5, "pf": 0.89408, "trades": 438}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.912283, "trades": 415}, {"bb_len": 19, "bb_mult": 2.5, "pf": 0.903208, "trades": 419}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.905831, "trades": 394}, {"bb_len": 21, "bb_mult": 2.5, "pf": 0.969759, "trades": 378}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.857904, "trades": 354}, {"bb_len": 23, "bb_mult": 2.5, "pf": 0.785759, "trades": 329}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.776763, "trades": 321}, {"bb_len": 25, "bb_mult": 2.5, "pf": 0.82667, "trades": 316}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.824821, "trades": 298}, {"bb_len": 27, "bb_mult": 2.5, "pf": 0.81903, "trades": 294}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.853498, "trades": 297}, {"bb_len": 29, "bb_mult": 2.5, "pf": 0.755199, "trades": 293}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.787831, "trades": 285}, {"bb_len": 31, "bb_mult": 2.5, "pf": 0.853503, "trades": 275}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.951756, "trades": 290}, {"bb_len": 33, "bb_mult": 2.5, "pf": 0.960075, "trades": 286}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.903635, "trades": 282}, {"bb_len": 35, "bb_mult": 2.5, "pf": 0.90446, "trades": 280}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.895013, "trades": 275}, {"bb_len": 37, "bb_mult": 2.5, "pf": 0.989249, "trades": 276}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.96977, "trades": 267}, {"bb_len": 39, "bb_mult": 2.5, "pf": 0.945557, "trades": 264}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.984914, "trades": 260}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.810529, "trades": 465}, {"bb_len": 11, "bb_mult": 2.75, "pf": 0.862757, "trades": 443}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.744588, "trades": 400}, {"bb_len": 13, "bb_mult": 2.75, "pf": 0.86709, "trades": 381}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.87856, "trades": 369}, {"bb_len": 15, "bb_mult": 2.75, "pf": 0.999144, "trades": 352}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.92836, "trades": 355}, {"bb_len": 17, "bb_mult": 2.75, "pf": 0.980301, "trades": 333}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.852896, "trades": 306}, {"bb_len": 19, "bb_mult": 2.75, "pf": 0.864783, "trades": 300}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.740754, "trades": 273}, {"bb_len": 21, "bb_mult": 2.75, "pf": 0.755539, "trades": 272}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.733492, "trades": 263}, {"bb_len": 23, "bb_mult": 2.75, "pf": 0.763665, "trades": 245}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.790833, "trades": 234}, {"bb_len": 25, "bb_mult": 2.75, "pf": 0.848032, "trades": 227}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.833515, "trades": 229}, {"bb_len": 27, "bb_mult": 2.75, "pf": 0.830529, "trades": 221}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.819108, "trades": 213}, {"bb_len": 29, "bb_mult": 2.75, "pf": 0.812912, "trades": 194}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.846388, "trades": 200}, {"bb_len": 31, "bb_mult": 2.75, "pf": 0.848466, "trades": 202}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.919389, "trades": 195}, {"bb_len": 33, "bb_mult": 2.75, "pf": 0.952046, "trades": 188}, {"bb_len": 34, "bb_mult": 2.75, "pf": 1.035378, "trades": 182}, {"bb_len": 35, "bb_mult": 2.75, "pf": 1.075149, "trades": 173}, {"bb_len": 36, "bb_mult": 2.75, "pf": 1.008697, "trades": 175}, {"bb_len": 37, "bb_mult": 2.75, "pf": 1.041801, "trades": 158}, {"bb_len": 38, "bb_mult": 2.75, "pf": 1.028354, "trades": 157}, {"bb_len": 39, "bb_mult": 2.75, "pf": 1.039023, "trades": 156}, {"bb_len": 40, "bb_mult": 2.75, "pf": 1.170925, "trades": 154}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.791582, "trades": 332}, {"bb_len": 11, "bb_mult": 3.0, "pf": 0.743439, "trades": 304}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.804252, "trades": 286}, {"bb_len": 13, "bb_mult": 3.0, "pf": 0.795592, "trades": 268}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.762411, "trades": 245}, {"bb_len": 15, "bb_mult": 3.0, "pf": 0.758305, "trades": 226}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.768257, "trades": 224}, {"bb_len": 17, "bb_mult": 3.0, "pf": 0.753882, "trades": 215}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.922968, "trades": 210}, {"bb_len": 19, "bb_mult": 3.0, "pf": 0.944038, "trades": 207}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.859897, "trades": 190}, {"bb_len": 21, "bb_mult": 3.0, "pf": 0.786649, "trades": 173}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.761947, "trades": 177}, {"bb_len": 23, "bb_mult": 3.0, "pf": 0.764249, "trades": 177}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.658936, "trades": 169}, {"bb_len": 25, "bb_mult": 3.0, "pf": 0.680883, "trades": 160}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.683749, "trades": 150}, {"bb_len": 27, "bb_mult": 3.0, "pf": 0.697089, "trades": 148}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.826142, "trades": 154}, {"bb_len": 29, "bb_mult": 3.0, "pf": 0.872963, "trades": 149}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.896398, "trades": 144}, {"bb_len": 31, "bb_mult": 3.0, "pf": 0.922692, "trades": 141}, {"bb_len": 32, "bb_mult": 3.0, "pf": 1.062323, "trades": 125}, {"bb_len": 33, "bb_mult": 3.0, "pf": 1.188086, "trades": 126}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.959456, "trades": 118}, {"bb_len": 35, "bb_mult": 3.0, "pf": 1.026509, "trades": 121}, {"bb_len": 36, "bb_mult": 3.0, "pf": 1.08041, "trades": 111}, {"bb_len": 37, "bb_mult": 3.0, "pf": 0.944959, "trades": 105}, {"bb_len": 38, "bb_mult": 3.0, "pf": 1.031089, "trades": 100}, {"bb_len": 39, "bb_mult": 3.0, "pf": 1.020962, "trades": 93}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.899278, "trades": 85}], "TP 1.75": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.802145, "trades": 1318}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.820281, "trades": 1206}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.813687, "trades": 1097}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.799853, "trades": 1025}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.842587, "trades": 978}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.850802, "trades": 948}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.837945, "trades": 870}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.892658, "trades": 815}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.950552, "trades": 785}, {"bb_len": 28, "bb_mult": 1.5, "pf": 0.977156, "trades": 753}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.876782, "trades": 724}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.887398, "trades": 718}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.840357, "trades": 657}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.851254, "trades": 642}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.764916, "trades": 613}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.786754, "trades": 638}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.837021, "trades": 1202}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.785417, "trades": 1063}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.752583, "trades": 984}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.793481, "trades": 953}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.791016, "trades": 885}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.838087, "trades": 848}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.775295, "trades": 814}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.774622, "trades": 776}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.816661, "trades": 734}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.848811, "trades": 706}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.812647, "trades": 665}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.805024, "trades": 654}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.758688, "trades": 668}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.76396, "trades": 630}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.841491, "trades": 615}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.865015, "trades": 585}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.767278, "trades": 1014}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.773943, "trades": 899}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.841118, "trades": 828}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.780556, "trades": 752}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.779972, "trades": 726}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.724258, "trades": 691}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.884398, "trades": 644}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.849621, "trades": 625}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.837305, "trades": 640}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.782866, "trades": 597}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.771011, "trades": 592}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.802721, "trades": 571}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.797366, "trades": 555}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.849982, "trades": 522}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.780078, "trades": 524}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.908296, "trades": 516}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.847313, "trades": 789}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.835574, "trades": 732}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.82304, "trades": 681}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.848729, "trades": 611}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.77406, "trades": 550}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.828296, "trades": 510}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.841539, "trades": 481}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.788903, "trades": 471}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.787114, "trades": 455}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.946383, "trades": 430}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.918058, "trades": 430}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.874891, "trades": 426}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.846189, "trades": 423}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.823281, "trades": 407}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.947272, "trades": 404}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.946251, "trades": 400}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.906003, "trades": 609}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.94122, "trades": 561}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.850396, "trades": 511}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.833399, "trades": 463}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.913938, "trades": 405}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.868066, "trades": 376}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.840763, "trades": 339}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.765907, "trades": 314}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.848619, "trades": 296}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.819614, "trades": 291}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.791739, "trades": 277}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.930702, "trades": 279}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.860366, "trades": 268}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.923827, "trades": 264}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.988698, "trades": 258}, {"bb_len": 40, "bb_mult": 2.5, "pf": 0.97165, "trades": 250}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.814467, "trades": 455}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.747734, "trades": 394}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.878462, "trades": 360}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.880274, "trades": 344}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.872709, "trades": 294}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.741113, "trades": 263}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.745131, "trades": 259}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.769145, "trades": 229}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.836207, "trades": 225}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.851359, "trades": 205}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.89646, "trades": 195}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.985635, "trades": 189}, {"bb_len": 34, "bb_mult": 2.75, "pf": 1.026207, "trades": 177}, {"bb_len": 36, "bb_mult": 2.75, "pf": 1.009823, "trades": 171}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.997589, "trades": 154}, {"bb_len": 40, "bb_mult": 2.75, "pf": 1.187817, "trades": 150}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.806616, "trades": 323}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.791829, "trades": 282}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.755308, "trades": 244}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.762986, "trades": 223}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.913382, "trades": 206}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.843416, "trades": 185}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.746689, "trades": 173}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.692091, "trades": 164}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.714693, "trades": 148}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.868137, "trades": 153}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.956019, "trades": 142}, {"bb_len": 32, "bb_mult": 3.0, "pf": 1.051742, "trades": 122}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.963237, "trades": 114}, {"bb_len": 36, "bb_mult": 3.0, "pf": 1.100265, "trades": 110}, {"bb_len": 38, "bb_mult": 3.0, "pf": 1.131148, "trades": 96}, {"bb_len": 40, "bb_mult": 3.0, "pf": 1.016185, "trades": 84}], "TP 2.0": [{"bb_len": 10, "bb_mult": 1.5, "pf": 0.808121, "trades": 1254}, {"bb_len": 12, "bb_mult": 1.5, "pf": 0.845727, "trades": 1172}, {"bb_len": 14, "bb_mult": 1.5, "pf": 0.825475, "trades": 1069}, {"bb_len": 16, "bb_mult": 1.5, "pf": 0.802665, "trades": 1002}, {"bb_len": 18, "bb_mult": 1.5, "pf": 0.855785, "trades": 957}, {"bb_len": 20, "bb_mult": 1.5, "pf": 0.848155, "trades": 923}, {"bb_len": 22, "bb_mult": 1.5, "pf": 0.835399, "trades": 840}, {"bb_len": 24, "bb_mult": 1.5, "pf": 0.901507, "trades": 792}, {"bb_len": 26, "bb_mult": 1.5, "pf": 0.973211, "trades": 760}, {"bb_len": 28, "bb_mult": 1.5, "pf": 1.002988, "trades": 734}, {"bb_len": 30, "bb_mult": 1.5, "pf": 0.91319, "trades": 708}, {"bb_len": 32, "bb_mult": 1.5, "pf": 0.904136, "trades": 700}, {"bb_len": 34, "bb_mult": 1.5, "pf": 0.841651, "trades": 640}, {"bb_len": 36, "bb_mult": 1.5, "pf": 0.876083, "trades": 629}, {"bb_len": 38, "bb_mult": 1.5, "pf": 0.800708, "trades": 600}, {"bb_len": 40, "bb_mult": 1.5, "pf": 0.798493, "trades": 631}, {"bb_len": 10, "bb_mult": 1.75, "pf": 0.856398, "trades": 1115}, {"bb_len": 12, "bb_mult": 1.75, "pf": 0.767499, "trades": 977}, {"bb_len": 14, "bb_mult": 1.75, "pf": 0.762793, "trades": 921}, {"bb_len": 16, "bb_mult": 1.75, "pf": 0.816765, "trades": 916}, {"bb_len": 18, "bb_mult": 1.75, "pf": 0.818764, "trades": 861}, {"bb_len": 20, "bb_mult": 1.75, "pf": 0.862894, "trades": 830}, {"bb_len": 22, "bb_mult": 1.75, "pf": 0.826714, "trades": 798}, {"bb_len": 24, "bb_mult": 1.75, "pf": 0.795673, "trades": 765}, {"bb_len": 26, "bb_mult": 1.75, "pf": 0.843217, "trades": 722}, {"bb_len": 28, "bb_mult": 1.75, "pf": 0.86441, "trades": 690}, {"bb_len": 30, "bb_mult": 1.75, "pf": 0.811131, "trades": 651}, {"bb_len": 32, "bb_mult": 1.75, "pf": 0.790039, "trades": 638}, {"bb_len": 34, "bb_mult": 1.75, "pf": 0.760338, "trades": 649}, {"bb_len": 36, "bb_mult": 1.75, "pf": 0.772704, "trades": 614}, {"bb_len": 38, "bb_mult": 1.75, "pf": 0.838914, "trades": 597}, {"bb_len": 40, "bb_mult": 1.75, "pf": 0.84611, "trades": 562}, {"bb_len": 10, "bb_mult": 2.0, "pf": 0.780404, "trades": 931}, {"bb_len": 12, "bb_mult": 2.0, "pf": 0.780329, "trades": 827}, {"bb_len": 14, "bb_mult": 2.0, "pf": 0.821972, "trades": 769}, {"bb_len": 16, "bb_mult": 2.0, "pf": 0.802624, "trades": 705}, {"bb_len": 18, "bb_mult": 2.0, "pf": 0.788845, "trades": 682}, {"bb_len": 20, "bb_mult": 2.0, "pf": 0.70648, "trades": 645}, {"bb_len": 22, "bb_mult": 2.0, "pf": 0.865998, "trades": 596}, {"bb_len": 24, "bb_mult": 2.0, "pf": 0.853882, "trades": 576}, {"bb_len": 26, "bb_mult": 2.0, "pf": 0.844255, "trades": 590}, {"bb_len": 28, "bb_mult": 2.0, "pf": 0.812047, "trades": 588}, {"bb_len": 30, "bb_mult": 2.0, "pf": 0.791484, "trades": 580}, {"bb_len": 32, "bb_mult": 2.0, "pf": 0.788284, "trades": 561}, {"bb_len": 34, "bb_mult": 2.0, "pf": 0.815679, "trades": 539}, {"bb_len": 36, "bb_mult": 2.0, "pf": 0.852034, "trades": 516}, {"bb_len": 38, "bb_mult": 2.0, "pf": 0.812478, "trades": 516}, {"bb_len": 40, "bb_mult": 2.0, "pf": 0.892921, "trades": 511}, {"bb_len": 10, "bb_mult": 2.25, "pf": 0.792084, "trades": 723}, {"bb_len": 12, "bb_mult": 2.25, "pf": 0.813837, "trades": 670}, {"bb_len": 14, "bb_mult": 2.25, "pf": 0.799903, "trades": 633}, {"bb_len": 16, "bb_mult": 2.25, "pf": 0.81765, "trades": 567}, {"bb_len": 18, "bb_mult": 2.25, "pf": 0.748709, "trades": 516}, {"bb_len": 20, "bb_mult": 2.25, "pf": 0.831712, "trades": 475}, {"bb_len": 22, "bb_mult": 2.25, "pf": 0.808782, "trades": 448}, {"bb_len": 24, "bb_mult": 2.25, "pf": 0.81221, "trades": 443}, {"bb_len": 26, "bb_mult": 2.25, "pf": 0.772765, "trades": 430}, {"bb_len": 28, "bb_mult": 2.25, "pf": 0.969156, "trades": 402}, {"bb_len": 30, "bb_mult": 2.25, "pf": 0.946801, "trades": 397}, {"bb_len": 32, "bb_mult": 2.25, "pf": 0.83839, "trades": 389}, {"bb_len": 34, "bb_mult": 2.25, "pf": 0.838802, "trades": 392}, {"bb_len": 36, "bb_mult": 2.25, "pf": 0.8522, "trades": 403}, {"bb_len": 38, "bb_mult": 2.25, "pf": 0.976375, "trades": 397}, {"bb_len": 40, "bb_mult": 2.25, "pf": 0.945054, "trades": 394}, {"bb_len": 10, "bb_mult": 2.5, "pf": 0.860899, "trades": 566}, {"bb_len": 12, "bb_mult": 2.5, "pf": 0.853967, "trades": 519}, {"bb_len": 14, "bb_mult": 2.5, "pf": 0.792577, "trades": 482}, {"bb_len": 16, "bb_mult": 2.5, "pf": 0.77787, "trades": 426}, {"bb_len": 18, "bb_mult": 2.5, "pf": 0.880766, "trades": 381}, {"bb_len": 20, "bb_mult": 2.5, "pf": 0.799013, "trades": 351}, {"bb_len": 22, "bb_mult": 2.5, "pf": 0.804567, "trades": 319}, {"bb_len": 24, "bb_mult": 2.5, "pf": 0.741991, "trades": 296}, {"bb_len": 26, "bb_mult": 2.5, "pf": 0.814733, "trades": 277}, {"bb_len": 28, "bb_mult": 2.5, "pf": 0.808592, "trades": 272}, {"bb_len": 30, "bb_mult": 2.5, "pf": 0.745937, "trades": 260}, {"bb_len": 32, "bb_mult": 2.5, "pf": 0.841306, "trades": 264}, {"bb_len": 34, "bb_mult": 2.5, "pf": 0.825655, "trades": 254}, {"bb_len": 36, "bb_mult": 2.5, "pf": 0.94262, "trades": 245}, {"bb_len": 38, "bb_mult": 2.5, "pf": 0.989177, "trades": 240}, {"bb_len": 40, "bb_mult": 2.5, "pf": 1.019701, "trades": 233}, {"bb_len": 10, "bb_mult": 2.75, "pf": 0.798187, "trades": 428}, {"bb_len": 12, "bb_mult": 2.75, "pf": 0.769005, "trades": 371}, {"bb_len": 14, "bb_mult": 2.75, "pf": 0.925642, "trades": 340}, {"bb_len": 16, "bb_mult": 2.75, "pf": 0.876465, "trades": 325}, {"bb_len": 18, "bb_mult": 2.75, "pf": 0.805787, "trades": 278}, {"bb_len": 20, "bb_mult": 2.75, "pf": 0.744838, "trades": 249}, {"bb_len": 22, "bb_mult": 2.75, "pf": 0.746198, "trades": 245}, {"bb_len": 24, "bb_mult": 2.75, "pf": 0.745232, "trades": 214}, {"bb_len": 26, "bb_mult": 2.75, "pf": 0.800807, "trades": 213}, {"bb_len": 28, "bb_mult": 2.75, "pf": 0.810461, "trades": 192}, {"bb_len": 30, "bb_mult": 2.75, "pf": 0.839552, "trades": 181}, {"bb_len": 32, "bb_mult": 2.75, "pf": 0.992078, "trades": 176}, {"bb_len": 34, "bb_mult": 2.75, "pf": 0.889108, "trades": 165}, {"bb_len": 36, "bb_mult": 2.75, "pf": 0.867512, "trades": 161}, {"bb_len": 38, "bb_mult": 2.75, "pf": 0.869754, "trades": 145}, {"bb_len": 40, "bb_mult": 2.75, "pf": 1.16133, "trades": 141}, {"bb_len": 10, "bb_mult": 3.0, "pf": 0.750931, "trades": 303}, {"bb_len": 12, "bb_mult": 3.0, "pf": 0.744096, "trades": 263}, {"bb_len": 14, "bb_mult": 3.0, "pf": 0.710428, "trades": 229}, {"bb_len": 16, "bb_mult": 3.0, "pf": 0.775441, "trades": 211}, {"bb_len": 18, "bb_mult": 3.0, "pf": 0.870754, "trades": 197}, {"bb_len": 20, "bb_mult": 3.0, "pf": 0.83237, "trades": 178}, {"bb_len": 22, "bb_mult": 3.0, "pf": 0.777957, "trades": 164}, {"bb_len": 24, "bb_mult": 3.0, "pf": 0.752956, "trades": 156}, {"bb_len": 26, "bb_mult": 3.0, "pf": 0.729265, "trades": 139}, {"bb_len": 28, "bb_mult": 3.0, "pf": 0.961804, "trades": 144}, {"bb_len": 30, "bb_mult": 3.0, "pf": 0.973762, "trades": 135}, {"bb_len": 32, "bb_mult": 3.0, "pf": 1.021553, "trades": 115}, {"bb_len": 34, "bb_mult": 3.0, "pf": 0.981727, "trades": 111}, {"bb_len": 36, "bb_mult": 3.0, "pf": 1.016536, "trades": 108}, {"bb_len": 38, "bb_mult": 3.0, "pf": 1.00388, "trades": 92}, {"bb_len": 40, "bb_mult": 3.0, "pf": 0.867074, "trades": 79}]};
+
+const BB_LENS_MAP = {
+  'TP 1.1':  [10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],
+  'TP 1.5':  [10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35,36,37,38,39,40],
+  'TP 1.75': [10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40],
+  'TP 2.0':  [10,12,14,16,18,20,22,24,26,28,30,32,34,36,38,40],
+};
+const BB_MULT = [1.5, 1.75, 2.0, 2.25, 2.5, 2.75, 3.0];
+
+const PF_MIN = 0.658936;
+const PF_MAX = 1.188086;
+const PF_MID = 1.0;
+const TC_MIN = 79;
+const TC_MAX = 1537;
+
+let MODE = 'pf';
+
+// Diverging PF colour: red(<1) → yellow(1.0) → green(>1)
+function pfColor(pf) {
+  if (pf < PF_MID) {
+    const t = (pf - PF_MIN) / (PF_MID - PF_MIN); // 0→1 as pf goes from min→1.0
+    return `rgb(${Math.round(200 + 20*t)},${Math.round(t*180)},40)`;
+  } else {
+    const t = (pf - PF_MID) / (PF_MAX - PF_MID); // 0→1 as pf goes from 1.0→max
+    return `rgb(${Math.round(180 - 180*t)},${Math.round(180 + 20*t)},40)`;
+  }
+}
+
+// Trade count colour: light steel → deep teal
+function tcColor(tc) {
+  const t = (tc - TC_MIN) / (TC_MAX - TC_MIN);
+  const r = Math.round(30  + (1-t)*120);
+  const g = Math.round(100 + (1-t)*60);
+  const b = Math.round(150 + (1-t)*30);
+  return `rgb(${r},${g},${b})`;
+}
+
+const CW = 30, CH = 36;
+const PL = 52, PT = 18, PB = 44, PR = 8;
+
+const tooltip   = document.getElementById('tooltip');
+const grid      = document.getElementById('grid');
+const legendRow = document.getElementById('legendRow');
+
+const canvases = {};
+const lookups  = {};
+
+for (const label of ['TP 1.1','TP 1.5','TP 1.75','TP 2.0']) {
+  const bbLens = BB_LENS_MAP[label];
+  const rows   = RAW[label];
+  const lookup = {};
+  for (const r of rows) lookup[r.bb_len + '_' + r.bb_mult] = r;
+  lookups[label] = lookup;
+
+  const W = PL + bbLens.length * CW + PR;
+  const H = PT + BB_MULT.length * CH + PB;
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  const title = document.createElement('div');
+  title.className = 'panel-title';
+  title.textContent = 'S1 V1 · ' + label;
+  panel.appendChild(title);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  canvas.setAttribute('data-label', label);
+  panel.appendChild(canvas);
+  canvases[label] = canvas;
+
+  const axX = document.createElement('div');
+  axX.className = 'axis-label-x';
+  axX.textContent = '← BB_LEN →';
+  panel.appendChild(axX);
+
+  const stepNote = document.createElement('div');
+  stepNote.className = 'step-note';
+  stepNote.textContent = (label === 'TP 1.1' || label === 'TP 1.5') ? 'Step 1' : 'Step 2';
+  panel.appendChild(stepNote);
+
+  grid.appendChild(panel);
+
+  // Tooltip
+  canvas.addEventListener('mousemove', (e) => {
+    const rect = canvas.getBoundingClientRect();
+    const col  = Math.floor((e.clientX - rect.left  - PL) / CW);
+    const row  = Math.floor((e.clientY - rect.top   - PT) / CH);
+    if (col >= 0 && col < bbLens.length && row >= 0 && row < BB_MULT.length) {
+      const r = lookup[bbLens[col] + '_' + BB_MULT[row]];
+      if (r) {
+        const pfStr = r.pf.toFixed(4);
+        const pfCol = r.pf >= 1.0 ? '#4ade80' : '#f87171';
+        tooltip.style.display = 'block';
+        tooltip.style.left = (e.clientX+14)+'px';
+        tooltip.style.top  = (e.clientY-10)+'px';
+        tooltip.innerHTML = `<b>${label}</b><br>BB_LEN: <b>${bbLens[col]}</b> &nbsp; BB_MULT: <b>${BB_MULT[row]}</b><br>PF: <span style="color:${pfCol};font-weight:700">${pfStr}</span><br>Trades: <b>${r.trades}</b>`;
+        return;
+      }
+    }
+    tooltip.style.display = 'none';
+  });
+  canvas.addEventListener('mouseleave', () => tooltip.style.display='none');
+}
+
+function drawAll() {
+  for (const label of ['TP 1.1','TP 1.5','TP 1.75','TP 2.0']) {
+    const bbLens = BB_LENS_MAP[label];
+    const lookup = lookups[label];
+    const canvas = canvases[label];
+    const ctx    = canvas.getContext('2d');
+    const W = canvas.width, H = canvas.height;
+
+    ctx.fillStyle = '#1e2330';
+    ctx.fillRect(0, 0, W, H);
+
+    for (let ri = 0; ri < BB_MULT.length; ri++) {
+      for (let ci = 0; ci < bbLens.length; ci++) {
+        const r = lookup[bbLens[ci] + '_' + BB_MULT[ri]];
+        const x = PL + ci * CW, y = PT + ri * CH;
+        if (!r) { ctx.fillStyle='#2d3548'; ctx.fillRect(x+1,y+1,CW-2,CH-2); continue; }
+
+        const color = MODE === 'pf' ? pfColor(r.pf) : tcColor(r.trades);
+        ctx.fillStyle = color;
+        ctx.fillRect(x+1, y+1, CW-2, CH-2);
+
+        // Label
+        const val  = MODE === 'pf' ? r.pf.toFixed(3) : (r.trades >= 1000 ? (r.trades/1000).toFixed(1)+'k' : r.trades.toString());
+        const t    = MODE === 'pf'
+          ? (r.pf - PF_MIN)/(PF_MAX - PF_MIN)
+          : (r.trades - TC_MIN)/(TC_MAX - TC_MIN);
+        ctx.fillStyle = t > 0.6 ? '#0a1a10' : '#f8fafc';
+        ctx.font = 'bold 9px Segoe UI,system-ui,sans-serif';
+        ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+        ctx.fillText(val, x + CW/2, y + CH/2);
+      }
+    }
+
+    // Y-axis labels (BB_MULT)
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '10.5px Segoe UI,system-ui,sans-serif';
+    ctx.textAlign = 'right'; ctx.textBaseline = 'middle';
+    for (let ri = 0; ri < BB_MULT.length; ri++)
+      ctx.fillText(BB_MULT[ri].toFixed(2), PL-5, PT + ri*CH + CH/2);
+
+    // Y-axis title
+    ctx.save();
+    ctx.translate(12, PT + BB_MULT.length*CH/2);
+    ctx.rotate(-Math.PI/2);
+    ctx.fillStyle='#64748b'; ctx.font='11px Segoe UI,system-ui,sans-serif';
+    ctx.textAlign='center'; ctx.textBaseline='middle';
+    ctx.fillText('BB_MULT', 0, 0);
+    ctx.restore();
+
+    // X-axis labels (BB_LEN) — every other if step 1
+    ctx.fillStyle = '#94a3b8';
+    ctx.font = '9.5px Segoe UI,system-ui,sans-serif';
+    ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+    for (let ci = 0; ci < bbLens.length; ci++) {
+      const showLabel = (bbLens.length > 20) ? (ci % 2 === 0) : true;
+      if (showLabel)
+        ctx.fillText(bbLens[ci], PL + ci*CW + CW/2, PT + BB_MULT.length*CH + 5);
+    }
+  }
+  drawLegends();
+}
+
+function drawLegends() {
+  legendRow.innerHTML = '';
+
+  if (MODE === 'pf') {
+    // Diverging PF legend
+    const wrap = document.createElement('div');
+    wrap.className = 'legend-item';
+    const lc = document.createElement('canvas');
+    lc.width = 300; lc.height = 16; lc.style.borderRadius = '3px';
+    const lx = lc.getContext('2d');
+    for (let i = 0; i < lc.width; i++) {
+      const pf = PF_MIN + (i/(lc.width-1))*(PF_MAX-PF_MIN);
+      lx.fillStyle = pfColor(pf);
+      lx.fillRect(i,0,1,16);
+    }
+    // Mark 1.0
+    const x10 = Math.round((PF_MID - PF_MIN)/(PF_MAX - PF_MIN) * lc.width);
+    lx.fillStyle = '#fff';
+    lx.fillRect(x10-1, 0, 2, 16);
+    const ends = document.createElement('div');
+    ends.className = 'legend-ends';
+    ends.innerHTML = `<span>${PF_MIN.toFixed(4)}</span><span style="color:#fbbf24">1.0 (breakeven)</span><span>${PF_MAX.toFixed(4)}</span>`;
+    wrap.appendChild(lc);
+    wrap.appendChild(ends);
+    const lbl = document.createElement('div');
+    lbl.className='legend-label'; lbl.textContent='Profit Factor  |  white line = 1.0';
+    wrap.appendChild(lbl);
+    legendRow.appendChild(wrap);
+  } else {
+    // Trade count legend
+    const wrap = document.createElement('div');
+    wrap.className = 'legend-item';
+    const lc = document.createElement('canvas');
+    lc.width = 300; lc.height = 16; lc.style.borderRadius = '3px';
+    const lx = lc.getContext('2d');
+    for (let i = 0; i < lc.width; i++) {
+      const tc = TC_MIN + (i/(lc.width-1))*(TC_MAX-TC_MIN);
+      lx.fillStyle = tcColor(tc);
+      lx.fillRect(i,0,1,16);
+    }
+    const ends = document.createElement('div');
+    ends.className = 'legend-ends';
+    ends.innerHTML = `<span>${TC_MIN} trades</span><span>${TC_MAX} trades</span>`;
+    wrap.appendChild(lc);
+    wrap.appendChild(ends);
+    const lbl = document.createElement('div');
+    lbl.className='legend-label'; lbl.textContent='Trade Count  (darker = more trades)';
+    wrap.appendChild(lbl);
+    legendRow.appendChild(wrap);
+  }
+}
+
+function setMode(mode) {
+  MODE = mode;
+  document.getElementById('btnPF').classList.toggle('active', mode==='pf');
+  document.getElementById('btnTrades').classList.toggle('active', mode==='trades');
+  drawAll();
+}
+
+drawAll();
+</script>
+</body>
+</html>

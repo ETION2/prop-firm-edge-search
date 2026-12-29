@@ -1,0 +1,1107 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Stage 1 Signal Test — BB Pierce Anchor (D1/M30)</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  /* ── Tokens: light (default) ── */
+  :root {
+    --ground:     #FFFFFF;
+    --surface:    #F6F8FA;
+    --surface-2:  #EAEEF2;
+    --border:     #D0D7DE;
+    --border-sub: #E8EAED;
+    --text:       #1F2328;
+    --text-muted: #59636E;
+    --text-faint: #8C959F;
+    --accent:     #0969DA;
+    --accent-sub: #DDF4FF;
+    --green:      #1A7F37;
+    --green-sub:  #DCFFE4;
+    --amber:      #9A6700;
+    --amber-sub:  #FFF8C5;
+    --red:        #CF222E;
+    --red-sub:    #FFEBE9;
+    --mono:       'IBM Plex Mono', 'Courier New', monospace;
+    --sans:       'IBM Plex Sans', system-ui, sans-serif;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --ground:     #0D1117;
+      --surface:    #161B22;
+      --surface-2:  #21262D;
+      --border:     #30363D;
+      --border-sub: #21262D;
+      --text:       #E6EDF3;
+      --text-muted: #848D97;
+      --text-faint: #545D68;
+      --accent:     #4493F8;
+      --accent-sub: #0C2D6B;
+      --green:      #3FB950;
+      --green-sub:  #0D290F;
+      --amber:      #D29922;
+      --amber-sub:  #2D1E00;
+      --red:        #F85149;
+      --red-sub:    #300B0A;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --ground:     #0D1117;
+    --surface:    #161B22;
+    --surface-2:  #21262D;
+    --border:     #30363D;
+    --border-sub: #21262D;
+    --text:       #E6EDF3;
+    --text-muted: #848D97;
+    --text-faint: #545D68;
+    --accent:     #4493F8;
+    --accent-sub: #0C2D6B;
+    --green:      #3FB950;
+    --green-sub:  #0D290F;
+    --amber:      #D29922;
+    --amber-sub:  #2D1E00;
+    --red:        #F85149;
+    --red-sub:    #300B0A;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--ground);
+    color: var(--text);
+    font-family: var(--sans);
+    font-size: 15px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .doc-wrap {
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 32px 80px;
+  }
+
+  /* ── Doc header ── */
+  .doc-header {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 28px;
+    margin-bottom: 40px;
+  }
+
+  .doc-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent);
+    margin-bottom: 10px;
+  }
+
+  .doc-title {
+    font-family: var(--mono);
+    font-size: 26px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: var(--text);
+    text-wrap: balance;
+    margin-bottom: 16px;
+  }
+
+  .doc-meta {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 6px 20px;
+  }
+
+  .meta-item {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  .meta-item span {
+    color: var(--text-faint);
+    margin-right: 4px;
+  }
+
+  .theme-toggle {
+    float: right;
+    margin-top: 4px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 4px;
+    padding: 4px 10px;
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-muted);
+    cursor: pointer;
+    transition: color 0.15s, background 0.15s;
+  }
+  .theme-toggle:hover { color: var(--text); background: var(--surface-2); }
+
+  /* ── Changed-from-v1 badge ── */
+  .changed {
+    display: inline-block;
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--amber);
+    background: var(--amber-sub);
+    border: 1px solid var(--amber);
+    border-radius: 3px;
+    padding: 1px 5px;
+    margin-left: 6px;
+    vertical-align: middle;
+    opacity: 0.85;
+  }
+
+  /* ── Section ── */
+  .section {
+    margin-bottom: 40px;
+  }
+
+  .section-header {
+    display: flex;
+    align-items: baseline;
+    gap: 12px;
+    margin-bottom: 18px;
+  }
+
+  .section-index {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    color: var(--text-faint);
+    min-width: 24px;
+  }
+
+  .section-title {
+    font-family: var(--mono);
+    font-size: 13px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-muted);
+  }
+
+  .section-rule {
+    flex: 1;
+    height: 1px;
+    background: var(--border-sub);
+  }
+
+  p {
+    color: var(--text);
+    margin-bottom: 10px;
+    max-width: 70ch;
+  }
+
+  p:last-child { margin-bottom: 0; }
+
+  /* ── Callout ── */
+  .callout {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 5px 5px 0;
+    padding: 14px 16px;
+    margin-bottom: 20px;
+    font-size: 13.5px;
+    color: var(--text-muted);
+    max-width: 70ch;
+    line-height: 1.6;
+  }
+
+  .callout strong {
+    color: var(--text);
+    font-weight: 600;
+  }
+
+  /* ── FSM States ── */
+  .states-grid {
+    display: grid;
+    grid-template-columns: 100px 1fr;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+    margin-bottom: 24px;
+  }
+
+  .states-grid-head {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface);
+    padding: 8px 14px;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .state-row { display: contents; }
+
+  .state-row > div {
+    padding: 12px 14px;
+    border-bottom: 1px solid var(--border-sub);
+    font-size: 14px;
+  }
+
+  .state-row:last-child > div { border-bottom: none; }
+
+  .state-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--accent);
+    background: var(--surface);
+    border-right: 1px solid var(--border);
+    display: flex;
+    align-items: center;
+  }
+
+  .state-desc {
+    color: var(--text);
+    line-height: 1.5;
+    font-size: 14px;
+  }
+
+  /* ── Transitions ── */
+  .transition-list {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .transition-item {
+    display: grid;
+    grid-template-columns: 200px 1fr;
+    gap: 0;
+    border: 1px solid var(--border-sub);
+    border-radius: 5px;
+    overflow: hidden;
+  }
+
+  .transition-from {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 500;
+    padding: 10px 14px;
+    background: var(--surface);
+    border-right: 1px solid var(--border-sub);
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    color: var(--text-muted);
+    white-space: nowrap;
+  }
+
+  .state-tag { font-family: var(--mono); font-size: 10px; font-weight: 600; }
+  .state-tag.idle   { color: var(--text-faint); }
+  .state-tag.armed  { color: var(--amber); }
+  .state-tag.locked { color: var(--accent); }
+
+  .arrow { color: var(--text-faint); font-size: 13px; }
+
+  .transition-cond {
+    padding: 10px 14px;
+    font-size: 13.5px;
+    color: var(--text);
+    line-height: 1.5;
+  }
+
+  .transition-cond code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  .note-inline {
+    display: block;
+    font-size: 12px;
+    color: var(--text-muted);
+    margin-top: 3px;
+    font-style: italic;
+  }
+
+  /* ── Mechanics ── */
+  .mechanic-list {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+  }
+
+  .mechanic-item {
+    display: grid;
+    grid-template-columns: 130px 1fr;
+    gap: 12px;
+    padding-bottom: 12px;
+    border-bottom: 1px solid var(--border-sub);
+  }
+
+  .mechanic-item:last-child { border-bottom: none; padding-bottom: 0; }
+
+  .mechanic-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    padding-top: 2px;
+  }
+
+  .mechanic-value {
+    font-size: 14px;
+    color: var(--text);
+    line-height: 1.6;
+  }
+
+  .mechanic-value code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* ── Parameters ── */
+  .param-section-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+
+  .param-section-label:first-child { margin-top: 0; }
+
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13.5px;
+    font-variant-numeric: tabular-nums;
+    margin-bottom: 4px;
+  }
+
+  thead th {
+    font-family: var(--mono);
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--text-faint);
+    background: var(--surface);
+    padding: 8px 12px;
+    text-align: left;
+    border: 1px solid var(--border);
+  }
+
+  tbody td {
+    padding: 10px 12px;
+    border: 1px solid var(--border-sub);
+    color: var(--text);
+    vertical-align: top;
+    line-height: 1.5;
+  }
+
+  td.param-name {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+
+  td.param-default {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  td.sweep-range {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--green);
+  }
+
+  td.fixed-val {
+    font-family: var(--mono);
+    font-size: 12px;
+    color: var(--text-muted);
+  }
+
+  /* ── Sweep runs table ── */
+  .tp-runs {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-top: 12px;
+  }
+
+  .tp-chip {
+    font-family: var(--mono);
+    font-size: 12px;
+    font-weight: 600;
+    padding: 5px 12px;
+    border-radius: 4px;
+    background: var(--accent-sub);
+    color: var(--accent);
+    border: 1px solid var(--accent);
+    letter-spacing: 0.04em;
+  }
+
+  .tp-runs-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 8px;
+    margin-top: 20px;
+  }
+
+  /* ── Metric block ── */
+  .metric-block {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 20px 22px;
+  }
+
+  .metric-formula {
+    font-family: var(--mono);
+    font-size: 18px;
+    font-weight: 600;
+    color: var(--accent);
+    margin-bottom: 10px;
+    letter-spacing: 0.02em;
+  }
+
+  .metric-note {
+    font-size: 13px;
+    color: var(--text-muted);
+    line-height: 1.6;
+  }
+
+  .metric-note code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--text);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* ── Criteria cards ── */
+  .criteria-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 10px;
+  }
+
+  @media (max-width: 620px) { .criteria-grid { grid-template-columns: 1fr; } }
+
+  .criteria-card {
+    border-radius: 6px;
+    padding: 16px 18px;
+    border-left: 3px solid;
+  }
+
+  .criteria-card.pass  { background: var(--green-sub); border-color: var(--green); }
+  .criteria-card.warn  { background: var(--amber-sub); border-color: var(--amber); }
+  .criteria-card.kill  { background: var(--red-sub);   border-color: var(--red);   }
+
+  .criteria-threshold {
+    font-family: var(--mono);
+    font-size: 15px;
+    font-weight: 600;
+    margin-bottom: 6px;
+  }
+
+  .criteria-card.pass .criteria-threshold { color: var(--green); }
+  .criteria-card.warn .criteria-threshold { color: var(--amber); }
+  .criteria-card.kill .criteria-threshold { color: var(--red); }
+
+  .criteria-action { font-size: 13px; color: var(--text); line-height: 1.5; }
+
+  /* ── Notes ── */
+  .note-list {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .note-list li {
+    font-size: 13.5px;
+    color: var(--text);
+    padding-left: 18px;
+    position: relative;
+    line-height: 1.55;
+  }
+
+  .note-list li::before {
+    content: '—';
+    position: absolute;
+    left: 0;
+    color: var(--text-faint);
+    font-family: var(--mono);
+  }
+
+  .note-list li code {
+    font-family: var(--mono);
+    font-size: 12px;
+    background: var(--surface-2);
+    color: var(--accent);
+    padding: 1px 5px;
+    border-radius: 3px;
+  }
+
+  /* ── Results log ── */
+  .results-grid {
+    display: grid;
+    grid-template-columns: repeat(5, 1fr);
+    gap: 8px;
+  }
+
+  @media (max-width: 700px) { .results-grid { grid-template-columns: 1fr 1fr; } }
+  @media (max-width: 400px) { .results-grid { grid-template-columns: 1fr; } }
+
+  .result-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    overflow: hidden;
+  }
+
+  .result-card-head {
+    font-family: var(--mono);
+    font-size: 11px;
+    font-weight: 600;
+    padding: 8px 12px;
+    background: var(--surface-2);
+    border-bottom: 1px solid var(--border);
+    color: var(--text-muted);
+    letter-spacing: 0.06em;
+  }
+
+  .result-rows {
+    padding: 10px 12px;
+    display: flex;
+    flex-direction: column;
+    gap: 7px;
+  }
+
+  .result-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    font-size: 12px;
+  }
+
+  .result-key {
+    font-family: var(--mono);
+    font-size: 10px;
+    color: var(--text-faint);
+  }
+
+  .result-blank {
+    display: block;
+    width: 40px;
+    height: 1px;
+    background: var(--border);
+    margin-top: 3px;
+  }
+
+  /* ── Locked params box ── */
+  .locked-box {
+    margin-top: 16px;
+    padding: 14px 18px;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    font-size: 13px;
+    color: var(--text-muted);
+  }
+
+  .locked-box-label {
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    display: block;
+    margin-bottom: 8px;
+  }
+
+  .locked-params {
+    display: flex;
+    gap: 24px;
+    font-family: var(--mono);
+    font-size: 13px;
+    flex-wrap: wrap;
+  }
+
+  .locked-params div span { color: var(--accent); }
+
+  /* ── Footer ── */
+  .doc-footer {
+    margin-top: 56px;
+    padding-top: 20px;
+    border-top: 1px solid var(--border-sub);
+    font-family: var(--mono);
+    font-size: 11px;
+    color: var(--text-faint);
+    display: flex;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+</style>
+</head>
+<body>
+<div class="doc-wrap">
+
+  <!-- Header -->
+  <div class="doc-header">
+    <button class="theme-toggle" onclick="toggleTheme()" title="Toggle theme">◑ theme</button>
+    <div class="doc-label">MR+ME Strategy · Signal Testing Pipeline</div>
+    <div class="doc-title">Stage 1 — BB Pierce Anchor</div>
+    <div class="doc-meta">
+      <div class="meta-item"><span>pair</span>AUDUSD</div>
+      <div class="meta-item"><span>IS period</span>01 Jan 2015 – 31 Dec 2024</div>
+      <div class="meta-item"><span>EA timeframe</span>M30 <span class="changed">updated</span></div>
+      <div class="meta-item"><span>anchor TF</span>D1 <span class="changed">updated</span></div>
+      <div class="meta-item"><span>version</span>ST-2.0</div>
+    </div>
+  </div>
+
+  <!-- 01 Purpose -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">01</div>
+      <div class="section-title">Purpose</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="callout">
+      <strong>This is not a search for a tradeable edge.</strong> It is a test of whether the D1 Bollinger Band pierce event carries any non-random directional content at 30min execution resolution. A positive result here is a necessary condition for Stages 2 and 3 — not a sufficient one.
+    </div>
+
+    <p>AUDUSD has a confirmed mean-reverting character at the daily scale (Hurst H ≈ 0.498 cross-day, supported across multiple methodological families). D1 BB(20,2) operationalises this — the bands represent roughly 2 standard deviations from a 20-day mean. A 30min bar wick that pierces the D1 band marks a statistically rare excursion that, under mean reversion, should tend to be followed by a return toward the mean.</p>
+
+    <p>A BB-only PF cluster ≥ 0.90 confirms the pierce is a meaningful anchor. Sub-1.0 PF is acceptable and expected at this stage — the pierce alone is not a complete strategy. Volume Delta (Stage 2) and CMO (Stage 3) provide the confirmation layers that convert a weak signal into a tradeable edge.</p>
+
+    <p>If BB alone cannot clear the kill threshold, no downstream indicator can rescue it. That is the point of this test.</p>
+  </div>
+
+  <!-- 02 FSM -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">02</div>
+      <div class="section-title">Finite State Machine</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="states-grid">
+      <div class="states-grid-head">State</div>
+      <div class="states-grid-head">Definition</div>
+      <div class="state-row">
+        <div class="state-name">IDLE</div>
+        <div class="state-desc">Neutral. No active trade <em>and</em> price is inside the D1 BB bands. Only state from which a new setup can begin.</div>
+      </div>
+      <div class="state-row">
+        <div class="state-name">ARMED</div>
+        <div class="state-desc">A D1 band pierce has occurred on a 30min bar. Tracking the extension leg — updating the SL anchor on new extremes, resetting bar count on each. Waiting for the first valid directional reversal bar.</div>
+      </div>
+      <div class="state-row">
+        <div class="state-name">LOCKED</div>
+        <div class="state-desc">Trade is active, or setup expired with no trade placed. Cannot begin new setups. Waiting for exit conditions (no trade + price inside D1 bands) before resetting to IDLE.</div>
+      </div>
+    </div>
+
+    <div class="transition-list">
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag idle">IDLE</span>
+          <span class="arrow">→</span>
+          <span class="state-tag armed">ARMED</span>
+        </div>
+        <div class="transition-cond">
+          30min bar wick crosses D1 BB band — bar low &lt; D1 lower band (bull setup) or bar high &gt; D1 upper band (bear setup). D1 bands read from last closed D1 bar (position 1). slAnchor set to pierce bar's wick extreme. barCount = 0.
+          <span class="note-inline">D1 BB values are fixed for the entire trading day (position 1 = yesterday's closed bar). They update only when a new D1 bar forms.</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag armed">ARMED</span>
+        </div>
+        <div class="transition-cond">
+          New price extreme recorded — bar low &lt; slAnchor (bull) or bar high &gt; slAnchor (bear). Update slAnchor to new extreme, reset barCount to 0. Stay ARMED. <strong>New extreme takes priority over reversal bar.</strong> A bar that makes a new extreme does not trigger entry regardless of its close direction.
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag locked">LOCKED</span>
+          <span style="color:var(--green); font-size:10px; margin-left:4px;">entry</span>
+        </div>
+        <div class="transition-cond">
+          First valid directional reversal bar that is NOT a new extreme — bull setup: <code>close &gt; open</code>, bear setup: <code>close &lt; open</code>. Doji (<code>close == open</code>) skipped; wait for next bar.
+          <span class="note-inline">Trade placed at bar N+1 open (current ask/bid at time of call). SL and TP calculated at this point.</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag armed">ARMED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag locked">LOCKED</span>
+          <span style="color:var(--amber); font-size:10px; margin-left:4px;">expired</span>
+        </div>
+        <div class="transition-cond">
+          barCount ≥ 48 bars with no new extreme and no reversal bar. Note: barCount resets on every new extreme, so expiry only accumulates during flat, directionless price action. No trade placed. Move to LOCKED and await band containment.
+          <span class="note-inline">48 bars = ~24 hours. This is a guardrail against pathological stuck states — not expected to trigger in normal operation.</span>
+        </div>
+      </div>
+
+      <div class="transition-item">
+        <div class="transition-from">
+          <span class="state-tag locked">LOCKED</span>
+          <span class="arrow">→</span>
+          <span class="state-tag idle">IDLE</span>
+        </div>
+        <div class="transition-cond">
+          Both conditions met simultaneously: (1) no active trade — TP/SL hit, or no trade was placed from expired ARMED — <em>and</em> (2) 30min bar close is inside the D1 BB bands. Reset all FSM globals.
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- 03 Trade Mechanics -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">03</div>
+      <div class="section-title">Trade Mechanics</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="mechanic-list">
+      <div class="mechanic-item">
+        <div class="mechanic-label">Entry</div>
+        <div class="mechanic-value">
+          Bar N+1 open, after bar N is confirmed as a valid reversal close. Current ask (long) or bid (short) at time of call. Open-price gap accepted as negligible.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Direction</div>
+        <div class="mechanic-value">
+          D1 upper band wick pierce → short. D1 lower band wick pierce → long.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Stop Loss</div>
+        <div class="mechanic-value">
+          Anchored to the ARMED extreme (slAnchor) — the most extreme 30min bar wick seen during the ARMED window. Buffer: <code>max(D1_ATR14 × 0.15, 10 pips)</code>. D1 ATR read from last closed D1 bar (position 1). Static through entire LOCKED state — no trailing.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Take Profit</div>
+        <div class="mechanic-value">
+          Multiple of R distance from confirmed fill price. <strong>5 separate optimisation runs</strong>: TP_R_MULT = 1.1, 1.4, 1.7, 2.0, 2.3. Each run is independent — not stacked simultaneously. TP is recalculated from actual fill price to handle slippage.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Concurrency</div>
+        <div class="mechanic-value">
+          One trade at a time. New setups cannot begin while LOCKED.
+        </div>
+      </div>
+      <div class="mechanic-item">
+        <div class="mechanic-label">Filters</div>
+        <div class="mechanic-value">
+          All OFF. No SMA filter, no band-walk filter, no consolidation filter, no ADX filter. Isolation is the point of Stage 1.
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- 04 Parameters -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">04</div>
+      <div class="section-title">Parameters</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="param-section-label">Swept — optimiser varies these (BB_LEN × BB_MULT surface)</div>
+    <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Default</th>
+          <th>Sweep Range</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">BB_LEN</td>
+          <td class="param-default">20</td>
+          <td class="sweep-range">10 – 40, step 2</td>
+          <td>D1 Bollinger Band period (D1 bars)</td>
+        </tr>
+        <tr>
+          <td class="param-name">BB_MULT</td>
+          <td class="param-default">2.0</td>
+          <td class="sweep-range">1.5 – 3.0, step 0.25</td>
+          <td>D1 Bollinger Band std-dev multiplier</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+
+    <div class="tp-runs-label">TP runs — 5 separate optimisation passes</div>
+    <div class="tp-runs">
+      <div class="tp-chip">1.1 R</div>
+      <div class="tp-chip">1.4 R</div>
+      <div class="tp-chip">1.7 R</div>
+      <div class="tp-chip">2.0 R</div>
+      <div class="tp-chip">2.3 R</div>
+    </div>
+    <p style="margin-top: 12px; font-size: 13px; color: var(--text-muted);">Each TP run sweeps the full BB_LEN × BB_MULT surface independently. 16 BB_LEN values × 7 BB_MULT values = 112 combinations per run. Goal: find BB parameter clusters that are robust across all five TP values. A cluster that only appears at one TP value is not convincing.</p>
+
+    <div class="param-section-label" style="margin-top: 20px;">Fixed — not swept at Stage 1</div>
+    <div style="overflow-x: auto;">
+    <table>
+      <thead>
+        <tr>
+          <th>Parameter</th>
+          <th>Value</th>
+          <th>Description</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr>
+          <td class="param-name">ARMED_EXPIRY</td>
+          <td class="fixed-val">48 bars</td>
+          <td>Max M30 bars ARMED can wait without a new extreme or reversal bar. ~24h guardrail — not signal logic. Not swept.</td>
+        </tr>
+        <tr>
+          <td class="param-name">ATR_LEN</td>
+          <td class="fixed-val">14</td>
+          <td>D1 ATR period for SL buffer calculation (Wilder standard)</td>
+        </tr>
+        <tr>
+          <td class="param-name">ATR_MULT</td>
+          <td class="fixed-val">0.15</td>
+          <td>D1 ATR multiplier for SL buffer. D1 ATR ≈ 50–80 pips on AUDUSD — buffer ≈ 7.5–12 pips before floor.</td>
+        </tr>
+        <tr>
+          <td class="param-name">ATR_MIN_PIPS</td>
+          <td class="fixed-val">10 pips</td>
+          <td>Minimum SL buffer floor. Prevents degenerate SLs on unusually low-volatility D1 bars.</td>
+        </tr>
+      </tbody>
+    </table>
+    </div>
+  </div>
+
+  <!-- 05 Optimization Metric -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">05</div>
+      <div class="section-title">Optimisation Metric</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="metric-block">
+      <div class="metric-formula">OnTester() = WR × PF &nbsp;|&nbsp; trades ≥ 50 <span class="changed">updated</span></div>
+      <div class="metric-note">
+        Returns <code>WR × PF</code> when trade count ≥ 50, otherwise returns <code>0</code> to discard under-sampled parameter sets. <strong>No PF floor</strong> — sub-1.0 results are valid and intentionally inspected. The optimiser maximises across the full surface including negative-edge territory. Set criterion to <code>Custom max</code>. Inspect the full distribution — do not rely on the optimiser to filter bad results.
+        <br><br>
+        Minimum of 50 trades reflects the D1 signal frequency (~2–6 triggers/month). Over the 10-year IS period, the loose end of the sweep may generate ~400–500 signals; restrictive parameter combinations (wide bands, long periods) may fall below 50 trades and return 0 — this is expected.
+      </div>
+    </div>
+  </div>
+
+  <!-- 06 Pass / Kill Criteria -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">06</div>
+      <div class="section-title">Pass &amp; Kill Criteria</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <div class="criteria-grid">
+      <div class="criteria-card pass">
+        <div class="criteria-threshold">PF cluster ≥ 0.90</div>
+        <div class="criteria-action">Proceed to Stage 2. BB pierce on D1 is a meaningful event with directional content. Expected outcome given AUDUSD MR evidence.</div>
+      </div>
+      <div class="criteria-card warn">
+        <div class="criteria-threshold">0.85 ≤ PF &lt; 0.90 <span class="changed">updated</span></div>
+        <div class="criteria-action">Soft concern. Before proceeding, reconsider entry structure — pierce definition, reversal bar timing. Do not change BB parameters. Do not add filters.</div>
+      </div>
+      <div class="criteria-card kill">
+        <div class="criteria-threshold">PF cluster &lt; 0.85 <span class="changed">updated</span></div>
+        <div class="criteria-action">Kill condition. D1 BB pierce on AUDUSD at 30min execution is not a meaningful event. Investigate alternate anchor TF or abandon MR+ME for this asset.</div>
+      </div>
+    </div>
+
+    <p style="margin-top: 16px; font-size: 13px; color: var(--text-muted);">
+      <strong style="color: var(--text);">PF cluster</strong> — a contiguous region of BB_LEN × BB_MULT combinations where PF meets threshold, visible consistently across multiple TP runs. A single isolated peak surrounded by sub-threshold results is not a pass. Look for a band, not a spike. Verify at cluster centre: z-score &gt; 1.96 (p &lt; 0.05) using binomial test on win rate and trade count.
+    </p>
+  </div>
+
+  <!-- 07 Notes -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">07</div>
+      <div class="section-title">Notes</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <ul class="note-list">
+      <li>D1 BB and D1 ATR are read via multi-timeframe handles: <code>iBands(_Symbol, PERIOD_D1, ...)</code> and <code>iATR(_Symbol, PERIOD_D1, ...)</code>. EA chart is M30. Position 1 (last closed D1 bar) is always used — never position 0, which is the incomplete forming bar.</li>
+      <li>D1 band values are effectively fixed for the entire trading day. They only update at the moment a new D1 bar opens (when the previous D1 bar closes). This means the reference bands are stable throughout each session.</li>
+      <li>Pierce detection uses the <strong>30min bar's wick</strong> (LOW for bull, HIGH for bear) against the D1 band. A 30min bar wick crossing the D1 band on an intraday basis triggers ARMED — even if the D1 bar that closed the previous session also closed inside the band. The wick is where price actually went.</li>
+      <li>Higher TP values (2.0R, 2.3R) will produce fewer total completed trades, as the system stays LOCKED longer per trade. Some parameter combinations may fall below the 50-trade floor at 2.3R and return 0 — this is expected and should be noted when comparing surfaces across TP runs.</li>
+      <li>This is Stage 1 of 3. BB parameters locked here carry forward unchanged to Stage 2 (BB + Volume Delta) and Stage 3 (BB + VD + CMO). Do not re-sweep BB at later stages.</li>
+      <li>IS period for all signal testing: <code>01 Jan 2015 – 31 Dec 2024</code>. OOS period (<code>01 Jan 2025 – present</code>) is not touched until the full 3-stage stack is assembled and assessed.</li>
+      <li>Per-asset rule: AUDUSD parameters are not assumed to transfer to other pairs. Each asset runs its own independent signal testing pipeline.</li>
+      <li><code>ARMED_EXPIRY</code> is a safety guardrail. It accumulates only during bars with no new extreme — any new extreme resets the count. In normal operation it should rarely if ever trigger. Do not sweep it.</li>
+    </ul>
+  </div>
+
+  <!-- 08 Results Log -->
+  <div class="section">
+    <div class="section-header">
+      <div class="section-index">08</div>
+      <div class="section-title">Results Log</div>
+      <div class="section-rule"></div>
+    </div>
+
+    <p style="margin-bottom: 16px; font-size: 13.5px; color: var(--text-muted);">Record best-cluster result per TP run after optimisation. Cross-reference all five — look for the same BB_LEN and BB_MULT region appearing consistently across TP values.</p>
+
+    <div class="results-grid">
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.1 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">BB_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">BB_MULT</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">z-score</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Verdict</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.4 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">BB_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">BB_MULT</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">z-score</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Verdict</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 1.7 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">BB_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">BB_MULT</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">z-score</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Verdict</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 2.0 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">BB_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">BB_MULT</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">z-score</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Verdict</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+      <div class="result-card">
+        <div class="result-card-head">TP = 2.3 R</div>
+        <div class="result-rows">
+          <div class="result-row"><span class="result-key">BB_LEN</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">BB_MULT</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">PF</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">WR %</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Trades</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">z-score</span><span class="result-blank"></span></div>
+          <div class="result-row"><span class="result-key">Verdict</span><span class="result-blank"></span></div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="locked-box">
+      <span class="locked-box-label">Locked Parameters → Stage 2</span>
+      BB_LEN and BB_MULT from the cluster that appears consistently across the majority of TP runs. Record here before moving to Stage 2 (BB + Volume Delta). These values are fixed for all subsequent stages — they are not re-swept.
+      <div class="locked-params" style="margin-top: 10px;">
+        <div>BB_LEN = <span>—</span></div>
+        <div>BB_MULT = <span>—</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div class="doc-footer">
+    <div>MR+ME · AUDUSD · ST-2.0</div>
+    <div>Signal Testing Pipeline — Stage 1 of 3</div>
+  </div>
+
+</div>
+
+<script>
+  function toggleTheme() {
+    const root = document.documentElement;
+    const current = root.getAttribute('data-theme');
+    root.setAttribute('data-theme', current === 'dark' ? 'light' : 'dark');
+  }
+</script>
+</body>
+</html>

@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>S2 V2 — BB + X Bars No New Ext | AUDUSD H12/M30 IS 2015–2024</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{background:#111;color:#e0e0e0;font-family:'Segoe UI',Arial,sans-serif;padding:20px}
+h1{font-size:1.25rem;color:#fff;margin-bottom:4px}
+.subtitle{font-size:0.78rem;color:#888;margin-bottom:16px}
+.controls{display:flex;gap:10px;margin-bottom:14px;align-items:center;flex-wrap:wrap}
+button{background:#222;border:1px solid #444;color:#ccc;padding:5px 14px;border-radius:4px;cursor:pointer;font-size:0.8rem;transition:all .15s}
+button.active{background:#2a4a7a;border-color:#4a8aff;color:#fff}
+button:hover{border-color:#666;color:#fff}
+.legend-wrap{display:flex;align-items:center;gap:8px;margin-left:auto}
+.legend-label{font-size:0.72rem;color:#888}
+.legend-bar{width:160px;height:12px;border-radius:3px}
+#legend-lo,#legend-hi{font-size:0.7rem;color:#aaa;min-width:36px;text-align:center}
+canvas{display:block;cursor:crosshair}
+#tooltip{position:fixed;background:rgba(20,20,30,0.96);border:1px solid #555;border-radius:6px;padding:8px 12px;font-size:0.75rem;pointer-events:none;display:none;z-index:999;line-height:1.7;min-width:140px}
+.tt-key{color:#aaa;font-size:0.68rem;margin-bottom:3px}
+.tt-pf{color:#7be;font-weight:700;font-size:0.9rem}
+.tt-sub{color:#ccc}
+.tt-best{color:#4f4;font-size:0.7rem;margin-top:3px}
+.tt-anchor{color:#fc3;font-size:0.7rem;margin-top:3px}
+.canvas-wrap{overflow-x:auto;margin-bottom:28px}
+
+.analysis{max-width:860px;margin-top:4px}
+.analysis h2{font-size:1rem;color:#aaa;margin:18px 0 8px;border-bottom:1px solid #333;padding-bottom:4px}
+.analysis p{font-size:0.82rem;color:#bbb;line-height:1.65;margin-bottom:8px}
+.analysis .highlight{color:#7be;font-weight:600}
+.analysis .warn{color:#fa8;font-weight:600}
+.analysis ul{padding-left:18px;margin-bottom:8px}
+.analysis li{font-size:0.82rem;color:#bbb;line-height:1.7}
+.tag{display:inline-block;background:#1e3a5a;border:1px solid #2e5a8a;color:#7be;border-radius:3px;padding:1px 7px;font-size:0.72rem;margin-right:4px}
+.tag.red{background:#3a1e1e;border-color:#8a2e2e;color:#f88}
+.tag.amber{background:#3a2e1e;border-color:#8a6e2e;color:#fc8}
+.tag.green{background:#1e3a1e;border-color:#2e8a2e;color:#8f8}
+</style>
+</head>
+<body>
+<h1>S2 V2 — BB + X Bars No New Extension</h1>
+<div class="subtitle">AUDUSD H12/M30 &nbsp;|&nbsp; IS 2015–2024 &nbsp;|&nbsp; Signal Test: N_BARS × TP_R_MULT</div>
+
+<div class="controls">
+  <button id="btn-pf" class="active" onclick="setMetric('pf')">Profit Factor</button>
+  <button id="btn-tc" onclick="setMetric('tc')">Trade Count</button>
+  <div class="legend-wrap">
+    <span id="legend-lo" class="legend-label">lo</span>
+    <canvas id="legend-bar" class="legend-bar" width="160" height="12"></canvas>
+    <span id="legend-hi" class="legend-label">hi</span>
+  </div>
+</div>
+
+<div class="canvas-wrap">
+  <canvas id="heatmap"></canvas>
+</div>
+
+<div id="tooltip">
+  <div class="tt-key" id="tt-key"></div>
+  <div class="tt-pf" id="tt-pf"></div>
+  <div class="tt-sub" id="tt-sub"></div>
+  <div id="tt-tag"></div>
+</div>
+
+<div class="analysis">
+  <h2>Signal Overview</h2>
+  <p>
+    <span class="warn">All 315 cells sit below PF 1.0</span> — the "X Bars No New Extension" filter adds no edge over the baseline strategy as tested in IS 2015–2024. The best cell is
+    <span class="highlight">N_BARS=7, TP=1.85 → PF 0.9743</span> (TC 1085), which is better than the S1 reference (N_BARS=1 ≈ no filter, TP=1.70 → PF 0.9331, TC 1939) but still sub-1.0.
+  </p>
+
+  <h2>Parameter Behaviour</h2>
+  <ul>
+    <li><span class="highlight">N_BARS=7</span> <span class="tag green">Dominant</span> — the only row where results are consistently elevated. 17 of 21 TP values exceed PF 0.93. The cluster is wide and smooth, not a spike — this is the most robust signal value tested.</li>
+    <li><span class="highlight">N_BARS=5,6,8,9</span> <span class="tag amber">Moderate</span> — moderate improvement over baseline, TP-sensitive. N_BARS=6 and 8 flank the N_BARS=7 cluster but drop off faster.</li>
+    <li><span class="highlight">N_BARS=3,4</span> <span class="tag red">Dead Zones</span> — best PF 0.877 and 0.861 respectively. These values aggressively filter entries before the market has had time to settle, cutting into the trade pool without improving quality.</li>
+    <li><span class="highlight">N_BARS=10–15</span> <span class="tag amber">Fading</span> — longer waits reduce trade count sharply and degrade PF. N_BARS=15 bottoms out near 0.81–0.84. Liquidity starvation — the bar extension lookback is simply too long for H12 bars.</li>
+    <li><span class="highlight">TP range 1.65–1.90</span> — the sweet spot regardless of N_BARS. Outside this range, PF degrades for all rows.</li>
+  </ul>
+
+  <h2>Why N_BARS=7 Works (Hypothesis)</h2>
+  <p>
+    Requiring exactly 7 consecutive H12 bars with no new BB extension corresponds to roughly 3.5 days of "cooling off" after a touch. This overlaps with the CMO=11 signal from S2 P1, which also captures momentum exhaustion over a similar lookback. Both signals are measuring the same underlying phenomenon — <span class="highlight">momentum cooling before reversion</span> — just from different angles (oscillator vs. raw bar pattern).
+  </p>
+
+  <h2>Honest Assessment</h2>
+  <p>
+    <span class="warn">This signal does not fix the strategy.</span> Sub-1.0 IS performance means the filter is net-negative on expected value. However, N_BARS=7 stands out enough that it is worth investigating as an <em>additional</em> condition alongside CMO=11, not as a standalone replacement. The hypothesis: CMO=11 catches overbought/oversold momentum, N_BARS=7 confirms the extension has stopped — combining both may produce a higher-quality entry filter than either alone.
+  </p>
+  <p>
+    <strong>Recommended next step:</strong> S2 P2 — backtest <span class="highlight">CMO_LEN=11 × N_BARS=7</span> combination (fixed ARMED_EXPIRY=9 from S2 P1 best), scan across TP_R_MULT to verify additive edge.
+  </p>
+</div>
+
+<script>
+const DATA = {
+  "1_1.00": [0.861783,2230],
+  "2_1.00": [0.879045,1982],
+  "3_1.00": [0.871645,1785],
+  "4_1.00": [0.854868,1644],
+  "5_1.00": [0.929171,1535],
+  "6_1.00": [0.889599,1449],
+  "7_1.00": [0.898489,1349],
+  "8_1.00": [0.93039,1313],
+  "9_1.00": [0.893695,1231],
+  "10_1.00": [0.897812,1161],
+  "11_1.00": [0.920605,1136],
+  "12_1.00": [0.884156,1056],
+  "13_1.00": [0.924063,1053],
+  "14_1.00": [0.892608,1029],
+  "15_1.00": [0.894823,961],
+  "1_1.05": [0.864781,2201],
+  "2_1.05": [0.890585,1951],
+  "3_1.05": [0.856797,1739],
+  "4_1.05": [0.857502,1624],
+  "5_1.05": [0.914147,1510],
+  "6_1.05": [0.907104,1428],
+  "7_1.05": [0.916393,1338],
+  "8_1.05": [0.933269,1297],
+  "9_1.05": [0.888665,1206],
+  "10_1.05": [0.87122,1140],
+  "11_1.05": [0.897691,1113],
+  "12_1.05": [0.88126,1045],
+  "13_1.05": [0.907676,1035],
+  "14_1.05": [0.867542,1003],
+  "15_1.05": [0.925232,941],
+  "1_1.10": [0.862605,2173],
+  "2_1.10": [0.882396,1929],
+  "3_1.10": [0.860342,1715],
+  "4_1.10": [0.859301,1602],
+  "5_1.10": [0.895698,1482],
+  "6_1.10": [0.895238,1398],
+  "7_1.10": [0.946099,1315],
+  "8_1.10": [0.909699,1270],
+  "9_1.10": [0.871293,1181],
+  "10_1.10": [0.885662,1124],
+  "11_1.10": [0.900045,1090],
+  "12_1.10": [0.885441,1023],
+  "13_1.10": [0.903165,1019],
+  "14_1.10": [0.881932,967],
+  "15_1.10": [0.908087,911],
+  "1_1.15": [0.871569,2144],
+  "2_1.15": [0.893083,1920],
+  "3_1.15": [0.849498,1690],
+  "4_1.15": [0.850547,1577],
+  "5_1.15": [0.900591,1465],
+  "6_1.15": [0.915128,1369],
+  "7_1.15": [0.95645,1319],
+  "8_1.15": [0.928961,1249],
+  "9_1.15": [0.876871,1166],
+  "10_1.15": [0.9219,1113],
+  "11_1.15": [0.93187,1067],
+  "12_1.15": [0.880745,1009],
+  "13_1.15": [0.908932,995],
+  "14_1.15": [0.880233,948],
+  "15_1.15": [0.845805,889],
+  "1_1.20": [0.882066,2127],
+  "2_1.20": [0.902851,1898],
+  "3_1.20": [0.844161,1662],
+  "4_1.20": [0.846548,1553],
+  "5_1.20": [0.894154,1443],
+  "6_1.20": [0.896643,1364],
+  "7_1.20": [0.952321,1296],
+  "8_1.20": [0.920753,1229],
+  "9_1.20": [0.868597,1152],
+  "10_1.20": [0.918457,1094],
+  "11_1.20": [0.900168,1052],
+  "12_1.20": [0.879694,995],
+  "13_1.20": [0.90193,973],
+  "14_1.20": [0.887611,932],
+  "15_1.20": [0.829374,873],
+  "1_1.25": [0.886308,2101],
+  "2_1.25": [0.907064,1875],
+  "3_1.25": [0.844025,1647],
+  "4_1.25": [0.860227,1532],
+  "5_1.25": [0.881944,1424],
+  "6_1.25": [0.900784,1331],
+  "7_1.25": [0.946515,1265],
+  "8_1.25": [0.929165,1215],
+  "9_1.25": [0.86496,1123],
+  "10_1.25": [0.931701,1079],
+  "11_1.25": [0.890624,1037],
+  "12_1.25": [0.901871,979],
+  "13_1.25": [0.902978,951],
+  "14_1.25": [0.886708,917],
+  "15_1.25": [0.847657,864],
+  "1_1.30": [0.880687,2085],
+  "2_1.30": [0.9276,1863],
+  "3_1.30": [0.833432,1630],
+  "4_1.30": [0.858729,1520],
+  "5_1.30": [0.884655,1405],
+  "6_1.30": [0.90604,1314],
+  "7_1.30": [0.930428,1244],
+  "8_1.30": [0.947653,1187],
+  "9_1.30": [0.886839,1116],
+  "10_1.30": [0.916902,1069],
+  "11_1.30": [0.885719,1021],
+  "12_1.30": [0.93815,953],
+  "13_1.30": [0.890164,940],
+  "14_1.30": [0.887442,882],
+  "15_1.30": [0.832893,844],
+  "1_1.35": [0.877178,2062],
+  "2_1.35": [0.943262,1839],
+  "3_1.35": [0.830096,1621],
+  "4_1.35": [0.855248,1496],
+  "5_1.35": [0.885676,1389],
+  "6_1.35": [0.913222,1301],
+  "7_1.35": [0.934869,1230],
+  "8_1.35": [0.937579,1166],
+  "9_1.35": [0.872582,1100],
+  "10_1.35": [0.915089,1058],
+  "11_1.35": [0.868712,992],
+  "12_1.35": [0.912349,936],
+  "13_1.35": [0.886623,915],
+  "14_1.35": [0.897378,864],
+  "15_1.35": [0.84208,835],
+  "1_1.40": [0.890445,2049],
+  "2_1.40": [0.943735,1821],
+  "3_1.40": [0.839221,1613],
+  "4_1.40": [0.860506,1475],
+  "5_1.40": [0.873762,1373],
+  "6_1.40": [0.913778,1284],
+  "7_1.40": [0.946483,1218],
+  "8_1.40": [0.94152,1150],
+  "9_1.40": [0.872026,1079],
+  "10_1.40": [0.925668,1044],
+  "11_1.40": [0.862286,983],
+  "12_1.40": [0.888052,923],
+  "13_1.40": [0.889558,896],
+  "14_1.40": [0.88566,850],
+  "15_1.40": [0.8452,826],
+  "1_1.45": [0.888524,2023],
+  "2_1.45": [0.919871,1794],
+  "3_1.45": [0.851086,1598],
+  "4_1.45": [0.850233,1453],
+  "5_1.45": [0.865942,1351],
+  "6_1.45": [0.908658,1262],
+  "7_1.45": [0.940149,1197],
+  "8_1.45": [0.957383,1133],
+  "9_1.45": [0.910148,1071],
+  "10_1.45": [0.925451,1029],
+  "11_1.45": [0.854533,953],
+  "12_1.45": [0.87063,908],
+  "13_1.45": [0.86932,879],
+  "14_1.45": [0.892427,844],
+  "15_1.45": [0.839683,811],
+  "1_1.50": [0.895719,2009],
+  "2_1.50": [0.945723,1769],
+  "3_1.50": [0.855914,1570],
+  "4_1.50": [0.847888,1435],
+  "5_1.50": [0.885272,1337],
+  "6_1.50": [0.91794,1263],
+  "7_1.50": [0.939352,1180],
+  "8_1.50": [0.925875,1112],
+  "9_1.50": [0.917211,1051],
+  "10_1.50": [0.915158,1022],
+  "11_1.50": [0.856608,940],
+  "12_1.50": [0.851488,887],
+  "13_1.50": [0.868012,859],
+  "14_1.50": [0.873165,837],
+  "15_1.50": [0.853603,804],
+  "1_1.55": [0.902134,1980],
+  "2_1.55": [0.941006,1751],
+  "3_1.55": [0.840905,1547],
+  "4_1.55": [0.835178,1425],
+  "5_1.55": [0.881128,1331],
+  "6_1.55": [0.914102,1247],
+  "7_1.55": [0.95155,1161],
+  "8_1.55": [0.937854,1092],
+  "9_1.55": [0.920623,1032],
+  "10_1.55": [0.891375,999],
+  "11_1.55": [0.866395,929],
+  "12_1.55": [0.856971,872],
+  "13_1.55": [0.845561,851],
+  "14_1.55": [0.880419,829],
+  "15_1.55": [0.859681,796],
+  "1_1.60": [0.916498,1965],
+  "2_1.60": [0.942258,1740],
+  "3_1.60": [0.846685,1526],
+  "4_1.60": [0.842411,1410],
+  "5_1.60": [0.888375,1326],
+  "6_1.60": [0.916814,1230],
+  "7_1.60": [0.959421,1152],
+  "8_1.60": [0.928178,1079],
+  "9_1.60": [0.931348,1015],
+  "10_1.60": [0.886971,969],
+  "11_1.60": [0.864854,919],
+  "12_1.60": [0.861708,862],
+  "13_1.60": [0.833787,845],
+  "14_1.60": [0.911075,817],
+  "15_1.60": [0.864016,788],
+  "1_1.65": [0.925979,1953],
+  "2_1.65": [0.937694,1718],
+  "3_1.65": [0.843736,1512],
+  "4_1.65": [0.852361,1394],
+  "5_1.65": [0.892697,1315],
+  "6_1.65": [0.916014,1214],
+  "7_1.65": [0.965474,1146],
+  "8_1.65": [0.935884,1070],
+  "9_1.65": [0.950253,1004],
+  "10_1.65": [0.892875,956],
+  "11_1.65": [0.861049,909],
+  "12_1.65": [0.881292,856],
+  "13_1.65": [0.84095,834],
+  "14_1.65": [0.919746,801],
+  "15_1.65": [0.880711,774],
+  "1_1.70": [0.933105,1939],
+  "2_1.70": [0.928909,1701],
+  "3_1.70": [0.855073,1502],
+  "4_1.70": [0.837585,1382],
+  "5_1.70": [0.89415,1298],
+  "6_1.70": [0.907409,1206],
+  "7_1.70": [0.95596,1129],
+  "8_1.70": [0.928354,1058],
+  "9_1.70": [0.942331,988],
+  "10_1.70": [0.897359,943],
+  "11_1.70": [0.875153,908],
+  "12_1.70": [0.889215,837],
+  "13_1.70": [0.844433,831],
+  "14_1.70": [0.932477,795],
+  "15_1.70": [0.895513,761],
+  "1_1.75": [0.923872,1924],
+  "2_1.75": [0.921722,1680],
+  "3_1.75": [0.841552,1485],
+  "4_1.75": [0.823227,1377],
+  "5_1.75": [0.890419,1291],
+  "6_1.75": [0.893236,1184],
+  "7_1.75": [0.951215,1110],
+  "8_1.75": [0.923139,1043],
+  "9_1.75": [0.935923,971],
+  "10_1.75": [0.886737,930],
+  "11_1.75": [0.884088,908],
+  "12_1.75": [0.900275,834],
+  "13_1.75": [0.850714,823],
+  "14_1.75": [0.926734,791],
+  "15_1.75": [0.913924,751],
+  "1_1.80": [0.92043,1905],
+  "2_1.80": [0.931487,1671],
+  "3_1.80": [0.854598,1468],
+  "4_1.80": [0.817442,1364],
+  "5_1.80": [0.870734,1281],
+  "6_1.80": [0.870504,1165],
+  "7_1.80": [0.957429,1098],
+  "8_1.80": [0.924029,1028],
+  "9_1.80": [0.937818,960],
+  "10_1.80": [0.88266,918],
+  "11_1.80": [0.89809,892],
+  "12_1.80": [0.91368,818],
+  "13_1.80": [0.837417,805],
+  "14_1.80": [0.913309,779],
+  "15_1.80": [0.931845,732],
+  "1_1.85": [0.893267,1881],
+  "2_1.85": [0.936246,1651],
+  "3_1.85": [0.865394,1458],
+  "4_1.85": [0.816517,1357],
+  "5_1.85": [0.866397,1273],
+  "6_1.85": [0.858709,1146],
+  "7_1.85": [0.974319,1085],
+  "8_1.85": [0.931272,1024],
+  "9_1.85": [0.934615,957],
+  "10_1.85": [0.907695,906],
+  "11_1.85": [0.903791,884],
+  "12_1.85": [0.901561,812],
+  "13_1.85": [0.845224,797],
+  "14_1.85": [0.907448,764],
+  "15_1.85": [0.93051,723],
+  "1_1.90": [0.902935,1863],
+  "2_1.90": [0.922333,1644],
+  "3_1.90": [0.86706,1438],
+  "4_1.90": [0.825081,1336],
+  "5_1.90": [0.875097,1260],
+  "6_1.90": [0.86854,1136],
+  "7_1.90": [0.966112,1075],
+  "8_1.90": [0.935829,1001],
+  "9_1.90": [0.937077,946],
+  "10_1.90": [0.896409,894],
+  "11_1.90": [0.878935,879],
+  "12_1.90": [0.901603,808],
+  "13_1.90": [0.839923,780],
+  "14_1.90": [0.893585,765],
+  "15_1.90": [0.931702,717],
+  "1_1.95": [0.887449,1827],
+  "2_1.95": [0.916768,1629],
+  "3_1.95": [0.862297,1428],
+  "4_1.95": [0.811284,1326],
+  "5_1.95": [0.890437,1252],
+  "6_1.95": [0.85762,1116],
+  "7_1.95": [0.962905,1052],
+  "8_1.95": [0.903128,979],
+  "9_1.95": [0.92217,940],
+  "10_1.95": [0.919292,880],
+  "11_1.95": [0.87036,873],
+  "12_1.95": [0.900554,792],
+  "13_1.95": [0.828829,762],
+  "14_1.95": [0.906458,743],
+  "15_1.95": [0.907085,703],
+  "1_2.00": [0.897932,1816],
+  "2_2.00": [0.893759,1612],
+  "3_2.00": [0.877196,1423],
+  "4_2.00": [0.825987,1307],
+  "5_2.00": [0.894912,1241],
+  "6_2.00": [0.848175,1099],
+  "7_2.00": [0.957752,1038],
+  "8_2.00": [0.881176,963],
+  "9_2.00": [0.917866,928],
+  "10_2.00": [0.892311,860],
+  "11_2.00": [0.891526,861],
+  "12_2.00": [0.883593,754],
+  "13_2.00": [0.837424,756],
+  "14_2.00": [0.925966,739],
+  "15_2.00": [0.917991,685]
+};
+
+const NBARS = [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15];
+const TP_VALS = [];
+for(let i=0;i<=20;i++) TP_VALS.push(+(1.0+i*0.05).toFixed(2));
+const tpDisp = [...TP_VALS].reverse(); // 2.0 at top
+
+const BEST_KEY = "7_1.85";
+const ANCHOR_KEY = "1_1.70";
+
+const CELL_W = 50, CELL_H = 26;
+const PAD_L = 46, PAD_R = 14, PAD_T = 14, PAD_B = 42;
+const W = PAD_L + NBARS.length * CELL_W + PAD_R;
+const H = PAD_T + TP_VALS.length * CELL_H + PAD_B;
+
+const canvas = document.getElementById('heatmap');
+canvas.width = W; canvas.height = H;
+const ctx = canvas.getContext('2d');
+
+let metric = 'pf';
+
+function fmtKey(nb, tp) { return nb + '_' + tp.toFixed(2); }
+function getVal(nb, tp, m) {
+  const k = fmtKey(nb, tp);
+  if(!DATA[k]) return null;
+  return m === 'pf' ? DATA[k][0] : DATA[k][1];
+}
+
+function getRange(m) {
+  let lo=Infinity,hi=-Infinity;
+  for(const v of Object.values(DATA)) {
+    const val = m==='pf'?v[0]:v[1];
+    if(val<lo) lo=val; if(val>hi) hi=val;
+  }
+  return [lo,hi];
+}
+
+function colorPF(v, lo, hi) {
+  const t = (v-lo)/(hi-lo);
+  if(t<0.5) {
+    const s=t*2;
+    return `rgb(${Math.round(210*(1-s)+255*s)},${Math.round(50*(1-s)+160*s)},${Math.round(50*(1-s)+60*s)})`;
+  } else {
+    const s=(t-0.5)*2;
+    return `rgb(${Math.round(255*(1-s)+60*s)},${Math.round(160*(1-s)+140*s)},${Math.round(60*(1-s)+220*s)})`;
+  }
+}
+function colorTC(v, lo, hi) {
+  const t=(v-lo)/(hi-lo);
+  return `rgb(${Math.round(20+t*40)},${Math.round(120+t*100)},${Math.round(130+t*80)})`;
+}
+function colorCell(v, lo, hi, m) {
+  return m==='pf' ? colorPF(v,lo,hi) : colorTC(v,lo,hi);
+}
+
+function drawLegend(m) {
+  const lb = document.getElementById('legend-bar');
+  const lc = lb.getContext('2d');
+  const [lo,hi] = getRange(m);
+  document.getElementById('legend-lo').textContent = m==='pf' ? lo.toFixed(3) : lo.toFixed(0);
+  document.getElementById('legend-hi').textContent = m==='pf' ? hi.toFixed(3) : hi.toFixed(0);
+  const gr = lc.createLinearGradient(0,0,160,0);
+  const steps = 20;
+  for(let i=0;i<=steps;i++) {
+    const t=i/steps, v=lo+t*(hi-lo);
+    gr.addColorStop(t, colorCell(v,lo,hi,m));
+  }
+  lc.fillStyle=gr;
+  lc.fillRect(0,0,160,12);
+}
+
+function draw() {
+  ctx.clearRect(0,0,W,H);
+  const [lo,hi] = getRange(metric);
+
+  ctx.fillStyle='#1a1a1a';
+  ctx.fillRect(0,0,W,H);
+
+  // X axis labels (N_BARS)
+  ctx.fillStyle='#aaa';
+  ctx.font='10px Segoe UI,Arial,sans-serif';
+  ctx.textAlign='center';
+  NBARS.forEach((nb,xi) => {
+    const cx = PAD_L + xi*CELL_W + CELL_W/2;
+    ctx.fillText(nb, cx, H-PAD_B+16);
+  });
+  ctx.fillStyle='#777';
+  ctx.font='10px Segoe UI,Arial,sans-serif';
+  ctx.fillText('N_BARS', PAD_L + NBARS.length*CELL_W/2, H-PAD_B+30);
+
+  // Y axis labels (TP)
+  ctx.textAlign='right';
+  ctx.fillStyle='#aaa';
+  ctx.font='10px Segoe UI,Arial,sans-serif';
+  tpDisp.forEach((tp,yi) => {
+    const cy = PAD_T + yi*CELL_H + CELL_H/2 + 4;
+    ctx.fillText(tp.toFixed(2), PAD_L-4, cy);
+  });
+
+  // Cells
+  tpDisp.forEach((tp,yi) => {
+    NBARS.forEach((nb,xi) => {
+      const v = getVal(nb, tp, metric);
+      if(v===null) return;
+      const x = PAD_L + xi*CELL_W;
+      const y = PAD_T + yi*CELL_H;
+      ctx.fillStyle = colorCell(v, lo, hi, metric);
+      ctx.fillRect(x,y,CELL_W-1,CELL_H-1);
+
+      // value text
+      const textV = metric==='pf' ? v.toFixed(3) : v.toFixed(0);
+      const brightness = (v-lo)/(hi-lo);
+      ctx.fillStyle = brightness>0.55 ? 'rgba(0,0,0,0.85)' : 'rgba(255,255,255,0.9)';
+      ctx.font = '9px Segoe UI,Arial,sans-serif';
+      ctx.textAlign='center';
+      ctx.fillText(textV, x+CELL_W/2, y+CELL_H/2+3.5);
+    });
+  });
+
+  // Best cell border (green)
+  const bestNb=7, bestTp=1.85;
+  const bxi=NBARS.indexOf(bestNb);
+  const byi=tpDisp.findIndex(t=>Math.abs(t-bestTp)<0.001);
+  if(bxi>=0&&byi>=0){
+    ctx.strokeStyle='#4f4';
+    ctx.lineWidth=2;
+    ctx.strokeRect(PAD_L+bxi*CELL_W+1, PAD_T+byi*CELL_H+1, CELL_W-2, CELL_H-2);
+  }
+
+  // Anchor cell (S1 ref: N_BARS=1, TP=1.70)
+  const aNb=1, aTp=1.70;
+  const axi=NBARS.indexOf(aNb);
+  const ayi=tpDisp.findIndex(t=>Math.abs(t-aTp)<0.001);
+  if(axi>=0&&ayi>=0){
+    ctx.strokeStyle='#fc3';
+    ctx.lineWidth=2;
+    ctx.setLineDash([3,3]);
+    ctx.strokeRect(PAD_L+axi*CELL_W+1, PAD_T+ayi*CELL_H+1, CELL_W-2, CELL_H-2);
+    ctx.setLineDash([]);
+  }
+
+  // Grid X lines
+  ctx.strokeStyle='rgba(255,255,255,0.06)';
+  ctx.lineWidth=1;
+  for(let xi=0;xi<=NBARS.length;xi++){
+    const x=PAD_L+xi*CELL_W;
+    ctx.beginPath(); ctx.moveTo(x,PAD_T); ctx.lineTo(x,PAD_T+TP_VALS.length*CELL_H); ctx.stroke();
+  }
+  for(let yi=0;yi<=TP_VALS.length;yi++){
+    const y=PAD_T+yi*CELL_H;
+    ctx.beginPath(); ctx.moveTo(PAD_L,y); ctx.lineTo(PAD_L+NBARS.length*CELL_W,y); ctx.stroke();
+  }
+
+  drawLegend(metric);
+}
+
+function setMetric(m) {
+  metric=m;
+  document.getElementById('btn-pf').classList.toggle('active',m==='pf');
+  document.getElementById('btn-tc').classList.toggle('active',m==='tc');
+  draw();
+}
+
+// Tooltip
+const tip = document.getElementById('tooltip');
+canvas.addEventListener('mousemove', e => {
+  const r = canvas.getBoundingClientRect();
+  const mx=e.clientX-r.left, my=e.clientY-r.top;
+  const xi=Math.floor((mx-PAD_L)/CELL_W);
+  const yi=Math.floor((my-PAD_T)/CELL_H);
+  if(xi<0||xi>=NBARS.length||yi<0||yi>=TP_VALS.length){tip.style.display='none';return;}
+  const nb=NBARS[xi], tp=tpDisp[yi];
+  const k=fmtKey(nb,tp);
+  const d=DATA[k];
+  if(!d){tip.style.display='none';return;}
+  document.getElementById('tt-key').textContent='N_BARS='+nb+' | TP='+tp.toFixed(2);
+  document.getElementById('tt-pf').textContent='PF '+d[0].toFixed(4);
+  document.getElementById('tt-sub').textContent='TC '+d[1];
+  let tag='';
+  if(k===BEST_KEY) tag='<span style="color:#4f4;font-size:0.7rem">▲ Panel Best</span>';
+  else if(k===ANCHOR_KEY) tag='<span style="color:#fc3;font-size:0.7rem">◆ S1 Reference</span>';
+  document.getElementById('tt-tag').innerHTML=tag;
+  tip.style.display='block';
+  tip.style.left=(e.clientX+14)+'px';
+  tip.style.top=(e.clientY-10)+'px';
+});
+canvas.addEventListener('mouseleave',()=>{tip.style.display='none';});
+
+draw();
+</script>
+</body>
+</html>

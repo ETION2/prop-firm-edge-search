@@ -1,0 +1,1076 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>AUDUSD MR+ME Strategy Development — Handover Document</title>
+<style>
+  :root {
+    --bg: #0f1117;
+    --surface: #1a1d27;
+    --surface2: #22263a;
+    --border: #2e3350;
+    --accent: #5b8dee;
+    --accent2: #a78bfa;
+    --green: #34d399;
+    --amber: #fbbf24;
+    --red: #f87171;
+    --text: #e2e8f0;
+    --muted: #8892a4;
+    --code: #94a3b8;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    font-size: 14px;
+    line-height: 1.65;
+    padding: 32px 24px;
+    max-width: 1100px;
+    margin: 0 auto;
+  }
+  h1 {
+    font-size: 22px;
+    font-weight: 700;
+    letter-spacing: -0.3px;
+    color: var(--accent);
+    border-bottom: 2px solid var(--border);
+    padding-bottom: 14px;
+    margin-bottom: 8px;
+  }
+  .meta {
+    color: var(--muted);
+    font-size: 12px;
+    margin-bottom: 32px;
+    display: flex;
+    gap: 20px;
+    flex-wrap: wrap;
+  }
+  .meta span { display: flex; align-items: center; gap: 5px; }
+
+  /* TOC */
+  .toc {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 20px 24px;
+    margin-bottom: 36px;
+  }
+  .toc h2 { font-size: 13px; text-transform: uppercase; letter-spacing: 1px; color: var(--muted); margin-bottom: 12px; }
+  .toc ol { padding-left: 20px; }
+  .toc li { margin-bottom: 4px; }
+  .toc a { color: var(--accent); text-decoration: none; font-size: 13px; }
+  .toc a:hover { text-decoration: underline; }
+
+  /* Entry card */
+  .entry {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    margin-bottom: 32px;
+    overflow: hidden;
+  }
+  .entry-header {
+    background: var(--surface2);
+    padding: 16px 22px;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 12px;
+    border-bottom: 1px solid var(--border);
+    flex-wrap: wrap;
+  }
+  .entry-title {
+    font-size: 15px;
+    font-weight: 700;
+    color: var(--text);
+    flex: 1;
+    min-width: 200px;
+  }
+  .entry-title .folder-tag {
+    font-size: 11px;
+    font-weight: 400;
+    color: var(--muted);
+    display: block;
+    margin-top: 2px;
+    letter-spacing: 0.2px;
+  }
+  .badge {
+    padding: 3px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+    white-space: nowrap;
+  }
+  .badge-killed { background: rgba(248,113,113,0.15); color: var(--red); border: 1px solid rgba(248,113,113,0.3); }
+  .badge-passed { background: rgba(52,211,153,0.15); color: var(--green); border: 1px solid rgba(52,211,153,0.3); }
+  .badge-pending { background: rgba(167,139,250,0.15); color: var(--accent2); border: 1px solid rgba(167,139,250,0.3); }
+  .badge-inconclusive { background: rgba(251,191,36,0.15); color: var(--amber); border: 1px solid rgba(251,191,36,0.3); }
+
+  .entry-body { padding: 20px 22px; }
+
+  .field { margin-bottom: 16px; }
+  .field:last-child { margin-bottom: 0; }
+  .field-label {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1.2px;
+    color: var(--muted);
+    font-weight: 600;
+    margin-bottom: 5px;
+  }
+  .field-value { color: var(--text); font-size: 13px; }
+  .field-value.arch {
+    font-family: 'Courier New', monospace;
+    background: var(--surface2);
+    padding: 6px 10px;
+    border-radius: 5px;
+    display: inline-block;
+    color: var(--code);
+    font-size: 12px;
+  }
+
+  ul.bullets { padding-left: 18px; }
+  ul.bullets li { margin-bottom: 4px; color: var(--text); font-size: 13px; }
+
+  .params-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+  }
+  @media (max-width: 600px) { .params-grid { grid-template-columns: 1fr; } }
+
+  .param-box {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 12px 14px;
+  }
+  .param-box h4 {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 8px;
+  }
+  .param-row {
+    display: flex;
+    justify-content: space-between;
+    gap: 8px;
+    font-size: 12px;
+    padding: 2px 0;
+    border-bottom: 1px solid rgba(46,51,80,0.5);
+  }
+  .param-row:last-child { border-bottom: none; }
+  .param-name { color: var(--muted); font-family: monospace; }
+  .param-val { color: var(--accent2); font-family: monospace; text-align: right; }
+
+  .result-block {
+    background: var(--surface2);
+    border-left: 3px solid var(--accent);
+    border-radius: 0 6px 6px 0;
+    padding: 12px 14px;
+    font-size: 13px;
+  }
+  .result-block.killed { border-left-color: var(--red); }
+  .result-block.passed { border-left-color: var(--green); }
+  .result-block.pending { border-left-color: var(--accent2); }
+
+  .verdict-box {
+    background: var(--surface2);
+    border-radius: 6px;
+    padding: 12px 14px;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--text);
+  }
+
+  .kill-quote {
+    border-left: 3px solid var(--red);
+    background: rgba(248,113,113,0.07);
+    padding: 10px 14px;
+    border-radius: 0 6px 6px 0;
+    font-size: 12.5px;
+    font-style: italic;
+    color: #fca5a5;
+    margin-top: 8px;
+  }
+
+  .sep { height: 1px; background: var(--border); margin: 16px 0; }
+
+  .section-divider {
+    text-align: center;
+    color: var(--muted);
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    margin: 36px 0 24px;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  .section-divider::before,
+  .section-divider::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .framework-box {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 20px 22px;
+    margin-bottom: 32px;
+  }
+  .framework-box h2 {
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    margin-bottom: 14px;
+  }
+  .threshold-row {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--border);
+    font-size: 12.5px;
+  }
+  .threshold-row:last-child { border-bottom: none; }
+  .t-label { width: 70px; }
+  .t-range { font-family: monospace; color: var(--accent2); width: 100px; }
+  .t-desc { color: var(--muted); flex: 1; }
+</style>
+</head>
+<body>
+
+<h1>AUDUSD MR+ME Strategy Development — Handover Document</h1>
+<div class="meta">
+  <span>📁 Source: FOR_CLAUDE_TO_OPEN_AND_PARSE_THROUGH.zip</span>
+  <span>📄 21 HTML documents across 3 folders</span>
+  <span>📅 Compiled: November 2026</span>
+  <span>🎯 Asset: AUD/USD · Platform: MT5/MQL5 · Target: FTMO</span>
+</div>
+
+<!-- TOC -->
+<div class="toc">
+  <h2>Table of Contents</h2>
+  <ol>
+    <li><a href="#framework">Global Framework &amp; Locked Parameters</a></li>
+    <li><a href="#v1-s1">V1 (D1/M30) — Stage 1: BB Pierce Baseline</a></li>
+    <li><a href="#v1-s2">V1 (D1/M30) — Stage 2: BB + CMO Gate</a></li>
+    <li><a href="#v2-s1-explore">V2 (H12/M30) — S1 Exploration: Execution TF &amp; Min-Pip Comparison</a></li>
+    <li><a href="#v2-s1-final">V2 (H12/M30) — Stage 1 Final: BB H12/M30</a></li>
+    <li><a href="#v2-s2v1">V2 (H12/M30) — Stage 2 v1: CMO Gate</a></li>
+    <li><a href="#v2-s2v2">V2 (H12/M30) — Stage 2 v2: X-Bar Stall Gate</a></li>
+    <li><a href="#v2-s2v3">V2 (H12/M30) — Stage 2 v3: ATR Contraction Gate</a></li>
+    <li><a href="#v3-s1">V3 (H12/M15) — Stage 1 Reworked: BB Close-Pierce</a></li>
+  </ol>
+</div>
+
+<!-- GLOBAL FRAMEWORK -->
+<div id="framework" class="framework-box">
+  <h2>Global Framework — Locked Parameters &amp; Portfolio Rules (Baseline Stats Doc · V2 Era)</h2>
+
+  <div class="field">
+    <div class="field-label">IS / OOS Periods</div>
+    <div class="field-value">IS: 01 Jan 2015 – 31 Dec 2024 &nbsp;|&nbsp; OOS: 01 Jan 2025 → present (sealed, one-time open)</div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Profit Factor Thresholds (Portfolio)</div>
+    <div>
+      <div class="threshold-row"><span class="t-label badge badge-killed">KILL</span><span class="t-range">PF &lt; 1.30</span><span class="t-desc">Discard immediately. Edge too thin to survive OOS compression and real-world costs.</span></div>
+      <div class="threshold-row"><span class="t-label badge badge-inconclusive">AMBER</span><span class="t-range">1.30 – 1.40</span><span class="t-desc">Include with reduced allocation. Must pass OOS and correlated-asset checks.</span></div>
+      <div class="threshold-row"><span class="t-label badge badge-passed">GREEN</span><span class="t-range">PF &gt; 1.40</span><span class="t-desc">Strong edge. Include with full allocation. PF &gt; 1.5 is extraordinary — scrutinise for overfit.</span></div>
+    </div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">OOS Compression Model</div>
+    <div class="field-value">Expect 20–40% compression on the edge component (PF − 1) from IS to OOS. A PF of 1.30 IS compresses to roughly 1.18–1.24 OOS.</div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Portfolio Minimum Requirements</div>
+    <ul class="bullets">
+      <li>3+ independently validated strategies, each passed IS + OOS + correlated-asset check</li>
+      <li>15+ trades/month combined across all strategies</li>
+      <li>Portfolio-level Monte Carlo must show ≤5% hard DD breach probability</li>
+      <li>AUD/USD alone at ~1.5 trades/month (D1 architecture) is <strong>insufficient for FTMO deployment in isolation</strong></li>
+    </ul>
+  </div>
+
+  <div class="field">
+    <div class="field-label">OOS Validation Rules</div>
+    <ul class="bullets">
+      <li>Open OOS once only — it is a one-way door</li>
+      <li>OOS fail condition: PF &lt; 1.0 OR edge compression &gt; 50% relative to IS</li>
+      <li>If OOS fails: kill the strategy. Do not go back to IS to fix it.</li>
+      <li>Correlated asset check: apply same locked params to NZD/USD (no reoptimisation). Pass = PF &gt; 1.0 IS.</li>
+    </ul>
+  </div>
+
+  <div class="field">
+    <div class="field-label">OnTester Criterion (all stages)</div>
+    <div class="field-value arch">WR × PF — min 50 trades (returns 0 if below floor)</div>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Overfitting Red Flags</div>
+    <ul class="bullets">
+      <li>Isolated PF spike (single value far above neighbours)</li>
+      <li>Divergence between TP runs at a given parameter value</li>
+      <li>Very high PF with very low trade count (e.g. PF 1.38 on 81 trades)</li>
+      <li>Best results on very short CMO_LEN (3–6)</li>
+      <li>OOS edge compression &gt; 50% relative to IS</li>
+    </ul>
+  </div>
+
+  <div class="field">
+    <div class="field-label">Daily Circuit Breaker (future implementation)</div>
+    <div class="field-value">EA soft halt at 2.8% intraday drawdown. FTMO hard daily limit is 5%. Buffer accounts for spread/commission. Resets at next daily open.</div>
+  </div>
+</div>
+
+
+<!-- ==== V1: D1/M30 ==== -->
+<div class="section-divider">ARCHIVED AUDUSD V1 (D1/M30)</div>
+
+<!-- ENTRY 1: V1 S1 -->
+<div id="v1-s1" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V1 — Stage 1: BB Pierce Anchor (D1/M30)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V1 (D_30MIN) · Files: S1 V1 LOGIC.html · S1 V1 HEATMAPS.html</span>
+    </div>
+    <span class="badge badge-inconclusive">INCONCLUSIVE / SUPERSEDED</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: D1 BB · Execution: M30 · Signal: Wick pierce of D1 Bollinger Band → reversal close entry</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior</div>
+      <ul class="bullets">
+        <li>First version — no prior. This is the founding S1 test of the MR+ME framework on AUDUSD.</li>
+        <li>Rationale: AUDUSD confirmed mean-reverting at daily scale (Hurst H ≈ 0.498). D1 BB(20,2) operationalises this as a statistical extreme identifier.</li>
+        <li>Stage 1 is an isolation test — all filters OFF, no SMA, no band-walk, no ADX.</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">10–40, step 2 (16 values)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.5–3.0, step 0.25 (7 values)</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.1 / 1.4 / 1.7 / 2.0 / 2.3 (5 runs)</span></div>
+        <div class="param-row"><span class="param-name">Combos</span><span class="param-val">112 per TP run · 560 total</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed Parameters</h4>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14 (D1)</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">10 pips</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY</span><span class="param-val">48 M30 bars (~24h)</span></div>
+        <div class="param-row"><span class="param-name">Filters</span><span class="param-val">ALL OFF</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Results (from Heatmaps doc)</div>
+      <div class="result-block">
+        <strong>Best cluster region:</strong> High BB_LEN (32–40) + High BB_MULT (2.75–3.0) — PF ~1.16–1.19 across all 4 TP runs. However, trade counts are critically thin (84–177 over 10 years = 8–18/year).<br><br>
+        <strong>Statistically robust zone (recommended):</strong> BB_LEN=28, BB_MULT=2.25 — TP=1.1: PF 1.000, 485 trades. Best balance of positive PF and trade count worth trusting.<br><br>
+        <strong>Locked for downstream stages:</strong> BB_LEN=38, BB_MULT=2.25 — described in V1 S2 Logic as the Stage 1 cluster result (PF 0.915–0.976 across 4 TP runs at 444–397 trades).
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Pass / Kill Criteria (from Logic doc)</div>
+      <ul class="bullets">
+        <li>PASS: PF cluster ≥ 0.90 — pierce carries directional content. Proceed to Stage 2.</li>
+        <li>SOFT CONCERN: 0.85 ≤ PF &lt; 0.90 — reconsider entry structure before proceeding.</li>
+        <li>KILL: PF cluster &lt; 0.85 — pierce has no meaningful content.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        Stage 1 passed. The D1 BB pierce event carries non-random directional content at M30 resolution. Heatmap notes the high-PF zone (BB_LEN=32–40, MULT=2.75–3.0) is statistically very thin (8–18 trades/year) and carries high overfitting risk. The working cluster used for Stage 2 was BB_LEN=38, BB_MULT=2.25. This version was eventually superseded/archived when the D1/M30 architecture was retired due to insufficient trade frequency (~1–2 trades/month), which was considered unviable for FTMO deployment as a standalone strategy.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from docs)</div>
+      <ul class="bullets">
+        <li>Lock BB_LEN=38, BB_MULT=2.25 and proceed to Stage 2 (BB + Volume Delta, then CMO).</li>
+        <li>Heatmap notes the zone around MULT=2.0–2.25, LEN=24–32 offers best balance of signal frequency and selectivity on M30 AUDUSD.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>D1 BB values read from position 1 (last closed D1 bar) — fixed for the entire trading day.</li>
+        <li>Pierce detection uses M30 wick (not close) against D1 band.</li>
+        <li>Sub-1.0 PF at this stage was acceptable and expected — the pierce alone is not a complete strategy.</li>
+        <li>Heatmaps doc appears to have been written as an analysis note (possibly external/AI-assisted review) rather than a formal results log — it contains analytical commentary including an observation that the top-PF zone has thin trade counts.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ENTRY 2: V1 S2 -->
+<div id="v1-s2" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V1 — Stage 2: BB + CMO Gate (D1/M30)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V1 (D_30MIN) · Files: S2 V1 LOGIC.html · S2_V1_P1_Heatmaps.html · S2_V1_P2_Heatmaps.html · S2_V1_P4_Heatmaps.html</span>
+    </div>
+    <span class="badge badge-passed">PASSED (IS)</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: D1 BB · Execution: M30 · Signal: D1 BB pierce → 2-part CMO gate (ARM + FIRE)</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (S1 V1)</div>
+      <ul class="bullets">
+        <li>Added 2-part CMO gate on M30 bars: ARM fires when |CMO| &gt; CMO_THRESH in setup direction at pierce/new-extreme bar; FIRE triggers when CMO crosses threshold in reversal direction on a non-extreme bar.</li>
+        <li>ARMED_EXPIRY changed from fixed 48-bar guardrail (not swept) to swept signal parameter (5–30, step 1).</li>
+        <li>ATR_MIN_PIPS reduced from 10.0 pips to 3.0 pips — tighter floor justified by later, confirmed-reversal entry.</li>
+        <li>TP range shifted lower (1.0 / 1.3 / 1.6 / 2.0 R) vs Stage 1 (1.1 / 1.4 / 1.7 / 2.0 R) — accounts for CMO fire entry occurring after some mean-reversion move has already elapsed.</li>
+        <li>Optimization runs phased across 4 phases: Phase 1 (CMO_LEN × ARMED_EXPIRY), Phase 2 (CMO_THRESH), Phase 3 (fine TP), Phase 4 (re-sweep CMO_LEN × ARMED_EXPIRY at locked TP).</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept</h4>
+        <div class="param-row"><span class="param-name">CMO_LEN (P1)</span><span class="param-val">{3, 5, 7, 10, 14}</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY (P1)</span><span class="param-val">5–30, step 1 (26 values)</span></div>
+        <div class="param-row"><span class="param-name">CMO_THRESH (P2)</span><span class="param-val">{5, 10, 15, 20, 25}</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.0 / 1.3 / 1.6 / 2.0</span></div>
+        <div class="param-row"><span class="param-name">Combos (P1)</span><span class="param-val">130 per TP doc</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed / Locked Parameters</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">38 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">2.25 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">3.0 pips</span></div>
+        <div class="param-row"><span class="param-name">CMO_THRESH (P1)</span><span class="param-val">10 (fixed)</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Results (from Heatmaps — P1, P2, P4)</div>
+      <div class="result-block passed">
+        <strong>Phase 1 best pick:</strong> TP 1.6 · CMO_LEN=11, ARMED_EXPIRY=7 → PF 1.22, 176 trades (~18/year). Wide cluster (CMO=11 at ARMED=7–27 all ≥0.937 in TP=1.1). Overfitting risk low.<br><br>
+        <strong>Phase 2 (CMO_THRESH):</strong> CMO_THRESH=10 confirmed. Plateau stable across thresh=9–14 (PF 1.18–1.27, trades 148–185). Clean bell-curve shape, not a spike.<br><br>
+        <strong>Phase 4 re-sweep (TP locked at 1.65):</strong> CMO_LEN=11, ARMED_EXPIRY=7 — PF 1.232, 176 trades. Same combo holds on re-sweep — positive stability signal.<br><br>
+        <strong>Final locked parameters:</strong> CMO_LEN=11 · CMO_THRESH=10 · ARMED_EXPIRY=6 (preferred post-opt) or 7 · TP_R_MULT=1.65 — PF 1.232–1.279, 155–176 trades.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">S1 Baseline Reference (locked BB_LEN=38, BB_MULT=2.25)</div>
+      <div class="field-value">TP=1.1R: PF 0.9151, 444 trades &nbsp;|&nbsp; TP=1.5R: PF 0.9674, 424 trades &nbsp;|&nbsp; TP=1.75R: PF 0.9473, 404 trades &nbsp;|&nbsp; TP=2.0R: PF 0.9764, 397 trades</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        Stage 2 passed the IS optimisation phase. CMO gate lifted PF from the sub-1.0 baseline to PF 1.23–1.28, with parameter stability confirmed across Phase 1 and Phase 4 re-sweep. However, this version was later archived as the entire D1/M30 architecture was superseded — the ~1.5 trades/month frequency was insufficient for FTMO deployment without a broader portfolio, and development shifted to H12 as the anchor TF to increase trade frequency.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from docs)</div>
+      <ul class="bullets">
+        <li>Proceed to Stage 3 signal testing (CMO + third layer, e.g. Volume Delta).</li>
+        <li>Concurrently: shift architecture to H12 anchor to increase trade frequency to 3–7/month.</li>
+        <li>OOS remains sealed until full 3-stage stack assembled and all stages passed.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>ARMED_EXPIRY=6 preferred over ARMED_EXPIRY=7 post-Phase 4: EXPIRY=7 was held during Phases 2–3 to preserve trade count — that reason no longer applies. Both sit on same cluster plateau.</li>
+        <li>Phase 1 notes warn: CMO_LEN=13–15 / ARMED_EXPIRY=5–6 delivers highest raw PF (1.28–1.38) but only 81–99 trades — rejected as overfit.</li>
+        <li>No results doc existed for Stage 3 — development halted at this architecture level and pivoted to H12/M30.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ==== V2: H12/M30 Exploration ==== -->
+<div class="section-divider">ARCHIVED AUDUSD V2 (H12/M30)</div>
+
+<!-- ENTRY 3: V2 S1 Exploration -->
+<div id="v2-s1-explore" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V2 — S1 Exploration: Execution TF &amp; Min-Pip Comparison (H12 anchor)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V2 (H12_M30) / S1 Results (Playing w_some things) · Files: S1_V2_BB_Comparison_All4.html · S1_V2_BB_H12_M15_6pip_Heatmap.html · S1_V2_BB_H12_M15_TP1.5_10pip_Heatmap.html · S1_V2_BB_H12_M30_TP1.5_6pip_Heatmap.html · S1_V2_BB_M30_6pip_ExtRange_Combined.html</span>
+    </div>
+    <span class="badge badge-inconclusive">EXPLORATORY — NO PASS</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB · Execution: M15 or M30 (compared) · Signal: Wick pierce, reversal close · 4 configurations: M15/6pip, M15/10pip, M30/6pip, M30/10pip</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (V1 D1/M30)</div>
+      <ul class="bullets">
+        <li>Anchor timeframe shifted from D1 to H12 — targeting higher pierce frequency (3–7 trades/month vs ~1–2).</li>
+        <li>Execution TF comparison: M15 vs M30 tested in parallel.</li>
+        <li>Added minimum pip filter (6pip vs 10pip) as an additional variable.</li>
+        <li>TP fixed at 1.5R for the comparison sweep.</li>
+        <li>BB_LEN × BB_MULT sweep: 10–40 step 2 × 1.5–3.0 step 0.25 = 112 combinations per configuration.</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Configurations Compared</h4>
+        <div class="param-row"><span class="param-name">H12/M15 · 6pip</span><span class="param-val">PF 0.869 · 2,288 trades</span></div>
+        <div class="param-row"><span class="param-name">H12/M15 · 10pip</span><span class="param-val">PF 0.898 · 1,057 trades</span></div>
+        <div class="param-row"><span class="param-name">H12/M30 · 6pip</span><span class="param-val">PF 0.930 · 1,847 trades</span></div>
+        <div class="param-row"><span class="param-name">H12/M30 · 10pip</span><span class="param-val">PF 0.965 · 545 trades</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Parameters Swept</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">10–40, step 2</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.5–3.0, step 0.25</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.5 (fixed)</span></div>
+        <div class="param-row"><span class="param-name">Extended range run</span><span class="param-val">BB_LEN 6–40 · MULT 1.0–3.0</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Result</div>
+      <div class="result-block">
+        Best individual cell: H12/M30/10pip — BB_LEN=16, BB_MULT=2.75 → PF 0.9648, 545 trades. Flagged as moderate-to-high overfit risk (ridge, not plateau; neighbour (12,2.75)=0.771 drops sharply).<br><br>
+        Best robust result: H12/M30/6pip — BB_LEN=14, BB_MULT=1.50 → PF 0.9297, 1,847 trades. Chosen as forward candidate.<br><br>
+        Extended range run confirmed: no edge below BB_MULT=1.50 or BB_LEN=10. Viable zone is roughly BB_LEN 12–18 × BB_MULT 1.50–2.00.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        None of the four configurations crossed PF 1.0 at TP=1.5R. All results are sub-breakeven. The exploratory comparison confirmed that M30 is the better execution TF (+0.06 PF advantage over M15 at equivalent pip filter) and 6pip is preferred over 10pip (extra 0.035 PF from 10pip not worth halving the trade sample). The working candidate going forward is H12/M30/6pip with BB_LEN=14, BB_MULT=1.5. These results were preliminary and superseded by the formal S1 final results run below.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested</div>
+      <ul class="bullets">
+        <li>Apply S2 CMO filter (CMO_LEN=11, ARMED_EXPIRY=7 from prior V1 runs) on top of M30/6pip base. Reasonable case that it lifts PF above 1.0.</li>
+        <li>If that fails, consider variable exit (trailing stop, partial take, time-based exit) as the next optimisation axis rather than entry signals.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ENTRY 4: V2 S1 Final -->
+<div id="v2-s1-final" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V2 — Stage 1 Final: BB H12/M30 (Formal Pass)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V2 (H12_M30) · Files: ST S1 LOGIC (BB H12_M15).html · ST S1 Final Results.html</span>
+    </div>
+    <span class="badge badge-passed">PASSED (S1)</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB (wick pierce) · Execution: M30 · Signal: M30 wick pierces H12 BB → first valid reversal bar → entry at bar N+1 open</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Exploration (S1 V2 Comparison)</div>
+      <ul class="bullets">
+        <li>Formal logic document produced (ST S1 LOGIC BB H12_M15.html — note: title says M15 but logic and results are H12/M30).</li>
+        <li>Refined BB parameter sweep: BB_LEN 6–20 step 2, BB_MULT 1.0–2.0 step 0.1 → 165 combinations (narrower, finer grid than exploration runs).</li>
+        <li>5 TP runs: 1.1 / 1.4 / 1.7 / 2.0 / 2.3 R.</li>
+        <li>ATR_MIN_PIPS = 6.0 pips confirmed as floor.</li>
+        <li>ARMED_EXPIRY = 48 M15 bars (~12 hours) — fixed guardrail, not swept.</li>
+        <li>Pass/kill threshold raised: prior exploration was informal. Formal S1 pass = PF ≥ 0.90 visible cluster across majority of TP runs.</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">6–20, step 2 (8 values)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.0–2.0 (inferred, step ~0.1–0.25)</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.1 / 1.4 / 1.7 / 2.0 (4 runs shown)</span></div>
+        <div class="param-row"><span class="param-name">Combos</span><span class="param-val">165 per TP run</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed Parameters</h4>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14 (H12)</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">6.0 pips</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY</span><span class="param-val">48 M15 bars (~12h)</span></div>
+        <div class="param-row"><span class="param-name">ACCOUNT_RISK</span><span class="param-val">100 USD (test)</span></div>
+        <div class="param-row"><span class="param-name">MAX_LOT_CAP</span><span class="param-val">2.75</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Result (from ST S1 Final Results.html)</div>
+      <div class="result-block passed">
+        <strong>Anchor cell: BB_LEN=14, BB_MULT=1.5</strong><br>
+        TP=1.1: PF 0.8896, 2,010 trades &nbsp;|&nbsp; TP=1.4: PF 0.9214, 1,890 trades &nbsp;|&nbsp; TP=1.7: PF 0.9562 ★, 1,777 trades &nbsp;|&nbsp; TP=2.0: PF 0.9366, 1,671 trades<br><br>
+        Primary cluster: BB_LEN 13–16, BB_MULT 1.4–1.6 — broad warm hill in TP=1.4 and TP=1.7, multiple cells above PF=0.88.<br><br>
+        Overfitting risk (rejected): BB_LEN=18, BB_MULT=1.1 — erratic PF across TP runs, monotone TP increase without plateau, isolated with weak neighbours. Do not use.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Locked Parameters → Stage 2</div>
+      <div class="field-value arch">BB_LEN=14 · BB_MULT=1.5 · TP=1.7R · ATR_MIN_PIPS=6.0</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        Stage 1 passed. BB_LEN=14, BB_MULT=1.5 leads the entire sweep at the most reliable TP level (1.7R), sits inside a broad cluster (not a spike), and maintains top-5 ranking across all four TP panels. Performance degrades gracefully at adjacent parameters — no cliff edge. All combinations are sub-breakeven in isolation (PF &lt; 1.0 even at best), confirming S1 alone is not a tradeable signal and that S2 is the correct next step.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from doc)</div>
+      <ul class="bullets">
+        <li>"Move on. S1 is well-characterised: you have a clear dominant cell, a plausible cluster structure, and no ambiguity about which parameters to carry forward."</li>
+        <li>Lock BB_LEN=14, BB_MULT=1.5, TP=1.7 and proceed to CMO period/threshold sweep (Stage 2).</li>
+        <li>Remaining question (whether TP=1.7 advantage holds OOS) answered more efficiently by testing S1+S2 together than by further S1-only sweeps.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ENTRY 5: V2 S2 V1 CMO -->
+<div id="v2-s2v1" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V2 — Stage 2 v1: CMO Gate (H12/M30)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V2 (H12_M30) · Files: ST S2 V1 LOGIC (CMO).html · ST S2 V1 Results (CMO + BB) ___ FAILED.html</span>
+    </div>
+    <span class="badge badge-killed">KILLED</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB · Execution: M30 · Signal: BB wick pierce → 2-part CMO gate (ARM at extreme + FIRE on cross)</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (V2 S1)</div>
+      <ul class="bullets">
+        <li>Direct port of D1/M30 CMO gate logic to H12/M30 architecture.</li>
+        <li>Anchor timeframe changed from PERIOD_D1 to PERIOD_H12 in all iBands/iATR calls.</li>
+        <li>BB_LEN changed from 38 (D1 lock) to 14 (H12 S1 lock). BB_MULT changed from 2.25 to 1.50.</li>
+        <li>ATR_MIN_PIPS retained at 6.0 pips (H12/M30 empirical floor).</li>
+        <li>MAGIC number updated to 20260929. TP sweep values aligned to S1: 1.1 / 1.4 / 1.7 / 2.0.</li>
+        <li>CalcCMO() function unchanged — already operates on PERIOD_M30.</li>
+        <li>CMO_LEN extended to include 9 and 11 (step=2 sweep: 3,5,7,9,11,13) vs prior V1 ({3,5,7,10,14}).</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept (Phase 1)</h4>
+        <div class="param-row"><span class="param-name">CMO_LEN</span><span class="param-val">{3, 5, 7, 9, 11, 13}</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY</span><span class="param-val">5–29, step 2 (13 values)</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.1 / 1.4 / 1.7 / 2.0</span></div>
+        <div class="param-row"><span class="param-name">CMO_THRESH (P1)</span><span class="param-val">10 (fixed)</span></div>
+        <div class="param-row"><span class="param-name">Combos per TP</span><span class="param-val">78 · total 312</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed / Locked Parameters</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">14 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.50 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">6.0 pips</span></div>
+        <div class="param-row"><span class="param-name">MAGIC</span><span class="param-val">20260929</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Result (from FAILED results doc)</div>
+      <div class="result-block killed">
+        <strong>All 312 cells sub-1.0 PF across all 4 TP levels.</strong> PF range: 0.7970–0.9768.<br><br>
+        Best clusters: CMO_LEN=11, ARMED_EXPIRY=9 at TP=1.7 → PF 0.9698, 828 trades. CMO_LEN=11, ARMED_EXPIRY=11 at TP=1.4 → PF 0.9768, 939 trades.<br><br>
+        CMO=11 shows a wide plateau (ARMED=7–27 all ≥0.937 at TP=1.1 and TP=1.4) — genuine directional improvement but not above 1.0.<br><br>
+        S1 baseline: PF 0.9562, 1,777 trades at TP=1.7. CMO at best: PF 0.9698, 828 trades — a 50–60% trade count reduction with only marginal PF lift.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        <div class="kill-quote">"Phase 1 sweep across CMO_LEN × ARMED_EXPIRY returned universally sub-1.0 PF across all four TP values. CMO gate added no meaningful marginal contribution over Stage 1 baseline on the H12/M30 architecture."</div>
+        CMO is a genuine signal (CMO=11 shows real directional improvement), but on H12/M30 it fails to lift PF above 1.0. The 50–60% trade count reduction without sufficient quality improvement is the primary problem. CMO was noted as a candidate for combination with the N_BARS=7 filter (from S2 V2) rather than as a standalone replacement. Stage 2 v1 killed. Development moved to X-Bar Stall Gate (S2 V2).
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from docs)</div>
+      <ul class="bullets">
+        <li>S2 V2: replace CMO with X-Bar Stall Gate (N consecutive M30 bars without new extreme).</li>
+        <li>Future: test CMO_LEN=11 × N_BARS=7 combination together (S2 P2) — hypothesis that CMO catches momentum, N_BARS confirms extension has stopped.</li>
+        <li>Recommended granularity run first: CMO_LEN 9–13 step=1 to confirm whether 11 is true local maximum or step artefact.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>High-risk combos: CMO=9/ARMED=5 at TP=1.7 (PF 0.9709) — single-cell spike with 85-PF-point gap to neighbours. Classic overfit. Rejected.</li>
+        <li>CMO=13/ARMED=5 and CMO=13/ARMED=29: boundary collapse to PF 0.797–0.841. Avoid CMO=13 in S2.</li>
+        <li>Keep ARMED ≥ 7 — CMO=11/ARMED=5 consistently lower than ARMED=7+.</li>
+        <li>TP=2.0 diverges from CMO=11 story — may not belong in CMO strategy at this architecture.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ENTRY 6: V2 S2 V2 X-Bar Stall -->
+<div id="v2-s2v2" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V2 — Stage 2 v2: X-Bar Stall Gate (H12/M30)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V2 (H12_M30) · Files: ST S2 V2 LOGIC (X BARS NO NEW EXT).html · S2 V2 Results/ST S2 V2 Results (X Bars No New Ext).html</span>
+    </div>
+    <span class="badge badge-killed">KILLED</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB · Execution: M30 · Signal: BB wick pierce → N consecutive M30 bars with no new extreme wick → entry at bar N+1 open</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (S2 V1 — CMO)</div>
+      <ul class="bullets">
+        <li>CMO gate entirely removed. Replaced with X-Bar Stall gate: entry fires when N_BARS consecutive M30 bars do not set a new extreme wick.</li>
+        <li>stallCount and SL anchor coupled on the same condition — same bar that resets counter also extends SL anchor.</li>
+        <li>ARMED_EXPIRY changed role: previously fixed 48-bar guardrail. In S2 V2 this is swept but structurally different — expiry and stall counter are the same variable, making ARMED_EXPIRY effectively unreachable if N_BARS &lt; ARMED_EXPIRY.</li>
+        <li>ATR_MIN_PIPS reduced from 6.0 to 4.5 pips — stall gate confirms exhaustion (impulse spent), so tighter floor justified.</li>
+        <li>MAGIC updated to 20260930.</li>
+        <li>Phase 1 sweeps N_BARS × ARMED_EXPIRY × TP simultaneously (3-way, one run).</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept (Phase 1)</h4>
+        <div class="param-row"><span class="param-name">N_BARS</span><span class="param-val">1–15, step 1</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY</span><span class="param-val">5–25, step 2 (11 values)</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.1 / 1.4 / 1.7 / 2.0</span></div>
+        <div class="param-row"><span class="param-name">Combos</span><span class="param-val">~660 total</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed / Locked Parameters</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">14 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.50 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">4.5 pips (↓ from 6.0)</span></div>
+        <div class="param-row"><span class="param-name">MAGIC</span><span class="param-val">20260930</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Result (from ST S2 V2 Results (X Bars No New Ext).html)</div>
+      <div class="result-block killed">
+        <strong>All 315 cells below PF 1.0.</strong> Best cell: N_BARS=7, TP=1.85 → PF 0.9743, 1,085 trades.<br><br>
+        S1 reference (N_BARS=1 ≈ no filter, TP=1.70): PF 0.9331, 1,939 trades.<br><br>
+        N_BARS=7 is the dominant row — 17 of 21 TP values exceed PF 0.93. Wide smooth cluster, not a spike.<br><br>
+        N_BARS=3,4: dead zones (PF 0.877/0.861). N_BARS=10–15: fading, liquidity starvation. Sweet spot for TP: 1.65–1.90.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        <div class="kill-quote">"All 315 cells sit below PF 1.0 — the 'X Bars No New Extension' filter adds no edge over the baseline strategy as tested in IS 2015–2024."</div>
+        Stage 2 v2 killed. The stall gate was noted as conceptually misaligned with mean reversion — a stall bar looks identical whether it precedes a genuine reversal or a pause within a continuing directional move. No energy content in bar counting alone. N_BARS=7 (hypothesis: 3.5 days cooling off) stood out but remained sub-1.0. Killed. Development moved to ATR Contraction gate (S2 V3).
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from ST S2 V2 Results (X Bars No New Ext).html)</div>
+      <ul class="bullets">
+        <li>S2 P2: backtest CMO_LEN=11 × N_BARS=7 combination (fixed ARMED_EXPIRY=9), scan across TP_R_MULT — hypothesis of additive edge between the two signals.</li>
+        <li>S2 V3: ATR Contraction gate as the standalone replacement.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>N_BARS ≥ ARMED_EXPIRY combinations are structurally unreachable (stall cannot fire before ARMED expires) — they score 0 in optimiser but are logical impossibilities, not poor performers.</li>
+        <li>N_BARS=7 overlaps structurally with CMO=11 from S2 V1 — both measuring momentum cooling over similar lookbacks from different angles (oscillator vs raw bar pattern).</li>
+        <li>Low TP additional sweep (TP 0.5–1.25R) also run — results noted as uniformly negative: "0 of 484 cells reach PF ≥ 1.0." Low TP definitively dead. Best cell at low TP: BB_LEN=23, BB_MULT=2.2 at PF ~0.91–0.93 with ~570 trades — still sub-1.0.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ENTRY 7: V2 S2 V3 ATR Contraction -->
+<div id="v2-s2v3" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V2 — Stage 2 v3: ATR Contraction Gate (H12/M30)
+      <span class="folder-tag">Folder: ARCHIVED AUDUSD V2 (H12_M30) · Files: ST S2 V3 LOGIC (ATR).html · [No results doc found]</span>
+    </div>
+    <span class="badge badge-pending">PENDING — LOGIC DOC ONLY, NO RESULTS</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB · Execution: M30 · Signal: BB wick pierce → non-extreme bar + M30 ATR ≤ ATR_PCTILE × g_atrRef (ATR at pierce)</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (S2 V2 — X-Bar Stall)</div>
+      <ul class="bullets">
+        <li>Entry trigger changed from "N consecutive non-extreme bars" to dual condition: non-extreme bar AND current M30 ATR ≤ ATR_PCTILE × g_atrRef.</li>
+        <li>g_atrRef: M30 ATR captured once at IDLE→ARMED (pierce bar, position 1). Never updated on subsequent new extremes — always pinned to original pierce event.</li>
+        <li>g_barCount role simplified: ARMED_EXPIRY clock only (no longer dual-purpose stall counter).</li>
+        <li>ARMED_EXPIRY now genuinely reachable — third path exists: price stops making new extremes but ATR never contracts enough to fire entry. Swept rather than fixed.</li>
+        <li>Two separate ATR handles: g_hATR (H12 ATR, SL calculation, unchanged) and g_hSigATR (M30 ATR, signal only, new).</li>
+        <li>ATR_MIN_PIPS remains 4.5 pips (carried from S2 V2).</li>
+        <li>MAGIC updated to 20261001.</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept</h4>
+        <div class="param-row"><span class="param-name">SIG_ATR_LEN (P1)</span><span class="param-val">{3, 5, 7, 10, 14}</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY (P1)</span><span class="param-val">12–72, step 12 (6 values)</span></div>
+        <div class="param-row"><span class="param-name">ATR_PCTILE (P2)</span><span class="param-val">{0.50, 0.60, 0.70, 0.80, 0.90}</span></div>
+        <div class="param-row"><span class="param-name">TP_R_MULT</span><span class="param-val">1.1 / 1.4 / 1.7 / 2.0 (4 runs)</span></div>
+        <div class="param-row"><span class="param-name">Combos (P1)</span><span class="param-val">30 per TP run × 4 = 120 total</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed / Locked Parameters</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">14 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.50 (locked S1)</span></div>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14 (H12, SL buffer)</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.15</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">4.5 pips</span></div>
+        <div class="param-row"><span class="param-name">ATR_PCTILE (P1)</span><span class="param-val">0.70 (fixed)</span></div>
+        <div class="param-row"><span class="param-name">MAGIC</span><span class="param-val">20261001</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Result</div>
+      <div class="result-block pending">
+        No results document found. This was the last archived V2 logic document. It is unclear whether the ATR contraction sweep was run before the architecture was retired and development shifted to V3 (H12/M15).
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Pass / Kill Criteria (from Logic doc)</div>
+      <ul class="bullets">
+        <li>PASS: PF ≥ 1.20 — lock ATR contraction params, proceed to Stage 3.</li>
+        <li>HOLD: 1.10–1.20 — review trade count and cluster quality.</li>
+        <li>KILL: PF &lt; 1.10 — ATR contraction does not add sufficient value.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        STATUS UNKNOWN — no results document found for this stage. The logic document was prepared 30 Sep 2026. The V2 folder is marked as archived. It is possible the ATR contraction sweep was run but results were not saved to the folder, or that the architecture was retired before the sweep was completed. The existence of V3 (H12/M15) suggests the entire V2 (H12/M30) direction was eventually abandoned.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>Logic doc explicitly states: "Stage 2 v1 (CMO) and Stage 2 v2 (Stall Gate) have both been killed. ATR contraction is Stage 2 v3 and the last planned gate signal in this architecture before a broader strategy reassessment. If this also fails, the priority is to understand why the H12/M30 BB-pierce base does not benefit from momentum gating, rather than immediately generating a v4."</li>
+        <li>Key design rationale: ATR contraction measures energy decay directly (time is a weak proxy; energy is a direct measurement). Ratio-to-pierce approach (ATR_PCTILE × g_atrRef) normalises for regime volatility.</li>
+        <li>Two ATR naming distinction is critical — do not confuse g_hATR (H12, SL) and g_hSigATR (M30, signal).</li>
+        <li>g_atrRef = 0.0 guard required on indicator warmup at IS period start.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- ==== V3: H12/M15 ==== -->
+<div class="section-divider">AUDUSD V3 (H12/M15) — ACTIVE DEVELOPMENT</div>
+
+<!-- ENTRY 8: V3 S1 Logic + Results -->
+<div id="v3-s1" class="entry">
+  <div class="entry-header">
+    <div class="entry-title">
+      V3 — Stage 1 Reworked: BB Close-Pierce (H12/M15)
+      <span class="folder-tag">Folder: AUDUSD V3 (H12_M15) · Files: ST S1 V1 LOGIC (BB).html · ST S1 V1 RESULTS (Low TP).html</span>
+    </div>
+    <span class="badge badge-killed">KILLED (IS sub-1.0 across all params)</span>
+  </div>
+  <div class="entry-body">
+
+    <div class="field">
+      <div class="field-label">Architecture</div>
+      <div class="field-value arch">Anchor: H12 BB (close-pierce, not wick) · Execution: M15 · Signal: M15 bar fully closes beyond H12 BB → 3 consecutive M15 reversal bars → entry at bar N+1 open · TP at H12 BB sigma level</div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">What Changed From Prior (V2 H12/M30 architecture)</div>
+      <ul class="bullets">
+        <li><strong>Execution TF: M30 → M15.</strong> More signal resolution without pure noise territory.</li>
+        <li><strong>Pierce definition: wick-pierce → M15 bar must fully close beyond H12 BB band.</strong> Eliminates intrabar excursions as false arms. Prior wick-pierce allowed temporary spike-and-pull-back without settlement.</li>
+        <li><strong>Entry confirmation: 1 reversal bar → 3 consecutive M15 reversal bars.</strong> Counter resets on any adverse bar or new extreme. Filters single-bar fakeouts and two-bar dead-cat bounces. 45 minutes of confirmed directional movement.</li>
+        <li><strong>TP logic: Fixed R multiple → TP at H12 1σ-band level</strong> (TP_SIGMA_TARGET × σ from midline), captured statically at entry. Grounds exit in same BB structure as trigger.</li>
+        <li><strong>S1 pass threshold lowered: PF ≥ 1.20 → PF &gt; 1.00.</strong> "A gate cannot manufacture positive expectancy from a negative base. Stage 1 must confirm edge before any confirmation layer is added."</li>
+        <li><strong>ATR parameters no longer swept in S1.</strong> Fixed at proven defaults. Reduces phases and overfitting risk.</li>
+        <li>MAGIC: 20261003. Prepared: October 2026.</li>
+      </ul>
+    </div>
+
+    <div class="params-grid">
+      <div class="param-box">
+        <h4>Parameters Swept (Phase 1)</h4>
+        <div class="param-row"><span class="param-name">BB_LEN</span><span class="param-val">15–25, step 2 (6 values)</span></div>
+        <div class="param-row"><span class="param-name">BB_MULT</span><span class="param-val">1.50–2.50, step 0.25 (5 values)</span></div>
+        <div class="param-row"><span class="param-name">TP_SIGMA_TARGET</span><span class="param-val">0.50 / 0.75 / 1.00 / 1.25 (4 runs)</span></div>
+        <div class="param-row"><span class="param-name">Combos per run</span><span class="param-val">30 · 120 total</span></div>
+      </div>
+      <div class="param-box">
+        <h4>Fixed Parameters</h4>
+        <div class="param-row"><span class="param-name">N_CONFIRM_BARS</span><span class="param-val">3 (fixed for S1)</span></div>
+        <div class="param-row"><span class="param-name">ARMED_EXPIRY</span><span class="param-val">10 M15 bars (~2.5h)</span></div>
+        <div class="param-row"><span class="param-name">ATR_LEN</span><span class="param-val">14 (H12)</span></div>
+        <div class="param-row"><span class="param-name">ATR_MULT</span><span class="param-val">0.25</span></div>
+        <div class="param-row"><span class="param-name">ATR_MIN_PIPS</span><span class="param-val">6.0 pips</span></div>
+        <div class="param-row"><span class="param-name">MAGIC</span><span class="param-val">20261003</span></div>
+      </div>
+    </div>
+
+    <div class="sep"></div>
+
+    <div class="field">
+      <div class="field-label">Best Results (from Low TP results doc — H12/M30 noted, may be mislabelled)</div>
+      <div class="result-block killed">
+        <strong>0 of 484 cells reach PF ≥ 1.0</strong> across the low-TP range (0.50–1.25R tested). Range: uniformly negative.<br><br>
+        Best cell: BB_LEN=23, BB_MULT=2.2 at TP=0.75 and TP=1.00 → PF ~0.91–0.93, ~570 trades. Very wide bands (extreme selectivity), still sub-1.0.<br><br>
+        Note: The results doc title references "H12/M30" and TP range 0.50–1.25R. It is possible this results doc covers both the V2 low-TP sweep and V3 S1, or covers V2 only. The file is in the V3 folder suggesting it may be the V3 S1 result, but the architecture label warrants caution.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Pass / Kill Criteria (from Logic doc)</div>
+      <ul class="bullets">
+        <li>PASS: best PF &gt; 1.00, stable plateau across BB params, min 50 trades — proceed to S2 signal stacking.</li>
+        <li>MARGINAL: best PF 0.92–1.00, improvement over prior 0.95 baseline — one further implementation tweak justified (e.g. require 2 consecutive H12 closes beyond band). Re-test once only.</li>
+        <li>KILL (threshold): best PF ≤ 0.95 across all params, no improvement over prior attempt — BB close-pierce implementation concept is the problem.</li>
+        <li>KILL (cliff-edge): best PF from one combo in isolation, surrounded by sub-1.0 — no stable plateau. Kill regardless of PF.</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Verdict</div>
+      <div class="verdict-box">
+        <div class="kill-quote">"Low TP is dead. Don't revisit it. Focus S2 P2 on the TP=1.4–2.0R zone with combined CMO+N_BARS filters, or pivot to exit logic as the next optimisation axis rather than entry signals." (from results doc)</div>
+        Stage 1 V3 killed on the tested TP range. Zero cells cleared PF 1.0 at TP=0.5–1.25R. The rationale for failure is structural: spread destruction at small TPs, mean-reversion consolidation before snap-back, and signal/noise amplification at M15 execution on small targets. The logic doc working hypothesis was that prior H12/M30 issues were implementation problems (wick pierce, single-bar entry, arbitrary fixed TP) — this rework addressed all three. The results suggest the BB close-pierce approach itself may still have issues, or that the TP range tested was inappropriate. The results doc's recommendation to test TP=1.4–2.0R with combined CMO+N_BARS filters may indicate further testing was planned.
+      </div>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Next Steps Suggested (from results doc)</div>
+      <ul class="bullets">
+        <li>"Focus S2 P2 on the TP=1.4–2.0R zone with combined CMO+N_BARS filters."</li>
+        <li>"Alternatively: the issue is not entry filter — it is exit logic. A fixed-R TP at all tested levels still loses IS. Variable exit (trailing stop, partial take, time-based exit) may be the real unlock."</li>
+      </ul>
+    </div>
+
+    <div class="field">
+      <div class="field-label">Notes</div>
+      <ul class="bullets">
+        <li>Kill escalation defined in Logic doc: if BB close-pierce fails → test alternative extreme identifier on same H12/M15 architecture (Donchian N-bar highest/lowest, ATR-distance from EMA, fractal-based). If multiple identifiers fail → H8/M15 candidate. If H8/M15 also fails → full strategy concept review.</li>
+        <li>N_CONFIRM_BARS=3 is a pragmatic default, not an optimised value. Purpose of S2/S3 signals is to replace this blunt mechanism with informed entry conditions.</li>
+        <li>TP_SIGMA_TARGET must be &lt; BB_MULT or TP is at/beyond the outer band — invalid.</li>
+        <li>g_tpPrice captured and locked at the exact moment 3rd consecutive M15 bar fires entry. Does not update for life of trade.</li>
+        <li>ARMED_EXPIRY semantics: timer increments once per M15 bar, resets to 0 on new extreme. 10-bar limit from last extreme, not from first arming.</li>
+        <li>Results doc ambiguity: title says "H12/M30" but file is in V3 (H12/M15) folder. The TP range tested (0.50–1.25R) matches V3 Logic doc's TP_SIGMA_TARGET runs (0.50/0.75/1.00/1.25). Most likely this is the V3 S1 results with an imprecise title, but cannot be confirmed with certainty.</li>
+      </ul>
+    </div>
+
+  </div>
+</div>
+
+
+<!-- Footer -->
+<div style="margin-top: 48px; padding: 20px 22px; background: var(--surface); border: 1px solid var(--border); border-radius: 10px; color: var(--muted); font-size: 12px;">
+  <strong style="color: var(--text);">Document summary</strong><br><br>
+  Total files parsed: 21 HTML documents across 3 folders.<br>
+  Strategy entries extracted: 8 (1 global framework + 7 versioned entries).<br>
+  Architectures covered: D1/M30 (V1, archived) → H12/M30 (V2, archived) → H12/M15 (V3, active/most recent).<br>
+  IS period consistent across all: 01 Jan 2015 – 31 Dec 2024. OOS: 01 Jan 2025 → present (sealed throughout).<br><br>
+  <strong>As-of summary:</strong> Two full architecture generations archived. The D1/M30 architecture passed S1 and S2 IS optimisation but was retired for insufficient trade frequency. The H12/M30 architecture passed S1 but failed 2–3 consecutive S2 gate attempts (CMO killed, X-Bar Stall killed, ATR Contraction — no results found). V3 (H12/M15) reworked S1 from scratch with stricter pierce definition and confirmed-entry logic, but the tested TP range (low-TP sweep) returned zero cells above PF 1.0. No strategy has yet reached OOS validation.
+</div>
+
+</body>
+</html>

@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width,initial-scale=1"/>
+<title>MR+ME · S2 V2 Pre-Production — CMO Signal Test</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap"/>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0d0f14;
+  color: #c8cad8;
+  font-family: 'IBM Plex Sans', system-ui, sans-serif;
+  font-size: 13.5px;
+  line-height: 1.65;
+  padding: 40px 36px 64px;
+  max-width: 960px;
+  margin: 0 auto;
+}
+
+/* ── Typography ─────────────────────────────────────────────── */
+h1 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 20px;
+  font-weight: 600;
+  color: #e8e8ec;
+  letter-spacing: 0.3px;
+}
+h2 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #00d4a1;
+  text-transform: uppercase;
+  letter-spacing: 1.8px;
+  margin: 36px 0 14px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid #1e2438;
+}
+h3 {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12px;
+  font-weight: 600;
+  color: #a0a8c0;
+  margin: 20px 0 8px;
+  letter-spacing: 0.5px;
+}
+p { margin-bottom: 10px; }
+p:last-child { margin-bottom: 0; }
+
+/* ── Page header ─────────────────────────────────────────────── */
+.page-header {
+  border-left: 3px solid #00d4a1;
+  padding-left: 16px;
+  margin-bottom: 32px;
+}
+.page-header .sub {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  color: #5a6278;
+  margin-top: 5px;
+  line-height: 1.7;
+}
+
+/* ── Context chip row ────────────────────────────────────────── */
+.chip-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 28px;
+}
+.chip {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  padding: 4px 10px;
+  border-radius: 3px;
+  border: 1px solid #2a304a;
+  background: #161a24;
+  color: #8891a8;
+}
+.chip.locked { border-color: #00d4a1; color: #00d4a1; }
+.chip.warn   { border-color: #f5c842; color: #f5c842; }
+.chip.dead   { border-color: #e05050; color: #e05050; }
+
+/* ── Prose sections ──────────────────────────────────────────── */
+.section { margin-bottom: 8px; }
+
+/* ── Callout boxes ───────────────────────────────────────────── */
+.callout {
+  background: #161a24;
+  border: 1px solid #2a304a;
+  border-left: 3px solid #f5c842;
+  padding: 14px 16px;
+  border-radius: 4px;
+  margin: 14px 0;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  line-height: 1.65;
+  color: #c8cad8;
+}
+.callout strong { color: #f5c842; }
+.callout.teal { border-left-color: #00d4a1; }
+.callout.teal strong { color: #00d4a1; }
+.callout.red { border-left-color: #e05050; }
+.callout.red strong { color: #e05050; }
+
+/* ── Inline code ─────────────────────────────────────────────── */
+code {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11px;
+  background: #1e2438;
+  color: #a0c8f8;
+  padding: 1px 5px;
+  border-radius: 3px;
+}
+
+/* ── Two-column param table ──────────────────────────────────── */
+.param-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 11.5px;
+  margin: 12px 0;
+}
+.param-table th {
+  text-align: left;
+  color: #5a6278;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  padding: 5px 10px;
+  border-bottom: 1px solid #2a304a;
+}
+.param-table td {
+  padding: 6px 10px;
+  border-bottom: 1px solid #161a24;
+  color: #c8cad8;
+  vertical-align: top;
+}
+.param-table td:first-child { color: #a0c8f8; }
+.param-table td.locked-val { color: #00d4a1; }
+.param-table td.swept-val  { color: #f5c842; }
+.param-table td.fixed-val  { color: #8891a8; }
+.param-table tr:last-child td { border-bottom: none; }
+
+/* ── FSM diagram ─────────────────────────────────────────────── */
+.fsm-wrap {
+  background: #0f111a;
+  border: 1px solid #1e2438;
+  border-radius: 6px;
+  padding: 24px 20px 20px;
+  margin: 14px 0;
+  overflow-x: auto;
+}
+
+/* ── Phase cards ─────────────────────────────────────────────── */
+.phase-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 14px;
+  margin: 14px 0;
+}
+@media (max-width: 640px) { .phase-grid { grid-template-columns: 1fr; } }
+.phase-card {
+  background: #0f111a;
+  border: 1px solid #1e2438;
+  border-radius: 6px;
+  padding: 16px;
+}
+.phase-card .phase-num {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10px;
+  color: #00d4a1;
+  letter-spacing: 1.5px;
+  text-transform: uppercase;
+  margin-bottom: 6px;
+}
+.phase-card .phase-title {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 12.5px;
+  color: #e8e8ec;
+  font-weight: 600;
+  margin-bottom: 10px;
+}
+.phase-card .phase-body {
+  font-size: 12px;
+  color: #8891a8;
+  line-height: 1.6;
+}
+.phase-card .phase-body strong { color: #c8cad8; }
+
+/* ── Cons list ───────────────────────────────────────────────── */
+.cons-list {
+  list-style: none;
+  margin: 10px 0;
+}
+.cons-list li {
+  padding: 8px 0 8px 20px;
+  border-bottom: 1px solid #161a24;
+  position: relative;
+  font-size: 13px;
+  line-height: 1.6;
+}
+.cons-list li::before {
+  content: '⚠';
+  position: absolute;
+  left: 0;
+  color: #f5c842;
+  font-size: 10px;
+  top: 10px;
+}
+.cons-list li:last-child { border-bottom: none; }
+.cons-list li strong { color: #f0c060; }
+
+/* ── Threshold note ──────────────────────────────────────────── */
+.footer-note {
+  font-family: 'IBM Plex Mono', monospace;
+  font-size: 10.5px;
+  color: #3d4460;
+  margin-top: 40px;
+  padding-top: 16px;
+  border-top: 1px solid #1e2438;
+  line-height: 1.8;
+}
+</style>
+</head>
+<body>
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- PAGE HEADER                                                  -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<div class="page-header">
+  <h1>MR+ME · Stage 2 Signal Test — Version 2</h1>
+  <div class="sub">
+    CMO Replacement — Chande Momentum Oscillator as Reversal Gate<br/>
+    AUDUSD M5 · IS: 2021.01.01 – 2025.06.30 · OOS: 2025.07.01 → present<br/>
+    Produced: 2026-09-12
+  </div>
+</div>
+
+<!-- Context chips -->
+<div class="chip-row">
+  <span class="chip locked">BB_LEN = 34 [LOCKED]</span>
+  <span class="chip locked">BB_MULT = 2.5 [LOCKED]</span>
+  <span class="chip locked">ATR_LEN = 14 [LOCKED]</span>
+  <span class="chip locked">ATR_MULT = 0.15 [LOCKED]</span>
+  <span class="chip warn">ATR_MIN_PIPS = 5.0 [S2 FLOOR]</span>
+  <span class="chip dead">VD Absorption [KILLED — S2 V1]</span>
+  <span class="chip">MAGIC = 20250603</span>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 1 — WHAT S2 V2 MEASURES                            -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>1 · What S2 V2 Measures</h2>
+<div class="section">
+  <p>Stage 2 Version 1 tested Volume Delta absorption as a second signal gate sitting between the H1 BB pierce and entry. The VD layer proved net destructive: peak PF across all 156 combinations per document was 0.9096 — below the S1 baseline of 0.976 with no gate at all. VD was killed.</p>
+  <p>S2 V2 replaces VD with the Chande Momentum Oscillator (CMO). Rather than searching for a separate exhaustion proxy, CMO is used directly as a reversal confirmation gate, collapsing the original 3-step thesis into 2 steps: <strong>price at a statistical extreme</strong> → <strong>momentum proving it is moving back</strong>. This is viable because CMO's arithmetic simultaneously encodes deceleration of the original thrust and emergence of counter-direction movement in a single reading.</p>
+
+  <div class="callout teal">
+    <strong>Rationale for CMO:</strong> The full baseline script achieved PF &gt; 1.5 using CMO as the final gate — even while carrying VD drag. Removing VD and bringing CMO forward as the sole signal layer is expected to produce a cleaner, stronger result than either the S1 baseline or S2 V1.
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 2 — CMO MECHANICS                                   -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>2 · CMO Mechanics</h2>
+<div class="section">
+  <p>Over <code>CMO_LEN</code> M5 bars, CMO sums the absolute close-to-close up moves and down moves separately:</p>
+
+  <div class="callout">
+    <strong>CMO = 100 × (sumUp − sumDown) / (sumUp + sumDown)</strong><br/><br/>
+    Range: −100 to +100.<br/>
+    +100 = all movement over the period was upward (pure upward momentum).<br/>
+    −100 = all movement over the period was downward (pure downward momentum).<br/>
+    0 = equal up and down movement; no net directional bias.
+  </div>
+
+  <p>CMO is a normalised net directional distance — it measures how much of total price travel went in one direction, not price level or rate of change. After a bearish BB pierce, CMO will be deeply negative (downward momentum dominated). As the reversal builds and upward bars accumulate, CMO rises toward zero and beyond. A cross through <code>+CMO_THRESH</code> signals that net upward momentum has reached a conviction threshold and entry is warranted.</p>
+
+  <h3>2-Part Gate Logic</h3>
+  <p>A single CMO cross from any reading would fire too easily. The implementation uses a 2-part gate to ensure the original directional momentum was genuinely present before any reversal signal is accepted:</p>
+
+  <div class="callout">
+    <strong>Bull setup (price pierced lower BB):</strong><br/>
+    Gate arm: CMO &lt; −CMO_THRESH → <code>primedGate = true</code> (downward momentum confirmed)<br/>
+    Gate fire: prevCMO &lt; +CMO_THRESH AND currCMO ≥ +CMO_THRESH → ENTRY SIGNAL<br/><br/>
+    <strong>Bear setup (price pierced upper BB):</strong><br/>
+    Gate arm: CMO &gt; +CMO_THRESH → <code>primedGate = true</code> (upward momentum confirmed)<br/>
+    Gate fire: prevCMO &gt; −CMO_THRESH AND currCMO ≤ −CMO_THRESH → ENTRY SIGNAL<br/><br/>
+    The gate can arm and fire across non-consecutive bars. After arming, CMO may travel anywhere before eventually crossing the fire threshold. The gate resets on a new extreme (walk-and-stay).
+  </div>
+
+  <p><strong>Example sequence (bull setup, THRESH = 10):</strong> CMO reads −18 (gate arms), then −9, −2, +4, +11 (gate fires on this bar). Entry at the open of the next M5 bar.</p>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 3 — FSM ARCHITECTURE                                -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>3 · FSM Architecture</h2>
+<div class="section">
+  <p>Three states: <code>IDLE (0)</code>, <code>ARMED (1)</code>, <code>LOCKED (3)</code>. No PRIMED state in S2 — the 2-part CMO gate lives entirely within ARMED. LOCKED is reached two ways: via a CMO entry signal (trade open) or via ARMED_EXPIRY (no trade, cooldown). The same LOCKED → IDLE exit condition handles both.</p>
+
+  <div class="fsm-wrap">
+    <svg viewBox="0 0 820 320" width="100%" xmlns="http://www.w3.org/2000/svg" style="font-family:'IBM Plex Mono',monospace;max-width:820px;display:block;margin:0 auto;">
+
+      <!-- State boxes -->
+      <!-- IDLE -->
+      <rect x="30" y="120" width="130" height="56" rx="5" fill="#0d0f14" stroke="#3b82f6" stroke-width="1.5"/>
+      <text x="95" y="143" text-anchor="middle" font-size="13" font-weight="600" fill="#3b82f6">IDLE</text>
+      <text x="95" y="160" text-anchor="middle" font-size="9.5" fill="#5a6278">STATE = 0</text>
+      <text x="95" y="172" text-anchor="middle" font-size="9" fill="#3a4460">Monitoring</text>
+
+      <!-- ARMED -->
+      <rect x="330" y="120" width="160" height="56" rx="5" fill="#0d0f14" stroke="#f5c842" stroke-width="1.5"/>
+      <text x="410" y="143" text-anchor="middle" font-size="13" font-weight="600" fill="#f5c842">ARMED</text>
+      <text x="410" y="160" text-anchor="middle" font-size="9.5" fill="#5a6278">STATE = 1</text>
+      <text x="410" y="172" text-anchor="middle" font-size="9" fill="#3a4460">Gate + Timer active</text>
+
+      <!-- LOCKED -->
+      <rect x="640" y="120" width="150" height="56" rx="5" fill="#0d0f14" stroke="#00d4a1" stroke-width="1.5"/>
+      <text x="715" y="143" text-anchor="middle" font-size="13" font-weight="600" fill="#00d4a1">LOCKED</text>
+      <text x="715" y="160" text-anchor="middle" font-size="9.5" fill="#5a6278">STATE = 3</text>
+      <text x="715" y="172" text-anchor="middle" font-size="9" fill="#3a4460">Trade active / cooldown</text>
+
+      <!-- IDLE → ARMED arrow -->
+      <line x1="160" y1="148" x2="328" y2="148" stroke="#5a6278" stroke-width="1.2" marker-end="url(#arr)"/>
+      <text x="244" y="136" text-anchor="middle" font-size="9" fill="#8891a8">BB pierce</text>
+      <text x="244" y="148" text-anchor="middle" font-size="8.5" fill="#5a6278">(barLow &lt; H1 lower</text>
+      <text x="244" y="159" text-anchor="middle" font-size="8.5" fill="#5a6278"> or barHigh &gt; H1 upper)</text>
+
+      <!-- ARMED → LOCKED arrow (CMO gate fires) -->
+      <line x1="490" y1="140" x2="638" y2="140" stroke="#00d4a1" stroke-width="1.2" marker-end="url(#arr-teal)"/>
+      <text x="564" y="128" text-anchor="middle" font-size="9" fill="#00d4a1">CMO gate fires</text>
+      <text x="564" y="140" text-anchor="middle" font-size="8.5" fill="#5a6278">entry at N+1 open</text>
+
+      <!-- ARMED → LOCKED arrow (expiry, below) -->
+      <path d="M 410 176 Q 410 230 564 230 Q 640 230 640 176" stroke="#e05050" stroke-width="1" fill="none" stroke-dasharray="4 3" marker-end="url(#arr-red)"/>
+      <text x="530" y="248" text-anchor="middle" font-size="9" fill="#e05050">ARMED_EXPIRY exceeded</text>
+      <text x="530" y="260" text-anchor="middle" font-size="8.5" fill="#5a6278">(no trade — cooldown)</text>
+
+      <!-- LOCKED → IDLE arrow (below, returning) -->
+      <path d="M 715 176 Q 715 290 410 290 Q 160 290 95 290 L 95 176" stroke="#5a6278" stroke-width="1" fill="none" marker-end="url(#arr)"/>
+      <text x="400" y="308" text-anchor="middle" font-size="9" fill="#8891a8">no active trade AND price inside H1 BB bands</text>
+
+      <!-- Walk-and-stay self-loop on ARMED -->
+      <path d="M 380 120 Q 340 60 410 60 Q 480 60 440 120" stroke="#f5c842" stroke-width="1" fill="none" stroke-dasharray="3 3" marker-end="url(#arr-warn)"/>
+      <text x="410" y="44" text-anchor="middle" font-size="9" fill="#f5c842">new extreme →</text>
+      <text x="410" y="55" text-anchor="middle" font-size="8.5" fill="#8891a8">update slAnchor, reset barCount, reset gate</text>
+
+      <!-- Arrow markers -->
+      <defs>
+        <marker id="arr" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#5a6278"/>
+        </marker>
+        <marker id="arr-teal" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#00d4a1"/>
+        </marker>
+        <marker id="arr-warn" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#f5c842"/>
+        </marker>
+        <marker id="arr-red" markerWidth="7" markerHeight="7" refX="6" refY="3.5" orient="auto">
+          <path d="M0,0 L7,3.5 L0,7 Z" fill="#e05050"/>
+        </marker>
+      </defs>
+    </svg>
+  </div>
+
+  <h3>Transition Detail</h3>
+
+  <div class="callout">
+    <strong>IDLE → ARMED</strong><br/>
+    H1 BB pierce on closed M5 bar: barLow &lt; H1 lower band (bull) or barHigh &gt; H1 upper band (bear). Sets <code>slAnchor</code>, locks direction, resets <code>barCount = 0</code>, resets <code>primedGate = false</code>.
+  </div>
+
+  <div class="callout">
+    <strong>ARMED — per-bar priority order</strong><br/>
+    1. New extreme formed → update <code>slAnchor</code>, reset <code>barCount = 0</code>, reset <code>primedGate = false</code>, stay ARMED<br/>
+    2. Gate arm (if not yet armed): CMO below −THRESH (bull) or above +THRESH (bear) → <code>primedGate = true</code>, stay ARMED<br/>
+    3. Gate fire (if armed): CMO cross through +THRESH (bull) or −THRESH (bear) → <strong>transition to LOCKED, entry at next bar open</strong><br/>
+    4. Expiry: <code>barCount ≥ ARMED_EXPIRY</code> → <strong>transition to LOCKED (no trade — cooldown)</strong><br/>
+    5. Default: <code>barCount++</code>, stay ARMED
+  </div>
+
+  <div class="callout">
+    <strong>LOCKED → IDLE</strong><br/>
+    No active position AND price back inside H1 BB bands (barHigh &lt; H1 upper AND barLow &gt; H1 lower on the current M5 bar). Applies whether LOCKED was entered via CMO entry or ARMED expiry.
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 4 — PARAMETERS                                      -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>4 · Parameters Entering S2 V2</h2>
+
+<table class="param-table">
+  <thead>
+    <tr>
+      <th>Parameter</th>
+      <th>Default</th>
+      <th>Status</th>
+      <th>Notes</th>
+    </tr>
+  </thead>
+  <tbody>
+    <tr>
+      <td>BB_LEN</td>
+      <td class="locked-val">34</td>
+      <td>LOCKED (S1)</td>
+      <td>H1 Bollinger Band period</td>
+    </tr>
+    <tr>
+      <td>BB_MULT</td>
+      <td class="locked-val">2.5</td>
+      <td>LOCKED (S1 + S2 V1 sensitivity)</td>
+      <td>BB×2.6 delta was &lt;0.05 PF — conservative choice locked</td>
+    </tr>
+    <tr>
+      <td>ATR_LEN</td>
+      <td class="locked-val">14</td>
+      <td>LOCKED (S1)</td>
+      <td>ATR period for SL sizing</td>
+    </tr>
+    <tr>
+      <td>ATR_MULT</td>
+      <td class="locked-val">0.15</td>
+      <td>LOCKED (S1)</td>
+      <td>ATR multiplier applied to SL distance</td>
+    </tr>
+    <tr>
+      <td>ATR_MIN_PIPS</td>
+      <td class="fixed-val">5.0</td>
+      <td>FIXED (S2 floor)</td>
+      <td>SL minimum pip floor. S1 was 10.0. Will reduce further at S3.</td>
+    </tr>
+    <tr>
+      <td>CMO_LEN</td>
+      <td class="swept-val">5</td>
+      <td>SWEPT Phase 1</td>
+      <td>M5 bars used to calculate CMO. Values: {3, 5, 7, 10, 14}</td>
+    </tr>
+    <tr>
+      <td>CMO_THRESH</td>
+      <td class="swept-val">10</td>
+      <td>FIXED Phase 1, SWEPT Phase 2</td>
+      <td>Symmetric gate threshold. Raised from old default of 5 — without the VD pre-filter, a lower threshold fires too easily.</td>
+    </tr>
+    <tr>
+      <td>ARMED_EXPIRY</td>
+      <td class="swept-val">15</td>
+      <td>SWEPT Phase 1</td>
+      <td>Max M5 bars before ARMED times out. Range: 5–30 step 1.</td>
+    </tr>
+    <tr>
+      <td>TP_R_MULT</td>
+      <td class="swept-val">1.5</td>
+      <td>SWEPT (discrete then fine)</td>
+      <td>Discrete: {1.1, 1.5, 2.0, 2.5}. Fine sweep in Phase 3.</td>
+    </tr>
+    <tr>
+      <td>ACCOUNT_RISK</td>
+      <td class="fixed-val">100.0</td>
+      <td>FIXED</td>
+      <td>Fixed notional risk per trade for tester</td>
+    </tr>
+    <tr>
+      <td>MAX_LOT_CAP</td>
+      <td class="fixed-val">2.75</td>
+      <td>FIXED</td>
+      <td>Lot size cap</td>
+    </tr>
+    <tr>
+      <td>MAGIC</td>
+      <td class="fixed-val">20250603</td>
+      <td>FIXED</td>
+      <td>Updated from S2 V1 (20250602)</td>
+    </tr>
+  </tbody>
+</table>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 5 — OPTIMIZATION SEQUENCE                           -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>5 · Optimization Sequence</h2>
+
+<div class="phase-grid">
+  <div class="phase-card">
+    <div class="phase-num">Phase 1</div>
+    <div class="phase-title">CMO_LEN × ARMED_EXPIRY sweep</div>
+    <div class="phase-body">
+      <strong>Sweep:</strong> CMO_LEN {3, 5, 7, 10, 14} × ARMED_EXPIRY {5–30 step 1}<br/>
+      <strong>Fixed:</strong> CMO_THRESH = 10, BB_MULT = 2.5<br/>
+      <strong>TP documents:</strong> 1.1R / 1.5R / 2.0R / 2.5R → 4 documents<br/>
+      <strong>Combinations per doc:</strong> 5 × 26 = 130<br/>
+      <strong>Output:</strong> Heatmaps (LEN on one axis, EXPIRY on the other). Identify best cluster across TPs.
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-num">Phase 2</div>
+    <div class="phase-title">CMO_THRESH sweep</div>
+    <div class="phase-body">
+      <strong>Lock from Phase 1:</strong> CMO_LEN, ARMED_EXPIRY<br/>
+      <strong>Sweep:</strong> CMO_THRESH {5, 10, 15, 20, 25}<br/>
+      <strong>TP:</strong> Best from Phase 1 (or all 4 for cross-check)<br/>
+      <strong>Output:</strong> Line sweep or small heatmap. Identify optimal threshold.
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-num">Phase 3</div>
+    <div class="phase-title">Fine TP sweep</div>
+    <div class="phase-body">
+      <strong>Lock from Phase 2:</strong> CMO_THRESH<br/>
+      <strong>Sweep:</strong> TP from best Phase 1 discrete value ±0.5, step 0.1<br/>
+      <strong>Fixed:</strong> All CMO params<br/>
+      <strong>Output:</strong> Optimal TP locked.
+    </div>
+  </div>
+
+  <div class="phase-card">
+    <div class="phase-num">Phase 4</div>
+    <div class="phase-title">Re-sweep CMO_LEN × ARMED_EXPIRY</div>
+    <div class="phase-body">
+      <strong>Lock from Phase 3:</strong> CMO_THRESH, TP_R_MULT<br/>
+      <strong>Sweep:</strong> CMO_LEN {3, 5, 7, 10, 14} × ARMED_EXPIRY {5–30 step 1}<br/>
+      <strong>Purpose:</strong> Confirm cluster holds with the locked TP. Mirrors S1 methodology (re-swept BB_LEN × BB_MULT after TP lock).<br/>
+      <strong>Output:</strong> Final CMO_LEN and ARMED_EXPIRY locked.
+    </div>
+  </div>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 6 — KNOWN RISKS & LIMITATIONS                       -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>6 · Known Risks &amp; Limitations of CMO Gate</h2>
+
+<ul class="cons-list">
+  <li>
+    <strong>Chop sensitivity.</strong> Short CMO lengths (3–5 M5 bars = 15–25 min) are noisy. A brief consolidation after a pierce can produce a CMO cross that triggers entry, then the original trend resumes. The threshold parameter (Phase 2) and the eventual BW chop filter are the primary mitigations. CMO alone does not screen market environment.
+  </li>
+  <li>
+    <strong>Late entry widening risk distance.</strong> CMO needs time to cross the threshold. If it fires several bars after the extreme, entry is further from <code>slAnchor</code>, SL distance is larger, and TP requires a proportionally bigger reversal move. For mean reversion the natural target is a fixed distance (roughly to the BB midline), so a late entry can push TP beyond reach.
+  </li>
+  <li>
+    <strong>No independent exhaustion confirmation.</strong> The gate arm confirms the original momentum was present, but does not confirm it has stalled. CMO crossing −10 means downward movement dominated recent bars — it does not rule out the move accelerating further. This is the structural cost of collapsing the 3-step thesis.
+  </li>
+  <li>
+    <strong>Dual timing constraint reducing trade count.</strong> Both ARMED_EXPIRY and the CMO cross must be satisfied in the same window. Setups that develop slowly will expire before CMO fires. Trade count will be meaningfully lower than S1. The 30-trade minimum floor remains in force for OnTester() validity.
+  </li>
+  <li>
+    <strong>CMO_LEN × CMO_THRESH interaction risk.</strong> Short LEN with low THRESH fires very easily (noisy, high trade count). Long LEN with high THRESH fires rarely (low trade count, potentially below floor). Phase 1 and Phase 2 must be read together — an unlucky default THRESH in Phase 1 could obscure the true LEN × EXPIRY cluster.
+  </li>
+</ul>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 7 — EVALUATION METRICS                              -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>7 · Evaluation Metrics</h2>
+<div class="section">
+  <p>OnTester() returns <code>WR × PF</code> with a 30-trade minimum floor (returns −5.0 if below floor). Primary evaluation is on Profit Factor and trade count. Statistical significance via z-test and p-value against break-even WR at each TP multiple.</p>
+
+  <table class="param-table">
+    <thead>
+      <tr><th>TP Multiple</th><th>Break-Even WR</th><th>Formula</th></tr>
+    </thead>
+    <tbody>
+      <tr><td>1.1R</td><td>47.6%</td><td>1 / (1 + 1.1)</td></tr>
+      <tr><td>1.5R</td><td>40.0%</td><td>1 / (1 + 1.5)</td></tr>
+      <tr><td>2.0R</td><td>33.3%</td><td>1 / (1 + 2.0)</td></tr>
+      <tr><td>2.5R</td><td>28.6%</td><td>1 / (1 + 2.5)</td></tr>
+    </tbody>
+  </table>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 8 — PROCEED / KILL FRAMEWORK                        -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>8 · Proceed / Kill Framework</h2>
+<div class="section">
+  <div class="callout teal">
+    <strong>Proceed to Stage 3:</strong> PF ≥ 1.20 across the best locked parameter cluster. CMO must show a meaningful jump above 1.0 relative to the S1 baseline.
+  </div>
+  <div class="callout">
+    <strong>Soft hold:</strong> PF 1.10–1.20. Results are positive but marginal. Review cluster stability before deciding. If the cluster is tight and trade count is healthy, may proceed with caution.
+  </div>
+  <div class="callout red">
+    <strong>Kill:</strong> PF &lt; 1.10 across all combinations. CMO does not add meaningful signal value. Reassess — either find an alternative S2 signal or reconsider the thesis structure before S3.
+  </div>
+
+  <p style="margin-top:12px;font-family:'IBM Plex Mono',monospace;font-size:11px;color:#5a6278;">
+    Reference: S1 baseline (BB pierce only) — PF 0.976 · Trades 1,161 · WR 28.1%<br/>
+    Reference: S2 V1 peak (VD absorption) — PF 0.9096 · best cell AE=8 VD=30% (289 trades)<br/>
+    Reference: Full baseline with CMO active — PF &gt; 1.50 (target floor to beat)
+  </p>
+</div>
+
+
+<!-- ═══════════════════════════════════════════════════════════ -->
+<!-- SECTION 9 — WHAT S2 V2 LOCKS                               -->
+<!-- ═══════════════════════════════════════════════════════════ -->
+<h2>9 · What S2 V2 Locks</h2>
+<div class="section">
+  <p>If S2 V2 proceeds, the following parameters are added to the locked set before Stage 3 begins:</p>
+  <div class="chip-row" style="margin-top:10px;">
+    <span class="chip">CMO_LEN [from Phase 4]</span>
+    <span class="chip">CMO_THRESH [from Phase 2]</span>
+    <span class="chip">ARMED_EXPIRY [from Phase 4]</span>
+    <span class="chip">TP_R_MULT [from Phase 3]</span>
+  </div>
+  <p style="margin-top:14px;">Stage 3 introduces the PRIMED state and the third signal layer (originally CMO in the 3-step model — to be determined based on what S2 V2 confirms). ATR_MIN_PIPS will reduce further at S3 (target: 2.0 pips, pending review of OANDA spread conditions).</p>
+</div>
+
+
+<div class="footer-note">
+  MR+ME Signal Testing Framework · AUDUSD M5 · IS 2021.01.01–2025.06.30 · OOS 2025.07.01→present<br/>
+  Viability threshold: WR &gt; 60% AND PF &gt; 1.5 (full strategy). Sequential staged optimization — S1 locked before S2.<br/>
+  No filters active during signal testing. Per-asset independent signal tests.<br/>
+  Document produced for fact-check and review prior to code generation.
+</div>
+
+</body>
+</html>

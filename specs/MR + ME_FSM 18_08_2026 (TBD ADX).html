@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AUDUSD MR + ME — Finite State Machine</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/mermaid/10.9.0/mermaid.min.js"></script>
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: #0d1117;
+            color: #e6edf3;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 40px 20px 60px;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 32px;
+        }
+
+        header h1 {
+            font-size: 1.35rem;
+            font-weight: 700;
+            letter-spacing: 0.06em;
+            text-transform: uppercase;
+            color: #e6edf3;
+            margin-bottom: 6px;
+        }
+
+        header p {
+            color: #8b949e;
+            font-size: 0.82rem;
+            letter-spacing: 0.04em;
+        }
+
+        .card {
+            background: #161b22;
+            border: 1px solid #30363d;
+            border-radius: 14px;
+            padding: 36px 36px 28px;
+            width: 100%;
+            max-width: 860px;
+        }
+
+        .mermaid {
+            display: flex;
+            justify-content: center;
+        }
+
+        /* ── Legend ──────────────────────────────────────── */
+        .legend {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px 24px;
+            justify-content: center;
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid #21262d;
+        }
+
+        .legend-item {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            font-size: 0.76rem;
+            color: #8b949e;
+            letter-spacing: 0.03em;
+        }
+
+        .swatch {
+            width: 11px;
+            height: 11px;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+
+        /* ── Transition key ──────────────────────────────── */
+        .tx-key {
+            margin-top: 28px;
+            padding-top: 22px;
+            border-top: 1px solid #21262d;
+        }
+
+        .tx-key h2 {
+            font-size: 0.72rem;
+            font-weight: 600;
+            letter-spacing: 0.08em;
+            text-transform: uppercase;
+            color: #6e7681;
+            margin-bottom: 14px;
+            text-align: center;
+        }
+
+        .tx-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(240px, 1fr));
+            gap: 8px 24px;
+        }
+
+        .tx-row {
+            display: flex;
+            align-items: flex-start;
+            gap: 10px;
+            font-size: 0.75rem;
+            line-height: 1.45;
+        }
+
+        .tx-arrow {
+            color: #3b82f6;
+            font-weight: 700;
+            flex-shrink: 0;
+            min-width: 130px;
+            white-space: nowrap;
+        }
+
+        .tx-cond {
+            color: #8b949e;
+        }
+
+        .tx-cond em {
+            font-style: normal;
+            color: #e6edf3;
+        }
+
+        .tag {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 600;
+            letter-spacing: 0.05em;
+            padding: 1px 5px;
+            border-radius: 3px;
+            vertical-align: middle;
+            margin-left: 3px;
+        }
+
+        .tag-entry   { background: #14532d; color: #86efac; }
+        .tag-cooldown { background: #1c1a0a; color: #fcd34d; }
+    </style>
+</head>
+<body>
+
+<header>
+    <h1>AUDUSD MR + ME — State Machine</h1>
+    <p>Mean Reversion + Momentum Exhaustion &nbsp;·&nbsp; 5M Chart &nbsp;·&nbsp; 1H BB Context &nbsp;·&nbsp; Daily Bias</p>
+</header>
+
+<div class="card">
+
+    <div class="mermaid">
+%%{init: {
+  "theme": "dark",
+  "themeVariables": {
+    "background":         "#161b22",
+    "primaryColor":       "#21262d",
+    "primaryTextColor":   "#e6edf3",
+    "primaryBorderColor": "#30363d",
+    "lineColor":          "#6b7280",
+    "edgeLabelBackground":"#161b22",
+    "fontFamily":         "Segoe UI, system-ui, sans-serif",
+    "fontSize":           "12px"
+  }
+}}%%
+stateDiagram-v2
+    direction TB
+
+    [*] --> IDLE
+
+    IDLE   --> ARMED  : BB Pierce (1H) · Filters pass
+
+    ARMED  --> ARMED  : New extreme → anchor tracks wick
+    ARMED  --> PRIMED : VD Absorption (momentum exhaustion)
+    ARMED  --> LOCKED : Expires (8 bars) · cooldown
+
+    PRIMED --> ARMED  : Wick through anchor · false positive
+    PRIMED --> LOCKED : CMO gate met + CMO cross → ENTRY
+    PRIMED --> LOCKED : Expires (7 bars) · cooldown
+
+    LOCKED --> IDLE   : Close inside 1H bands · reset
+
+    classDef idle    fill:#1c2128,stroke:#6b7280,color:#9ca3af
+    classDef armed   fill:#2d1f0a,stroke:#d97706,color:#fcd34d
+    classDef primed  fill:#0d1c35,stroke:#2563eb,color:#93c5fd
+    classDef locked  fill:#0f1f14,stroke:#16a34a,color:#86efac
+
+    class IDLE    idle
+    class ARMED   armed
+    class PRIMED  primed
+    class LOCKED  locked
+    </div>
+
+    <!-- ── State legend ──────────────────────────────────────── -->
+    <div class="legend">
+        <div class="legend-item">
+            <div class="swatch" style="background:#6b7280"></div>
+            IDLE — Awaiting overextension
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#d97706"></div>
+            ARMED — Pierce detected, awaiting exhaustion
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#2563eb"></div>
+            PRIMED — Exhaustion confirmed, awaiting CMO turn
+        </div>
+        <div class="legend-item">
+            <div class="swatch" style="background:#16a34a"></div>
+            LOCKED — Trade active <em style="color:#6b7280;font-style:normal"> or </em> post-expiry cooldown
+        </div>
+    </div>
+
+    <!-- ── Transition key ──────────────────────────────────────── -->
+    <div class="tx-key">
+        <h2>Transition Key</h2>
+        <div class="tx-grid">
+
+            <div class="tx-row">
+                <span class="tx-arrow">IDLE → ARMED</span>
+                <span class="tx-cond">5M wick pierces 1H BB · <em>consolidation clear</em> · <em>no band-walking</em> in that direction · <em>daily SMA</em> filter pass (discount for longs, premium for shorts)</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → ARMED</span>
+                <span class="tx-cond">New wick extreme — <em>sl_anchor</em> tracks to new low / high · bar_count resets · spike deepening</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → PRIMED</span>
+                <span class="tx-cond">VD absorption — bullish bar with net negative delta (long) or bearish bar with net positive delta (short) · delta ≥ <em>13%</em> of bar volume</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">ARMED → LOCKED</span>
+                <span class="tx-cond"><span class="tag tag-cooldown">COOLDOWN</span> 8-bar expiry — no absorption found · parks until price closes back inside bands</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → ARMED</span>
+                <span class="tx-cond">Wick through <em>sl_anchor</em> — absorption was a false positive · anchor updates to new extreme · CMO gate resets · seek fresh absorption</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → LOCKED</span>
+                <span class="tx-cond"><span class="tag tag-entry">ENTRY</span> CMO gate satisfied (dipped below −5 for longs / above +5 for shorts) and CMO crosses entry threshold · fire entry signal</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">PRIMED → LOCKED</span>
+                <span class="tx-cond"><span class="tag tag-cooldown">COOLDOWN</span> 7-bar expiry — CMO turn never came · parks until price closes back inside bands</span>
+            </div>
+
+            <div class="tx-row">
+                <span class="tx-arrow">LOCKED → IDLE</span>
+                <span class="tx-cond">5M close between <em>h1_lower</em> and <em>h1_upper</em> — overextension resolved · setup environment reset · ready for next pierce</span>
+            </div>
+
+        </div>
+    </div>
+
+</div>
+
+<script>
+    mermaid.initialize({
+        startOnLoad: true,
+        securityLevel: 'loose',
+        stateDiagram: { useMaxWidth: true }
+    });
+</script>
+
+</body>
+</html>

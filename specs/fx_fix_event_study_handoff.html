@@ -1,0 +1,293 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>FX Daily Fix Event Study Handoff</title>
+<style>
+:root{
+  --ground:#F5F6F3; --panel:#FFFFFF; --ink:#1A2326; --quiet:#5B686C; --rule:#D8DDD8;
+  --accent:#1E6A86; --accent-soft:#E3EFF3; --warn:#9A6414; --warn-soft:#F7EEDC; --code:#EEF1EE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+    --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+  --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+main{max-width:860px;margin:0 auto;padding:32px 20px 72px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin:8px 0}
+.meta{color:var(--quiet);font-size:14px;margin-bottom:28px}
+.part{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 26px;margin-bottom:28px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:5px;margin-bottom:10px}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--code);padding:12px 14px;border-radius:7px;overflow-x:auto;margin:10px 0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--quiet);font-size:13px}
+.note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 7px 7px 0;margin:14px 0;font-size:15px}
+details{border-top:1px solid var(--rule);padding:12px 0}
+details:first-of-type{border-top:none}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}
+summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent);border-radius:7px;padding:7px 14px;cursor:pointer}
+#status{font-size:14px;color:var(--quiet)}
+.quiet{color:var(--quiet)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>FX Daily Fix Event Study Handoff</h1>
+<p class="meta">Structural flows, step 2 of 3 &middot; prepared 2026-12-24 &middot; Planning chat &rarr; MQL5 Code chat &middot; in-sample only (sealed period untouched)</p>
+
+<!-- ================= PART 1 ================= -->
+<section class="part" id="part1">
+  <span class="tag">Part 1 &middot; For Ethan</span>
+  <h2>What we are doing, in short</h2>
+
+  <p>One MT5 script that measures whether the move <em>before</em> the 4pm London fix predicts the move <em>after</em> it, on the seven USD majors, 2015 to 2024. It is measurement only. Nothing is traded, and a pass makes a cell a <strong>candidate</strong>, not an edge.</p>
+
+  <h3>The test</h3>
+  <ul>
+    <li>Log the price at 8 London clock times every day: 12:00, 14:00, 15:00, 15:55, 16:05, 17:00, 18:00, 20:00.</li>
+    <li><strong>Setups</strong> (the earlier move, all ending at 15:55): from 12:00 (4h), from 14:00 (2h), from 15:00 (1h).</li>
+    <li><strong>Follows</strong> (the later move): the window (15:55 to 16:05), and from 16:05 to 17:00 (+1h), 18:00 (+2h), 20:00 (+4h).</li>
+    <li>3 setups &times; 4 follows = 12 per pair &times; 7 pairs = <strong>84 cells</strong>, fixed now. No others count.</li>
+    <li>Every move is a USD return in pips (up = dollar rose), so EURUSD, GBPUSD, AUDUSD and NZDUSD are flipped.</li>
+    <li>Daily score = the follow move times the <em>opposite</em> sign of the setup move. A positive average means <strong>reversion</strong>, a negative one means <strong>continuation</strong>.</li>
+  </ul>
+
+  <h3>A cell is a candidate only if all four hold</h3>
+  <ul>
+    <li><strong>z-score</strong> at least 3.43 (set for 84 cells). A trimmed z (extreme 1% of days removed) is a warning flag only.</li>
+    <li><strong>Years rule:</strong> the average has the same sign as the overall average in 7 of 10 years (GBPUSD: 6 of 8).</li>
+    <li><strong>Cost bar:</strong> the average move is at least 1.5 &times; round-trip cost (table in Part 2).</li>
+    <li><strong>Pair rule:</strong> the same direction in at least 5 of 7 pairs, with at least one pair clearing the z bar.</li>
+  </ul>
+
+  <h3>Data rules carried over from the data check</h3>
+  <ul>
+    <li>Start 16 Feb 2015 (the fix window was lengthened on 15 Feb 2015).</li>
+    <li>Skip the US/UK clock-mismatch weeks for 2015 to 2020. The server followed European clocks then.</li>
+    <li>GBPUSD loses 2018 and 2019. A day with any missing boundary bar is skipped.</li>
+  </ul>
+
+  <h3>How</h3>
+  <ol>
+    <li>Give Part 2 to the MQL5 coding chat (the copy button grabs it as text). Attach <code>FxDataCheckStructFlows.mq5</code>, so the time conversion can be reused as is.</li>
+    <li>Before running: MT5 Max bars in history and in chart set to Unlimited, as last time.</li>
+    <li>Run once. Bring back the CSV files and the whole Experts tab log.</li>
+  </ol>
+
+  <h3>Deliberately left out</h3>
+  <ul>
+    <li>The plain slice-average (drift) test and the placebo test.</li>
+    <li>Any scanning of the raw file for other time pairs. You can look at it for curiosity, but nothing found that way counts as a pass.</li>
+  </ul>
+
+  <div class="note">What comes back: a raw price file for you to explore, a summary row for each of the 84 cells with its flags, a by-year table, and a log of every skipped day. Interpretation stays in the Planning chat.</div>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<section class="part" id="part2">
+  <span class="tag">Part 2 &middot; For the MQL5 coding chat</span>
+  <h2>Spec: <span class="mono">FxFixEventStudy.mq5</span> (MQL5 script)</h2>
+  <div class="bar">
+    <button type="button" id="copyBtn">Copy Part 2 as text</button>
+    <span id="status" role="status"></span>
+  </div>
+
+  <div id="spec">
+
+  <details open>
+    <summary>1. Purpose and context</summary>
+    <p>Ethan is building an algorithmic-trading research pipeline in MQL5/MT5 for an FTMO $10k Swing account. This script is step 2 of 3 in testing structural flows on FX. Step 1 was the data check (<span class="mono">FxDataCheckStructFlows.mq5</span>, attached), which passed all internal checks and fixed the data rules below.</p>
+    <p>This script is an <strong>event study around the daily 4pm London benchmark fix</strong>. It reads prices at fixed London clock times, computes slice moves in pips, and tests whether the move before the fix window predicts the move after it. <strong>Reuse the time-conversion functions, symbol loading, OOS clamp and Experts-tab check conventions from the data-check script as they are.</strong> They passed 21 self-test vectors. Do not rewrite them.</p>
+    <p>The test design is pre-registered. The cells, bars and rules below are fixed before any run and must not be changed, added to or loosened.</p>
+  </details>
+
+  <details open>
+    <summary>2. Hard rules</summary>
+    <ul>
+      <li><strong>OOS is sealed.</strong> No bar opened after <span class="mono">2024.12.31 23:59:59</span> server time may be read. Hard-clamp in code, print the maximum bar time read per symbol, and check it with a PASS/FAIL line.</li>
+      <li>No trading calls, no indicators, no chart changes. Measurement only.</li>
+      <li>Exactly <strong>84 cells</strong>. Do not add, drop or reshape cells, and do not scan other time combinations.</li>
+      <li>Never fill, interpolate or repair missing bars. A day missing any needed boundary bar is skipped and logged.</li>
+      <li>All timestamps are raw broker server time unless labelled London.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>3. Symbols, period and exclusions</summary>
+    <p>Symbols, exact names: <span class="mono">EURUSD, GBPUSD, AUDUSD, NZDUSD, USDJPY, USDCAD, USDCHF</span>. M1 data. Event days are London weekdays (Monday to Friday London date) from <span class="mono">2015.02.16</span> to <span class="mono">2024.12.31</span>. The start is 16 Feb 2015 because the fix window was lengthened on 15 Feb 2015.</p>
+    <div class="tw"><table>
+      <tr><th>Exclusion</th><th>Rule</th><th>Log reason</th></tr>
+      <tr><td>Before start</td><td>London dates before 2015.02.16</td><td class="mono">BEFORE_START</td></tr>
+      <tr><td>Clock-mismatch weeks</td><td>London dates in 2015 to 2020 that are <span class="mono">mismatch</span> days (section 4). 2021 to 2024 mismatch days are <strong>kept</strong>.</td><td class="mono">MISMATCH_SKIP</td></tr>
+      <tr><td>GBPUSD 2018 and 2019</td><td>Every London weekday of those two years, GBPUSD only</td><td class="mono">GBP_EXCLUDED</td></tr>
+      <tr><td>Missing bar</td><td>Any of the 8 boundary bars absent</td><td class="mono">MISSING_BAR</td></tr>
+    </table></div>
+    <p><strong>Why mismatch weeks are skipped.</strong> The data check showed the broker server followed European daylight saving through 2019 (2020 unclear) and US daylight saving from 2021. In weeks where the US and UK clocks differ, the US-based conversion is wrong by one hour for those early years. On all other days both rules give the same answer, so only those days are dropped. Skip <strong>all</strong> 2020 mismatch days, whichever rule applied.</p>
+    <p>Expected day counts per pair, for sanity: about 2,400 usable days (about 1,900 for GBPUSD). Print the actual counts per pair and year and the number skipped per reason.</p>
+  </details>
+
+  <details open>
+    <summary>4. Time handling (reuse the data-check functions)</summary>
+    <p>FTMO server time = New York + 7 hours. Server = UTC+2 in winter and UTC+3 in summer, switching on <strong>US</strong> daylight-saving dates (second Sunday of March 07:00 UTC to first Sunday of November 06:00 UTC). London follows UK summer time (last Sunday of March 01:00 UTC to last Sunday of October 01:00 UTC). Convert London &rarr; UTC &rarr; server, one boundary at a time, using the same code as the data check. Keep the start-up self-test vectors and abort if any fails.</p>
+    <p>A London date is <span class="mono">mismatch</span> if UK and US are in different daylight-saving states on it (second Sunday of March to last Sunday of March, and last Sunday of October to first Sunday of November), else <span class="mono">normal</span>. Reuse the data check's classification, including its cross-check against the explicit date rule.</p>
+  </details>
+
+  <details open>
+    <summary>5. Boundary prices</summary>
+    <p>For each event day, the price at a boundary time is the <strong>open of the M1 bar whose open time equals the boundary's server time exactly</strong>. If that bar does not exist, the day is skipped (<span class="mono">MISSING_BAR</span>). Never use a neighbouring bar.</p>
+    <div class="tw"><table>
+      <tr><th>Label</th><th>London time</th><th>Name in output</th></tr>
+      <tr><td>P1</td><td>12:00</td><td class="mono">p_1200</td></tr>
+      <tr><td>P2</td><td>14:00</td><td class="mono">p_1400</td></tr>
+      <tr><td>P3</td><td>15:00</td><td class="mono">p_1500</td></tr>
+      <tr><td>P4</td><td>15:55</td><td class="mono">p_1555</td></tr>
+      <tr><td>P5</td><td>16:05</td><td class="mono">p_1605</td></tr>
+      <tr><td>P6</td><td>17:00</td><td class="mono">p_1700</td></tr>
+      <tr><td>P7</td><td>18:00</td><td class="mono">p_1800</td></tr>
+      <tr><td>P8</td><td>20:00</td><td class="mono">p_2000</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>6. Moves and cells</summary>
+    <p><strong>USD move in pips</strong> from price A to price B: <span class="mono">usd_move(A,B) = s &times; (B &minus; A) / pip</span>, where <span class="mono">s = &minus;1</span> for EURUSD, GBPUSD, AUDUSD and NZDUSD (USD is the quote currency, so a rising price means a weaker dollar) and <span class="mono">s = +1</span> for USDJPY, USDCAD and USDCHF. A positive value always means the dollar rose. <span class="mono">pip = 10 &times; SYMBOL_POINT</span>, valid because all seven pairs have 3 or 5 digits. Verify with <span class="mono">SYMBOL_DIGITS</span> and abort with a clear message otherwise.</p>
+    <div class="tw"><table>
+      <tr><th>Setup (earlier move)</th><th>From &rarr; to</th><th>Name</th></tr>
+      <tr><td>4 hours before the window</td><td>P1 &rarr; P4 (12:00 &rarr; 15:55)</td><td class="mono">S4H</td></tr>
+      <tr><td>2 hours before the window</td><td>P2 &rarr; P4 (14:00 &rarr; 15:55)</td><td class="mono">S2H</td></tr>
+      <tr><td>1 hour before the window</td><td>P3 &rarr; P4 (15:00 &rarr; 15:55)</td><td class="mono">S1H</td></tr>
+    </table></div>
+    <div class="tw"><table>
+      <tr><th>Follow (later move)</th><th>From &rarr; to</th><th>Name</th></tr>
+      <tr><td>The fix window</td><td>P4 &rarr; P5 (15:55 &rarr; 16:05)</td><td class="mono">FWIN</td></tr>
+      <tr><td>1 hour after</td><td>P5 &rarr; P6 (16:05 &rarr; 17:00)</td><td class="mono">F1H</td></tr>
+      <tr><td>2 hours after</td><td>P5 &rarr; P7 (16:05 &rarr; 18:00)</td><td class="mono">F2H</td></tr>
+      <tr><td>4 hours after</td><td>P5 &rarr; P8 (16:05 &rarr; 20:00)</td><td class="mono">F4H</td></tr>
+    </table></div>
+    <p>A <strong>cell</strong> = one pair &times; one setup &times; one follow. 7 &times; 3 &times; 4 = <strong>84 cells</strong>. A <strong>combo</strong> = one setup &times; one follow (12 combos).</p>
+    <p><strong>Daily score for a cell.</strong> <span class="mono">score = &minus;sign(setup_move) &times; follow_move</span>, both in USD pips. A positive average score means the follow tends to go the opposite way to the setup (<strong>REVERSION</strong>). A negative average means it goes the same way (<strong>CONTINUATION</strong>). If the setup move is exactly 0 on a day, exclude that day from that cell and count it. All moves in pips, to full double precision.</p>
+    <p><strong>No look-ahead.</strong> Every setup ends at P4 and every follow starts at P4 or later, and no calculation for a setup may use any price after P4.</p>
+  </details>
+
+  <details open>
+    <summary>7. Statistics and pass rules (fixed, never loosened)</summary>
+    <p>For each cell: <span class="mono">n</span> (days used), <span class="mono">mean</span>, <span class="mono">sd</span> (sample standard deviation, n&minus;1), <span class="mono">z = mean / (sd / sqrt(n))</span>. Compute the mean and variance in two independent ways (a straightforward two-pass and a running Welford update) and print a CHECK that they agree to 1e-9.</p>
+    <div class="tw"><table>
+      <tr><th>Rule</th><th>Definition</th></tr>
+      <tr><td><strong>z bar</strong></td><td><span class="mono">|z| &ge; 3.43</span>. This equals the two-sided z for p = 0.05 / 84. Make it an input <span class="mono">InpZBar = 3.43</span>.</td></tr>
+      <tr><td><strong>Trim warning</strong> (flag only)</td><td>Drop the 1% of days with the largest <span class="mono">|score|</span> (round the count up), recompute mean, sd and z. <span class="mono">TRIM_WARN</span> if <span class="mono">|z|</span> passes the bar but the trimmed <span class="mono">|z|</span> does not. It does <strong>not</strong> change the pass rule.</td></tr>
+      <tr><td><strong>Years rule</strong></td><td>For each calendar year present in the cell's sample, compute the mean score. A year <em>matches</em> if its mean has the same sign as the overall mean (a mean of exactly zero does not match). Required: at least <strong>7 matching years</strong> for the six pairs with 10 years, and at least <strong>6</strong> for GBPUSD, which has 8. 2015 counts as a year even though it starts on 16 Feb.</td></tr>
+      <tr><td><strong>Cost bar</strong></td><td><span class="mono">|mean| &ge; cost bar</span> for the pair, table below.</td></tr>
+      <tr><td><strong>Pair rule</strong> (per combo)</td><td>Each pair has a direction for the combo (REVERSION if its mean &gt; 0, else CONTINUATION). The combo passes if at least <strong>5 of 7 pairs share the same direction</strong> and at least <strong>one of those pairs</strong> has <span class="mono">|z| &ge; 3.43</span>.</td></tr>
+      <tr><td><strong>Candidate</strong></td><td>A cell is a <span class="mono">CANDIDATE</span> only if the z bar, years rule and cost bar all hold <strong>and</strong> its combo passes the pair rule. A candidate is a lead, not an edge.</td></tr>
+    </table></div>
+    <h3>Cost bars (pips)</h3>
+    <p>Round-trip cost = median bar spread at 15:55 (the higher of the 2023 and 2024 medians from the data check) + commission ($2.50 per lot per side, converted to pips). Bar = 1.5 &times; round-trip cost. These are fixed inputs.</p>
+    <div class="tw"><table>
+      <tr><th>Pair</th><th>Spread (pips)</th><th>Commission (pips)</th><th>Round trip</th><th>Cost bar</th></tr>
+      <tr><td>EURUSD</td><td>0.2</td><td>0.50</td><td>0.70</td><td class="mono">1.05</td></tr>
+      <tr><td>GBPUSD</td><td>0.5</td><td>0.50</td><td>1.00</td><td class="mono">1.50</td></tr>
+      <tr><td>AUDUSD</td><td>0.3</td><td>0.50</td><td>0.80</td><td class="mono">1.20</td></tr>
+      <tr><td>NZDUSD</td><td>0.6</td><td>0.50</td><td>1.10</td><td class="mono">1.65</td></tr>
+      <tr><td>USDJPY</td><td>0.4</td><td>0.81</td><td>1.21</td><td class="mono">1.82</td></tr>
+      <tr><td>USDCAD</td><td>0.4</td><td>0.72</td><td>1.12</td><td class="mono">1.68</td></tr>
+      <tr><td>USDCHF</td><td>0.4</td><td>0.43</td><td>0.83</td><td class="mono">1.25</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>8. Loading approach</summary>
+    <ul>
+      <li>Reuse the data check's force-sync and stable-load loop. Load M1 with <span class="mono">CopyRates</span> <strong>one calendar year at a time</strong>, look up the 8 boundary bars per day with a binary search, and free the array.</li>
+      <li>Only boundary opens are needed. Do not store whole years.</li>
+      <li>Watch boundary lookups near year edges and around midnight server time.</li>
+      <li>Append CSV rows as each symbol finishes, so partial results survive a stop.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>9. Output files (MQL5/Files, stamped <span class="mono">YYYYMMDD_HHMM</span>)</summary>
+    <div class="tw"><table>
+      <tr><th>File</th><th>One row per</th><th>Columns</th></tr>
+      <tr><td class="mono">fixstudy_raw_*.csv</td><td>pair, event day</td><td class="mono">symbol, london_date, year, mismatch_day (Y/N), p_1200, p_1400, p_1500, p_1555, p_1605, p_1700, p_1800, p_2000</td></tr>
+      <tr><td class="mono">fixstudy_cells_*.csv</td><td>cell (84 rows)</td><td class="mono">symbol, setup, follow, n_days, n_setup_zero_excluded, mean_score_pips, sd_pips, z, z_trim, n_pos, n_neg, n_zero, hit_rate_pct, direction, years_in_sample, years_matching, years_required, years_ok, cost_bar, cost_ok, z_ok, trim_warn, combo_pair_ok, candidate</td></tr>
+      <tr><td class="mono">fixstudy_byyear_*.csv</td><td>cell, year</td><td class="mono">symbol, setup, follow, year, n_days, mean_score_pips, matches_overall_sign (Y/N)</td></tr>
+      <tr><td class="mono">fixstudy_combos_*.csv</td><td>combo (12 rows)</td><td class="mono">setup, follow, pairs_reversion, pairs_continuation, majority_direction, pairs_z_ok_in_majority, combo_pair_ok</td></tr>
+      <tr><td class="mono">fixstudy_skips_*.csv</td><td>pair, year</td><td class="mono">symbol, year, weekdays, before_start, mismatch_skip, gbp_excluded, missing_bar, days_used</td></tr>
+    </table></div>
+    <p><span class="mono">hit_rate_pct</span> = share of days with score &gt; 0 among days with a non-zero score. <span class="mono">direction</span> = REVERSION or CONTINUATION from the sign of the mean.</p>
+  </details>
+
+  <details open>
+    <summary>10. Experts-tab output and checks</summary>
+    <ul>
+      <li>Header (version, "measurement only, no trading", server-time note), per-pair progress with elapsed time, as in the data check.</li>
+      <li>Print the 12-row combo table, the 84-cell table sorted by pair then setup then follow, and the list of <span class="mono">CANDIDATE</span> cells (or "none").</li>
+      <li><strong>CHECKS</strong> with PASS/FAIL: OOS seal; time self-test vectors; day counts per pair add up (weekdays = before start + mismatch skip + GBP excluded + missing bar + days used); 84 cell rows and 12 combo rows; the two-way mean/variance agreement for every cell; sum of yearly day counts equals n_days for every cell; CSV row counts equal rows expected; every boundary price is positive and within the pair's plausible range.</li>
+      <li><strong>Hand-check:</strong> print for EURUSD the first five event days with the 8 prices, the three setup moves, the four follow moves and the S4H&times;F1H score, so Ethan can verify by eye. Also print one full cell's computation (n, sum, mean, sd, z) for EURUSD S1H &times; F1H.</li>
+      <li>Print the skip counts per pair and per reason, and the average number of days used.</li>
+      <li>No regression block: there is no earlier run of this study.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>11. Do not</summary>
+    <ul>
+      <li>Do not read any bar after the clamp.</li>
+      <li>Do not add cells, other time windows, a plain slice-average test, a placebo test or any parameter search.</li>
+      <li>Do not change a bar, the z threshold, the years requirement or any exclusion without telling Ethan.</li>
+      <li>Do not fill or repair missing bars, and do not use the spread field to decide a pass.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>12. What to return to Ethan with the code</summary>
+    <p>The full .mq5 file, a short list of any places where the spec was ambiguous and what was chosen, and any place where the script differs from this spec for a technical reason, stated plainly.</p>
+  </details>
+
+  </div>
+</section>
+
+<p class="quiet">After the run: Ethan returns the CSVs and the Experts log to the Planning chat. Planning reads the cells against the bars above, then decides what happens to any candidate. The month-end event study is written separately.</p>
+
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('copyBtn'), st=document.getElementById('status'), spec=document.getElementById('spec');
+  btn.addEventListener('click',function(){
+    var text='FxFixEventStudy.mq5 spec (MQL5 script)\n\n'+spec.innerText;
+    function fallback(){
+      var r=document.createRange(); r.selectNodeContents(spec);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      st.textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.';
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){st.textContent='Copied.';},fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

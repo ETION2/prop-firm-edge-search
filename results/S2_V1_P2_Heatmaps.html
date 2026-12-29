@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S2 V1 P2 – CMO_THRESH Heatmaps (AUDUSD M30)</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    background: #0f1117;
+    color: #e2e8f0;
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    padding: 28px 20px 40px;
+    min-height: 100vh;
+  }
+  h1 { text-align:center; font-size:19px; font-weight:600; color:#f1f5f9; margin-bottom:5px; letter-spacing:.02em; }
+  .subtitle { text-align:center; font-size:12px; color:#64748b; margin-bottom:22px; }
+  .controls { display:flex; justify-content:center; gap:10px; margin-bottom:28px; }
+  .btn { padding:7px 22px; border-radius:6px; border:1px solid #334155; background:#1e2330; color:#94a3b8; font-size:13px; cursor:pointer; transition:all .15s; font-family:inherit; }
+  .btn.active { background:#2563eb; border-color:#3b82f6; color:#fff; }
+  .grid { display:grid; grid-template-columns:1fr 1fr; gap:24px; justify-items:center; max-width:1400px; margin:0 auto; }
+  .panel { background:#1e2330; border:1px solid #2d3548; border-radius:12px; padding:20px 18px 14px; display:flex; flex-direction:column; align-items:center; }
+  .panel-title { font-size:14px; font-weight:600; color:#cbd5e1; margin-bottom:14px; letter-spacing:.03em; }
+  canvas { display:block; border-radius:3px; }
+  .axis-label { font-size:11px; color:#64748b; margin-top:5px; text-align:center; }
+  .legend-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:26px; position:relative; }
+  .legend-row { display:flex; align-items:center; gap:10px; font-size:11px; color:#94a3b8; }
+  .legend-label-text { font-size:11px; color:#64748b; }
+  .pf-mid-marker { position:absolute; top:0; width:2px; height:16px; background:#fff; pointer-events:none; }
+  .analysis { max-width:820px; margin:36px auto 0; background:#1e2330; border:1px solid #2d3548; border-radius:12px; padding:24px 28px; line-height:1.65; }
+  .analysis h2 { font-size:14px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; }
+  .analysis h3 { font-size:13px; font-weight:600; color:#cbd5e1; margin:16px 0 6px; }
+  .analysis p { font-size:13px; color:#94a3b8; margin-bottom:8px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; margin-right:4px; }
+  .tag-red { background:#7f1d1d; color:#fca5a5; }
+  .tag-grn { background:#14532d; color:#86efac; }
+  .tag-yel { background:#78350f; color:#fcd34d; }
+  .tag-blu { background:#1e3a5f; color:#93c5fd; }
+  .combo-row { display:flex; align-items:baseline; gap:10px; padding:7px 10px; border-radius:6px; background:#161b27; margin-bottom:6px; font-size:12px; color:#94a3b8; }
+  .combo-row strong { color:#e2e8f0; font-size:13px; }
+  hr.divider { border:none; border-top:1px solid #2d3548; margin:16px 0; }
+</style>
+</head>
+<body>
+
+<h1>S2 V1 P2 – CMO_THRESH Sweep (AUDUSD M30)</h1>
+<p class="subtitle">CMO_LEN=11 · ARMED_EXPIRY=7 · IS: 01/01/2015–31/12/2024 · X-axis: CMO_THRESH (5–30) · Shared scale across all TP multiples</p>
+
+<div class="controls">
+  <button class="btn active" id="btnPF" onclick="setMode('pf')">Profit Factor</button>
+  <button class="btn" id="btnTC" onclick="setMode('tc')">Trade Count</button>
+</div>
+
+<div class="grid" id="grid"></div>
+
+<div class="legend-wrap" id="legendWrap">
+  <div class="legend-row">
+    <span id="lgMin"></span>
+    <div style="position:relative">
+      <canvas id="lgCanvas" width="280" height="16" style="border-radius:3px;display:block;"></canvas>
+      <div class="pf-mid-marker" id="lgMidMark"></div>
+    </div>
+    <span id="lgMax"></span>
+  </div>
+  <div class="legend-label-text" id="lgLabel">Profit Factor</div>
+</div>
+
+<div class="analysis">
+  <h2>📊 S2 V1 P2 — CMO_THRESH Analysis</h2>
+  <p style="font-size:12px;color:#64748b;margin-bottom:12px;">Base: CMO_LEN=11, ARMED_EXPIRY=7 (selected from P1 for balanced PF/trade count). P2 sweeps CMO_THRESH to find the best momentum filter threshold.</p>
+
+  <h3>1. Best Zone — PF + Trade Count</h3>
+  <div class="combo-row">
+    <span class="tag tag-grn">Best Pick</span>
+    <strong>TP 1.6 · CMO_THRESH=10</strong>
+    <span>PF 1.22, 176 trades. Clears 1.2 cleanly with solid trade count. Best balance of the three metrics.</span>
+  </div>
+  <div class="combo-row">
+    <span class="tag tag-grn">Runner-Up</span>
+    <strong>TP 1.6 · CMO_THRESH=11</strong>
+    <span>PF 1.22, 167 trades. Essentially identical to thresh=10 — both represent the stable plateau zone.</span>
+  </div>
+  <div class="combo-row">
+    <span class="tag tag-blu">Also Consider</span>
+    <strong>TP 1.6 · CMO_THRESH=9</strong>
+    <span>PF 1.20, 185 trades. Highest trade count in the ≥1.2 PF zone — most statistical depth if you want extra robustness.</span>
+  </div>
+
+  <h3>2. Overfitting Assessment</h3>
+  <p>The P2 sweep is much cleaner than P1. Because CMO_LEN and ARMED_EXPIRY are fixed at a non-extreme combo (11 / 7), you are no longer seeing the extreme sparse-data PF spikes. The PF curve peaks gradually around thresh=10–17 and falls off naturally at both ends — this is the shape you want, not a sharp isolated spike.</p>
+  <p><strong>Low overfitting risk for TP 1.6, CMO_THRESH 9–14.</strong> The PF is consistent across six consecutive threshold values (1.18–1.27) with 148–185 trades, which means the result is not dependent on finding a single lucky threshold. That stability is a good sign for OOS robustness.</p>
+  <p>The TP 2.0 picture is more scattered (peaks at thresh=24 with only 86 trades) which suggests the higher TP needs a more restrictive filter to work, introducing more sparsity risk. TP 1.6 has the most coherent and robust signal zone.</p>
+
+  <hr class="divider">
+  <h3>3. Recommendation</h3>
+  <p><strong>Final pick for this phase: TP 1.6 / CMO_LEN=11 / ARMED_EXPIRY=7 / CMO_THRESH=10.</strong> PF 1.22 with 176 trades over 10 years IS (~18/yr). The plateau around thresh=9–11 is stable and not cherry-picked. This is a defensible, non-overfit signal for moving into OOS validation.</p>
+  <p>If you want the single most conservative choice: CMO_THRESH=9 at PF 1.20, 185 trades gives you slightly more signals with a marginal PF cost — worth considering if your OOS window is short.</p>
+</div>
+
+<script>
+const RAW   = {"TP 1.0": [{"thresh": 5, "pf": 0.962963, "trades": 218}, {"thresh": 6, "pf": 0.972593, "trades": 213}, {"thresh": 7, "pf": 1.002846, "trades": 206}, {"thresh": 8, "pf": 1.035167, "trades": 201}, {"thresh": 9, "pf": 1.060265, "trades": 195}, {"thresh": 10, "pf": 1.06539, "trades": 185}, {"thresh": 11, "pf": 1.101054, "trades": 175}, {"thresh": 12, "pf": 1.029833, "trades": 169}, {"thresh": 13, "pf": 0.994899, "trades": 160}, {"thresh": 14, "pf": 1.076338, "trades": 156}, {"thresh": 15, "pf": 1.039431, "trades": 147}, {"thresh": 16, "pf": 1.003369, "trades": 140}, {"thresh": 17, "pf": 0.992285, "trades": 135}, {"thresh": 18, "pf": 0.907076, "trades": 127}, {"thresh": 19, "pf": 0.886622, "trades": 116}, {"thresh": 20, "pf": 0.899076, "trades": 111}, {"thresh": 21, "pf": 0.831938, "trades": 107}, {"thresh": 22, "pf": 0.791492, "trades": 101}, {"thresh": 23, "pf": 0.814006, "trades": 93}, {"thresh": 24, "pf": 0.881856, "trades": 87}, {"thresh": 25, "pf": 0.81978, "trades": 84}, {"thresh": 26, "pf": 0.833573, "trades": 77}, {"thresh": 27, "pf": 0.874243, "trades": 73}, {"thresh": 28, "pf": 0.818456, "trades": 67}, {"thresh": 29, "pf": 0.831747, "trades": 60}, {"thresh": 30, "pf": 0.801174, "trades": 59}], "TP 1.3": [{"thresh": 5, "pf": 0.995867, "trades": 214}, {"thresh": 6, "pf": 1.03946, "trades": 209}, {"thresh": 7, "pf": 1.031601, "trades": 201}, {"thresh": 8, "pf": 1.060774, "trades": 196}, {"thresh": 9, "pf": 1.10072, "trades": 188}, {"thresh": 10, "pf": 1.092808, "trades": 178}, {"thresh": 11, "pf": 1.074702, "trades": 169}, {"thresh": 12, "pf": 1.055397, "trades": 162}, {"thresh": 13, "pf": 1.058879, "trades": 153}, {"thresh": 14, "pf": 1.126011, "trades": 148}, {"thresh": 15, "pf": 1.106447, "trades": 143}, {"thresh": 16, "pf": 1.072542, "trades": 137}, {"thresh": 17, "pf": 1.105745, "trades": 133}, {"thresh": 18, "pf": 0.99817, "trades": 125}, {"thresh": 19, "pf": 1.034008, "trades": 114}, {"thresh": 20, "pf": 1.006872, "trades": 109}, {"thresh": 21, "pf": 0.99965, "trades": 105}, {"thresh": 22, "pf": 0.944238, "trades": 99}, {"thresh": 23, "pf": 0.964537, "trades": 91}, {"thresh": 24, "pf": 1.018885, "trades": 86}, {"thresh": 25, "pf": 0.941337, "trades": 83}, {"thresh": 26, "pf": 0.946284, "trades": 76}, {"thresh": 27, "pf": 0.970241, "trades": 71}, {"thresh": 28, "pf": 0.891297, "trades": 65}, {"thresh": 29, "pf": 0.954449, "trades": 58}, {"thresh": 30, "pf": 0.982614, "trades": 57}], "TP 1.6": [{"thresh": 5, "pf": 1.048631, "trades": 209}, {"thresh": 6, "pf": 1.125021, "trades": 203}, {"thresh": 7, "pf": 1.110076, "trades": 195}, {"thresh": 8, "pf": 1.138666, "trades": 190}, {"thresh": 9, "pf": 1.195351, "trades": 185}, {"thresh": 10, "pf": 1.22179, "trades": 176}, {"thresh": 11, "pf": 1.223439, "trades": 167}, {"thresh": 12, "pf": 1.184106, "trades": 161}, {"thresh": 13, "pf": 1.18168, "trades": 152}, {"thresh": 14, "pf": 1.273598, "trades": 148}, {"thresh": 15, "pf": 1.28547, "trades": 143}, {"thresh": 16, "pf": 1.242059, "trades": 137}, {"thresh": 17, "pf": 1.278805, "trades": 133}, {"thresh": 18, "pf": 1.112493, "trades": 125}, {"thresh": 19, "pf": 1.142341, "trades": 114}, {"thresh": 20, "pf": 1.106307, "trades": 109}, {"thresh": 21, "pf": 1.13605, "trades": 105}, {"thresh": 22, "pf": 1.112627, "trades": 99}, {"thresh": 23, "pf": 1.1324, "trades": 91}, {"thresh": 24, "pf": 1.19342, "trades": 86}, {"thresh": 25, "pf": 1.047944, "trades": 83}, {"thresh": 26, "pf": 1.043219, "trades": 76}, {"thresh": 27, "pf": 1.061909, "trades": 71}, {"thresh": 28, "pf": 0.963117, "trades": 65}, {"thresh": 29, "pf": 1.017, "trades": 58}, {"thresh": 30, "pf": 1.045254, "trades": 57}], "TP 2.0": [{"thresh": 5, "pf": 1.093512, "trades": 206}, {"thresh": 6, "pf": 1.097923, "trades": 200}, {"thresh": 7, "pf": 1.110651, "trades": 193}, {"thresh": 8, "pf": 1.133389, "trades": 188}, {"thresh": 9, "pf": 1.157128, "trades": 183}, {"thresh": 10, "pf": 1.141085, "trades": 174}, {"thresh": 11, "pf": 1.122457, "trades": 165}, {"thresh": 12, "pf": 1.119534, "trades": 160}, {"thresh": 13, "pf": 1.098269, "trades": 151}, {"thresh": 14, "pf": 1.1462, "trades": 147}, {"thresh": 15, "pf": 1.123954, "trades": 141}, {"thresh": 16, "pf": 1.121948, "trades": 136}, {"thresh": 17, "pf": 1.164449, "trades": 133}, {"thresh": 18, "pf": 1.055011, "trades": 125}, {"thresh": 19, "pf": 1.143189, "trades": 114}, {"thresh": 20, "pf": 1.140434, "trades": 109}, {"thresh": 21, "pf": 1.164052, "trades": 105}, {"thresh": 22, "pf": 1.125329, "trades": 99}, {"thresh": 23, "pf": 1.127844, "trades": 91}, {"thresh": 24, "pf": 1.174406, "trades": 86}, {"thresh": 25, "pf": 1.015232, "trades": 83}, {"thresh": 26, "pf": 0.984887, "trades": 76}, {"thresh": 27, "pf": 1.045609, "trades": 71}, {"thresh": 28, "pf": 0.920606, "trades": 65}, {"thresh": 29, "pf": 0.944969, "trades": 58}, {"thresh": 30, "pf": 0.96839, "trades": 57}]};
+const PF_MIN = 0.791492;
+const PF_MAX = 1.28547;
+const PF_MID = 1.0;
+const TC_MIN = 57;
+const TC_MAX = 218;
+const THRESH = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30];
+
+let mode = 'pf';
+
+function pfColor(pf) {
+  if (pf < PF_MID) {
+    const t = Math.max(0, Math.min(1, (pf - PF_MIN)/(PF_MID - PF_MIN)));
+    return `rgb(${Math.round(200+20*t)},${Math.round(t*180)},40)`;
+  } else {
+    const t = Math.max(0, Math.min(1, (pf - PF_MID)/(PF_MAX - PF_MID)));
+    return `rgb(${Math.round(180-180*t)},${Math.round(180+20*t)},40)`;
+  }
+}
+function tcColor(tc) {
+  const t = Math.max(0, Math.min(1,(tc-TC_MIN)/(TC_MAX-TC_MIN)));
+  return `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`;
+}
+
+const CELL_W  = 28;
+const CELL_H  = 42;
+const PAD_L   = 20;
+const PAD_TOP = 16;
+const PAD_BOT = 38;
+const PAD_R   = 14;
+
+const canvases = {};
+const lookups  = {};
+
+function buildPanel(label, rows) {
+  const lookup = {};
+  for (const r of rows) lookup[r.thresh] = r;
+  lookups[label] = lookup;
+
+  const W = PAD_L + THRESH.length * CELL_W + PAD_R;
+  const H = PAD_TOP + CELL_H + PAD_BOT;
+
+  const panel = document.createElement('div');
+  panel.className = 'panel';
+
+  const title = document.createElement('div');
+  title.className = 'panel-title';
+  title.textContent = label;
+  panel.appendChild(title);
+
+  const canvas = document.createElement('canvas');
+  canvas.width = W; canvas.height = H;
+  canvas.style.cursor = 'crosshair';
+  canvases[label] = canvas;
+
+  const tip = document.createElement('div');
+  tip.style.cssText = `position:fixed;background:#0f1117dd;border:1px solid #334155;
+    border-radius:6px;padding:8px 12px;font-size:12px;color:#e2e8f0;
+    pointer-events:none;display:none;z-index:100;line-height:1.7;backdrop-filter:blur(4px);`;
+  document.body.appendChild(tip);
+
+  canvas.addEventListener('mousemove', e => {
+    const rect = canvas.getBoundingClientRect();
+    const mx = e.clientX - rect.left;
+    const col = Math.floor((mx - PAD_L) / CELL_W);
+    if (col >= 0 && col < THRESH.length) {
+      const th = THRESH[col];
+      const r  = lookup[th];
+      if (r) {
+        const pfCol = r.pf >= 1 ? '#86efac' : '#fca5a5';
+        tip.style.display = 'block';
+        tip.style.left = (e.clientX + 14) + 'px';
+        tip.style.top  = (e.clientY - 10) + 'px';
+        tip.innerHTML = `<b>${label}</b><br>CMO_THRESH: ${th}<br>PF: <b style="color:${pfCol}">${r.pf.toFixed(4)}</b><br>Trades: <b>${r.trades}</b>`;
+      }
+    } else tip.style.display = 'none';
+  });
+  canvas.addEventListener('mouseleave', () => tip.style.display = 'none');
+
+  panel.appendChild(canvas);
+  const axX = document.createElement('div');
+  axX.className = 'axis-label';
+  axX.textContent = '← CMO_THRESH →';
+  panel.appendChild(axX);
+  return panel;
+}
+
+function drawCanvas(label, canvas) {
+  const lookup = lookups[label];
+  const W = canvas.width, H = canvas.height;
+  const ctx = canvas.getContext('2d');
+  ctx.fillStyle = '#1e2330';
+  ctx.fillRect(0, 0, W, H);
+
+  for (let ci = 0; ci < THRESH.length; ci++) {
+    const th = THRESH[ci];
+    const r  = lookup[th];
+    const x  = PAD_L + ci * CELL_W;
+    const y  = PAD_TOP;
+    ctx.fillStyle = r ? (mode==='pf' ? pfColor(r.pf) : tcColor(r.trades)) : '#2d3548';
+    ctx.fillRect(x+1, y+1, CELL_W-2, CELL_H-2);
+    if (r) {
+      const val = mode==='pf' ? r.pf : r.trades;
+      const t = mode==='pf' ? (r.pf-PF_MIN)/(PF_MAX-PF_MIN) : (r.trades-TC_MIN)/(TC_MAX-TC_MIN);
+      ctx.fillStyle = t > 0.6 ? '#0a150a' : '#f8fafc';
+      ctx.font = 'bold 9px Segoe UI, system-ui, sans-serif';
+      ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+      ctx.fillText(mode==='pf' ? val.toFixed(3) : val, x+CELL_W/2, y+CELL_H/2);
+    }
+  }
+
+  // X-axis labels
+  ctx.fillStyle = '#94a3b8';
+  ctx.font = '10px Segoe UI, system-ui, sans-serif';
+  ctx.textAlign = 'center'; ctx.textBaseline = 'top';
+  for (let ci = 0; ci < THRESH.length; ci++) {
+    if (ci % 3 === 0 || THRESH[ci] === THRESH[THRESH.length-1]) {
+      ctx.fillText(THRESH[ci], PAD_L + ci*CELL_W + CELL_W/2, PAD_TOP + CELL_H + 5);
+    }
+  }
+}
+
+function redrawAll() {
+  for (const [label, canvas] of Object.entries(canvases)) drawCanvas(label, canvas);
+  drawLegend();
+}
+
+function setMode(m) {
+  mode = m;
+  document.getElementById('btnPF').classList.toggle('active', m==='pf');
+  document.getElementById('btnTC').classList.toggle('active', m==='tc');
+  redrawAll();
+}
+
+const grid = document.getElementById('grid');
+for (const [label, rows] of Object.entries(RAW)) grid.appendChild(buildPanel(label, rows));
+redrawAll();
+
+function drawLegend() {
+  const canvas = document.getElementById('lgCanvas');
+  const ctx = canvas.getContext('2d');
+  const W = canvas.width, H = canvas.height;
+  const midMark = document.getElementById('lgMidMark');
+  if (mode === 'pf') {
+    for (let i = 0; i < W; i++) {
+      ctx.fillStyle = pfColor(PF_MIN + (i/(W-1))*(PF_MAX-PF_MIN));
+      ctx.fillRect(i,0,1,H);
+    }
+    document.getElementById('lgMin').textContent = PF_MIN.toFixed(3);
+    document.getElementById('lgMax').textContent = PF_MAX.toFixed(3);
+    document.getElementById('lgLabel').textContent = 'Profit Factor  (white line = 1.0)';
+    const midX = (PF_MID-PF_MIN)/(PF_MAX-PF_MIN) * W;
+    midMark.style.display = 'block';
+    midMark.style.left = midX + 'px';
+  } else {
+    for (let i = 0; i < W; i++) {
+      ctx.fillStyle = tcColor(TC_MIN + (i/(W-1))*(TC_MAX-TC_MIN));
+      ctx.fillRect(i,0,1,H);
+    }
+    document.getElementById('lgMin').textContent = TC_MIN;
+    document.getElementById('lgMax').textContent = TC_MAX;
+    document.getElementById('lgLabel').textContent = 'Trade Count';
+    midMark.style.display = 'none';
+  }
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Index Event Study Handoff</title>
+<style>
+:root{
+  --ground:#F5F6F3; --panel:#FFFFFF; --ink:#1A2326; --quiet:#5B686C; --rule:#D8DDD8;
+  --accent:#1E6A86; --accent-soft:#E3EFF3; --warn:#9A6414; --warn-soft:#F7EEDC; --code:#EEF1EE;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+    --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+  }
+}
+:root[data-theme="dark"]{
+  --ground:#12181B; --panel:#192125; --ink:#E3E9E9; --quiet:#97A5A8; --rule:#2B373B;
+  --accent:#72BAD3; --accent-soft:#1C2E36; --warn:#E3B260; --warn-soft:#2C2616; --code:#202B2F;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--ground);color:var(--ink);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;}
+main{max-width:860px;margin:0 auto;padding:32px 20px 72px}
+h1{font-size:28px;line-height:1.2;margin:0 0 6px;text-wrap:balance}
+h2{font-size:21px;margin:0 0 12px;text-wrap:balance}
+h3{font-size:16px;margin:22px 0 6px}
+p{margin:8px 0}
+.meta{color:var(--quiet);font-size:14px;margin-bottom:28px}
+.part{background:var(--panel);border:1px solid var(--rule);border-radius:10px;padding:24px 26px;margin-bottom:28px}
+.tag{display:inline-block;font-size:12px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;
+  color:var(--accent);background:var(--accent-soft);padding:3px 9px;border-radius:5px;margin-bottom:10px}
+ul,ol{margin:8px 0;padding-left:22px}
+li{margin:4px 0}
+code,.mono{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13.5px;background:var(--code);padding:1px 5px;border-radius:4px}
+pre{font-family:ui-monospace,"SF Mono",Menlo,Consolas,monospace;font-size:13px;background:var(--code);padding:12px 14px;border-radius:7px;overflow-x:auto;margin:10px 0}
+pre code{background:none;padding:0}
+.tw{overflow-x:auto;margin:10px 0}
+table{border-collapse:collapse;width:100%;font-size:14.5px}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--rule);vertical-align:top}
+th{font-weight:600;color:var(--quiet);font-size:13px}
+td.n,th.n{font-variant-numeric:tabular-nums}
+.note{background:var(--warn-soft);border-left:3px solid var(--warn);padding:10px 14px;border-radius:0 7px 7px 0;margin:14px 0;font-size:15px}
+details{border-top:1px solid var(--rule);padding:12px 0}
+details:first-of-type{border-top:none}
+summary{cursor:pointer;font-weight:600;font-size:17px;list-style-position:outside}
+summary:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:3px}
+.bar{display:flex;gap:12px;align-items:center;flex-wrap:wrap;margin:6px 0 4px}
+button{font:inherit;font-size:14px;font-weight:600;color:var(--accent);background:var(--accent-soft);
+  border:1px solid var(--accent);border-radius:7px;padding:7px 14px;cursor:pointer}
+#status{font-size:14px;color:var(--quiet)}
+.quiet{color:var(--quiet)}
+</style>
+</head>
+<body>
+<main>
+
+<h1>Index Event Study Handoff</h1>
+<p class="meta">Structural flows: leveraged-fund rebalancing, step 2 of 3 &middot; prepared 2026-12-27 &middot; Planning chat &rarr; MQL5 Code chat &middot; in-sample only (sealed period untouched)</p>
+
+<!-- ================= PART 1 ================= -->
+<section class="part" id="part1">
+  <span class="tag">Part 1 &middot; For Ethan</span>
+  <h2>What we are doing, in short</h2>
+
+  <p><strong>What:</strong> after a day's move from the previous close up to a cutoff, does the index keep going or reverse over the rest of the day, up to the 16:00 New York close? The idea is that leveraged and inverse funds buy after up days and sell after down days, near the close.</p>
+  <p><strong>How:</strong> one MT5 script, three indices (US100.cash, US500.cash, US2000.cash), four windows each, every usable day in the in-sample. The sealed period (2025 onward) is never read.</p>
+
+  <h3>The test</h3>
+  <ul>
+    <li><strong>Setup:</strong> previous 16:00 New York close to the cutoff. Its sign is the day's direction. <strong>Follow:</strong> cutoff to the 16:00 close. Both in basis points.</li>
+    <li><strong>Four windows:</strong> cutoff 14:00 (last 2h), 14:30 (1.5h), 15:00 (1h), 15:30 (30 min) New York.</li>
+    <li><strong>Score</strong> = sign of the setup &times; the follow. Positive = continuation, negative = reversion. Up days and down days are pooled, because the sign multiplication already lines them up.</li>
+    <li><strong>12 cells</strong> (3 indices &times; 4 windows). A cell must have |z| of at least <strong>2.865</strong>.</li>
+  </ul>
+
+  <h3>What a cell must clear to be a candidate</h3>
+  <ul>
+    <li>|z| at least 2.865 (0.05 split across 12 cells, two-sided).</li>
+    <li><strong>Years:</strong> same sign as the overall average in at least two thirds of the calendar years (rounded up): 2 of 3 for US100 and US500, 5 of 7 for US2000. A year only counts if it has at least 100 usable days.</li>
+    <li><strong>Index agreement:</strong> the same direction in at least 2 of the 3 indices for that window, and one of them clears the z bar.</li>
+    <li><strong>Cost:</strong> |average| at least 1.5 &times; the median round-trip cost. US100 about 0.75 bp, US500 about 1.30 bp, US2000 about 2.20 bp.</li>
+  </ul>
+  <p>Anything that clears all four is a candidate only, not an edge. It would still need PF above 1.0, and we would not know the funds caused it.</p>
+
+  <h3>Also reported, never gating</h3>
+  <ul>
+    <li>The score split into up-days and down-days.</li>
+    <li>The score by size of the setup (three size bands).</li>
+    <li>US2000 and the others over 2022 to 2024 only, so the indices can be compared on the same years.</li>
+    <li>If pooled fails but one side looks striking, it is logged as a note, not a pass.</li>
+  </ul>
+
+  <h3>How</h3>
+  <ol>
+    <li>Give Part 2 to the MQL5 coding chat (the copy button grabs it as text). Attach <code>IdxDataCheck.mq5</code> (time conversion, loading, checks) and the earlier event-study scripts (statistics and CSV conventions) so they can be reused.</li>
+    <li>Before running: in MT5, Tools &gt; Options &gt; Charts, set Max bars in history and in chart to Unlimited.</li>
+    <li>Run once. Bring back the CSV files and the whole Experts tab log.</li>
+  </ol>
+
+  <h3>Worth knowing</h3>
+  <ul>
+    <li><strong>Days:</strong> holidays and early closes come from the NYSE calendar (listed in Part 2), plus the day after an early close. The day after a normal holiday stays in, using the last full session's close. That recovers about 16 to 35 days per index over the data check.</li>
+    <li><strong>US100 and US500</strong> only have real minute data from about autumn 2021, so about 3 years. The script finds the start day itself.</li>
+    <li><strong>Detection limit:</strong> only effects of roughly 3 to 7 bp or more can show up, so a null is the likely outcome. It would be logged with that scope.</li>
+    <li><strong>Costs</strong> are the medians from the data check, fixed now. US2000's spread looked like a fixed setting, so its bar is least reliable.</li>
+  </ul>
+
+  <div class="note">The script measures and flags. It does not decide anything beyond the pass rules above. Interpretation and the audit entry stay in the Planning chat.</div>
+</section>
+
+<!-- ================= PART 2 ================= -->
+<section class="part" id="part2">
+  <span class="tag">Part 2 &middot; For the MQL5 coding chat</span>
+  <h2>Spec: <span class="mono">IdxEventStudy.mq5</span> (MQL5 script)</h2>
+  <div class="bar">
+    <button type="button" id="copyBtn">Copy Part 2 as text</button>
+    <span id="status" role="status"></span>
+  </div>
+
+  <div id="spec">
+
+  <details open>
+    <summary>1. Purpose and context</summary>
+    <p>Ethan is building an algorithmic-trading research pipeline in MQL5/MT5 for an FTMO $10k Swing account. This script is step 2 of 3 in testing leveraged-fund rebalancing on US index CFDs. Step 1 was the data check (<span class="mono">IdxDataCheck.mq5</span>, attached). Reuse its time-conversion functions, symbol loading, OOS clamp, CSV and Experts-tab check conventions as they are, and the statistics code of the earlier event-study scripts (two-pass and Welford, z, trimmed z, per-year logic). They passed their checks. Do not rewrite them.</p>
+    <p><strong>The idea (pre-registered).</strong> Leveraged and inverse index funds must rebalance after each day's index move, buying after up days and selling after down days, mostly near the 16:00 New York close. If that moves price, the last hours before the close would behave differently depending on the day's direction up to a cutoff. Papers disagree on whether the follow is continuation or reversal, so the test is two-sided.</p>
+    <p>This is an event study with <strong>exactly 12 cells</strong>: 3 indices &times; 4 windows. All cells, bars and rules below are fixed before any run and must not be changed, added to or loosened.</p>
+  </details>
+
+  <details open>
+    <summary>2. Hard rules</summary>
+    <ul>
+      <li><strong>OOS is sealed.</strong> No bar opened after <span class="mono">2024.12.31 23:59:59</span> server time may be read, on any symbol. Hard-clamp every copy, print the maximum bar time read per symbol, and check it with PASS/FAIL. The start is not clamped: read each symbol from its first available bar.</li>
+      <li>No trading calls, no indicators, no chart changes. Measurement only.</li>
+      <li>Exactly 12 gating cells. Do not add, drop or reshape cells, and do not scan other windows, times or indices. The descriptive splits in section 9 are not cells and never gate.</li>
+      <li>Never fill, interpolate or repair missing bars. A day missing any needed bar is excluded and logged. Never move a day or substitute a neighbouring bar.</li>
+      <li>All timestamps are raw broker server time unless labelled New York.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>3. Symbols and sample</summary>
+    <p>Symbols, exact names: <span class="mono">US100.cash, US500.cash, US2000.cash</span>. M1 only. US30.cash and all other symbols are out. Each index uses its own full usable history up to 2024.12.31 23:59:59. Expected from the data check, as a sanity check only and never pass/fail: US100 and US500 roughly 730 to 830 usable days starting in autumn 2021, US2000 roughly 1,650 to 1,700 usable days starting 2018.01.24.</p>
+    <p>The data check found that US100 and US500 hold about one bar a day for 2018 to 2020 and sparse bars for much of 2021, so real minute data starts around autumn 2021. The script must find the start itself with the per-day rule in section 5, and print each symbol's first usable date.</p>
+  </details>
+
+  <details open>
+    <summary>4. Time handling</summary>
+    <p>The data check showed all three indices follow the <strong>US</strong> daylight-saving convention in every year tested, with no European pattern anywhere. So use the US convention for every date: server = UTC+3 from 07:00 UTC on the second Sunday of March until 06:00 UTC on the first Sunday of November, else UTC+2. New York follows US rules in both states (UTC&minus;4 or UTC&minus;5), so server = New York + 7 hours on every date. Convert New York &rarr; UTC &rarr; server with rules, no hard-coded hours, using the data check's functions.</p>
+    <p>Keep a start-up self-test and abort if any vector fails (16:00 New York on the date, expected server time):</p>
+    <div class="tw"><table>
+      <tr><th>Date</th><th>Group</th><th>Expected server time</th></tr>
+      <tr><td>2024-01-15</td><td>normal</td><td class="n">23:00</td></tr>
+      <tr><td>2024-03-12</td><td>mismatch_spring</td><td class="n">23:00</td></tr>
+      <tr><td>2024-07-15</td><td>normal</td><td class="n">23:00</td></tr>
+      <tr><td>2024-10-30</td><td>mismatch_autumn</td><td class="n">23:00</td></tr>
+      <tr><td>2024-11-05</td><td>normal</td><td class="n">23:00</td></tr>
+    </table></div>
+    <p>Classify every date as <span class="mono">normal</span>, <span class="mono">mismatch_spring</span> or <span class="mono">mismatch_autumn</span> exactly as in the data check and write it in the output. <strong>Report-only time-map check:</strong> reuse the data check's section 6B on the usable days, and print per index, year and group the rank of the 09:30 New York cash-open minute (server 16:30). Flag <span class="mono">TIME_MAP_SUSPECT</span> if it is outside the top 5. This flags only. It never excludes a day.</p>
+  </details>
+
+  <details open>
+    <summary>5. Days, exchange calendar and usability</summary>
+    <p>A <strong>day</strong> is a Monday to Friday server date. All boundary times fall on the same server date as the New York date. The year is the server calendar year.</p>
+    <p><strong>Boundaries (New York &rarr; server):</strong> 14:00 &rarr; 21:00, 14:30 &rarr; 21:30, 15:00 &rarr; 22:00, 15:30 &rarr; 22:30, 16:00 &rarr; 23:00. The price at a boundary is the <strong>open of the M1 bar whose open time equals that server time exactly</strong>. If that bar does not exist, the day is excluded. Never use a neighbouring bar.</p>
+    <p><strong>NYSE calendar, 2018.01.01 to 2024.12.31</strong> (from the NYSE calendar; it matched the data check on every closed day and every early close). Hard-code these two lists.</p>
+    <p>Closed weekdays (66), including the 2018-12-05 national day of mourning:</p>
+    <pre><code>2018.01.01, 2018.01.15, 2018.02.19, 2018.03.30, 2018.05.28, 2018.07.04, 2018.09.03, 2018.11.22
+2018.12.05, 2018.12.25, 2019.01.01, 2019.01.21, 2019.02.18, 2019.04.19, 2019.05.27, 2019.07.04
+2019.09.02, 2019.11.28, 2019.12.25, 2020.01.01, 2020.01.20, 2020.02.17, 2020.04.10, 2020.05.25
+2020.07.03, 2020.09.07, 2020.11.26, 2020.12.25, 2021.01.01, 2021.01.18, 2021.02.15, 2021.04.02
+2021.05.31, 2021.07.05, 2021.09.06, 2021.11.25, 2021.12.24, 2022.01.17, 2022.02.21, 2022.04.15
+2022.05.30, 2022.06.20, 2022.07.04, 2022.09.05, 2022.11.24, 2022.12.26, 2023.01.02, 2023.01.16
+2023.02.20, 2023.04.07, 2023.05.29, 2023.06.19, 2023.07.04, 2023.09.04, 2023.11.23, 2023.12.25
+2024.01.01, 2024.01.15, 2024.02.19, 2024.03.29, 2024.05.27, 2024.06.19, 2024.07.04, 2024.09.02
+2024.11.28, 2024.12.25</code></pre>
+    <p>Early closes at 13:00 New York (15):</p>
+    <pre><code>2018.07.03 13:00
+2018.11.23 13:00
+2018.12.24 13:00
+2019.07.03 13:00
+2019.11.29 13:00
+2019.12.24 13:00
+2020.11.27 13:00
+2020.12.24 13:00
+2021.11.26 13:00
+2022.11.25 13:00
+2023.07.03 13:00
+2023.11.24 13:00
+2024.07.03 13:00
+2024.11.29 13:00
+2024.12.24 13:00</code></pre>
+    <p>CHECK at start-up: the closed list has 66 entries and the early list 15, all Monday to Friday.</p>
+    <p><strong>Session bars</strong> = M1 bars opening from 09:30 up to but not including 16:00 New York on that day (server 16:30 up to but not including 23:00), 390 expected. A day has <strong>real minute data</strong> if it has at least <span class="mono">InpMinSessionBars</span> (default 371, about 95%) of them.</p>
+    <p>The <strong>previous session</strong> of a day is the most recent earlier Monday to Friday date that is not in the closed list. A session is <strong>FULL</strong> if it is not in the closed or early list, all 5 boundary bars exist, and it has real minute data.</p>
+    <p><strong>A day is usable</strong> only if all of these hold. Test them in this order and log the first failing reason:</p>
+    <div class="tw"><table>
+      <tr><th>Order</th><th>Rule</th><th>Log reason</th></tr>
+      <tr><td class="n">1</td><td>Date is in the closed list</td><td class="mono">CAL_CLOSED</td></tr>
+      <tr><td class="n">2</td><td>Date is in the early-close list</td><td class="mono">CAL_EARLY</td></tr>
+      <tr><td class="n">3</td><td>Previous session is in the early-close list</td><td class="mono">DAY_AFTER_EARLY</td></tr>
+      <tr><td class="n">4</td><td>Any of the 5 boundary bars is missing</td><td class="mono">MISSING_BAR</td></tr>
+      <tr><td class="n">5</td><td>Fewer than <span class="mono">InpMinSessionBars</span> session bars</td><td class="mono">LOW_SESSION_BARS</td></tr>
+      <tr><td class="n">6</td><td>Previous session is not FULL, or has no 23:00 bar</td><td class="mono">NO_PREV_CLOSE</td></tr>
+      <tr><td class="n">7</td><td>First processed weekday of the symbol</td><td class="mono">FIRST_DAY</td></tr>
+    </table></div>
+    <p>The <strong>previous close</strong> is the open of the 23:00 server bar on the previous session. After a normal holiday this is the last full session's 16:00 New York close, and the day stays in. Do <strong>not</strong> use the volume-based early-close flag from the data check, and do not use a year-level time-map verdict as an exclusion. For each symbol print counts per reason per year, the first and last usable date, and usable days per year.</p>
+  </details>
+
+  <details open>
+    <summary>6. Windows, setup, follow and score</summary>
+    <div class="tw"><table>
+      <tr><th>Window</th><th>Cutoff NY (server)</th><th>Setup from &rarr; to</th><th>Follow from &rarr; to</th></tr>
+      <tr><td class="mono">W120</td><td>14:00 (21:00)</td><td>previous close &rarr; cutoff</td><td>cutoff &rarr; 16:00</td></tr>
+      <tr><td class="mono">W90</td><td>14:30 (21:30)</td><td>previous close &rarr; cutoff</td><td>cutoff &rarr; 16:00</td></tr>
+      <tr><td class="mono">W60</td><td>15:00 (22:00)</td><td>previous close &rarr; cutoff</td><td>cutoff &rarr; 16:00</td></tr>
+      <tr><td class="mono">W30</td><td>15:30 (22:30)</td><td>previous close &rarr; cutoff</td><td>cutoff &rarr; 16:00</td></tr>
+    </table></div>
+    <p>With <span class="mono">pc</span> = previous close, <span class="mono">oc</span> = open of the cutoff bar, <span class="mono">o16</span> = open of the 23:00 bar on the day:</p>
+    <pre><code>setup_bp  = (oc - pc) / pc * 10000
+follow_bp = (o16 - oc) / oc * 10000
+s         = +1 if setup_bp &gt; 0, -1 if setup_bp &lt; 0
+score_bp  = s * follow_bp</code></pre>
+    <p>If <span class="mono">setup_bp</span> is exactly 0, exclude the day from that cell and count it (<span class="mono">n_setup_zero</span>). Positive score = <strong>CONTINUATION</strong>, negative score = <strong>REVERSION</strong>. Up-days and down-days are pooled in the gating test: the sign multiplication already lines them up.</p>
+  </details>
+
+  <details open>
+    <summary>7. Statistics and pass rules (fixed, never loosened)</summary>
+    <p>For each of the 12 cells (symbol &times; window): <span class="mono">n</span>, mean, sd (sample, n&minus;1), <span class="mono">z = mean / (sd / sqrt(n))</span>. Compute mean and variance two independent ways (two-pass and Welford) and CHECK that they agree to 1e-9. Trimmed z: drop the largest-|score| 1% of days (round the count up), recompute z.</p>
+    <div class="tw"><table>
+      <tr><th>Rule</th><th>Bar</th></tr>
+      <tr><td>z bar</td><td>|z| &ge; <span class="mono">InpZBar = 2.865</span> (two-sided, 0.05 / 12).</td></tr>
+      <tr><td>Trim warning (flag only)</td><td><span class="mono">TRIM_WARN</span> if the full z passes the bar but the trimmed z does not. It does not change the pass rule.</td></tr>
+      <tr><td>Years rule</td><td>Counted years = calendar years with at least <span class="mono">InpMinYearDays = 100</span> usable days for that symbol. A year matches if its mean score has the same sign as the overall mean (a zero mean does not match). Required: <span class="mono">ceil(2 &times; counted_years / 3)</span>. Expected: 2 of 3 for US100 and US500, 5 of 7 for US2000.</td></tr>
+      <tr><td>Cost bar</td><td>|mean score| &ge; the fixed bar for that symbol and window (section 8).</td></tr>
+      <tr><td>Index agreement (per window)</td><td>At least 2 of the 3 indices have a mean score with the same sign, and at least one of those indices has |z| &ge; the z bar. Cell <span class="mono">agree_ok = Y</span> only if its own sign is the majority sign and the window passes.</td></tr>
+      <tr><td>Candidate</td><td>A cell is a <span class="mono">CANDIDATE</span> only if the z bar, years rule, cost bar and index agreement all hold. A candidate is a lead, not an edge.</td></tr>
+    </table></div>
+    <p>The years rule is evaluated on the cell's own symbol. Report <span class="mono">years_counted</span>, <span class="mono">years_matching</span> and <span class="mono">years_required</span>. Windows are nested, so cells are correlated. That is accepted and the bar is left as is. Windows are never pooled and indices are never pooled.</p>
+  </details>
+
+  <details open>
+    <summary>8. Cost bars (bp, fixed inputs, never recomputed)</summary>
+    <p>From the data check, ALL-years median round-trip cost times 1.5. Round trip = half the bar spread at the cutoff plus half the bar spread at 16:00, in bp, commission zero. These are fixed inputs and the script must not replace them with its own numbers. US2000's historical spread looked like a fixed setting, so its bar is the least reliable.</p>
+    <div class="tw"><table>
+      <tr><th>Symbol</th><th class="n">W120</th><th class="n">W90</th><th class="n">W60</th><th class="n">W30</th></tr>
+      <tr><td>US100.cash</td><td class="n">0.7517</td><td class="n">0.7878</td><td class="n">0.7541</td><td class="n">0.7882</td></tr>
+      <tr><td>US500.cash</td><td class="n">1.2970</td><td class="n">1.3065</td><td class="n">1.3005</td><td class="n">1.3096</td></tr>
+      <tr><td>US2000.cash</td><td class="n">2.1995</td><td class="n">2.1990</td><td class="n">2.1993</td><td class="n">2.1989</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>9. Descriptive outputs (never gate, never count as cells)</summary>
+    <ul>
+      <li><strong>Up and down split:</strong> for each of the 12 cells, the score restricted to days with a positive setup and to days with a negative setup: n, mean, sd, z for each side. Label them <span class="mono">UP_SETUP</span> and <span class="mono">DOWN_SETUP</span>.</li>
+      <li><strong>Setup size bands:</strong> for each cell, split the days into three equal-count bands by |setup_bp| (cut points from the cell's own days) and report n, band limits, mean score and z for each band.</li>
+      <li><strong>Common window:</strong> repeat the 12 cells over 2022.01.01 to 2024.12.31 only, labelled <span class="mono">COMMON_2022_2024</span>: n, mean, sd, z, direction. Gating always uses the full sample.</li>
+      <li>Per cell and year: n, mean score and whether it matches the overall sign.</li>
+      <li>Hit rate = share of days with a score above 0 among days with a non-zero score.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>10. Loading approach</summary>
+    <ul>
+      <li>Reuse the data check's force-sync and stable-load loop. Load M1 with <span class="mono">CopyRates</span> one calendar year at a time, binary-search the boundary bars, count session bars, free the array. Only boundary opens and the session-bar count are needed. Do not store whole years.</li>
+      <li>Carry the previous-session state across year edges so early-January days have their previous close.</li>
+      <li>Append CSV rows as each symbol finishes so partial results survive a stop.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>11. Output files (MQL5/Files, stamped <span class="mono">YYYYMMDD_HHMM</span>)</summary>
+    <div class="tw"><table>
+      <tr><th>File</th><th>One row per</th><th>Columns</th></tr>
+      <tr><td class="mono">idxevent_days_*.csv</td><td>symbol, weekday</td><td class="mono">symbol, date, year, group, usable (Y/N), excl_reason, prev_date, session_bars</td></tr>
+      <tr><td class="mono">idxevent_raw_*.csv</td><td>symbol, usable day</td><td class="mono">symbol, date, year, group, prev_date, prev_close, o_2100, o_2130, o_2200, o_2230, o_2300, then for each window Wxxx: setup_bp, follow_bp, score_bp</td></tr>
+      <tr><td class="mono">idxevent_cells_*.csv</td><td>cell (12)</td><td class="mono">symbol, window, n_days, n_setup_zero, mean_score_bp, sd_bp, z, z_trim, n_pos, n_neg, hit_rate_pct, direction, years_counted, years_matching, years_required, years_ok, cost_bar_bp, cost_ok, z_ok, trim_warn, agree_ok, candidate</td></tr>
+      <tr><td class="mono">idxevent_byyear_*.csv</td><td>cell, year</td><td class="mono">symbol, window, year, n_days, mean_score_bp, matches_overall_sign (Y/N), counted_year (Y/N)</td></tr>
+      <tr><td class="mono">idxevent_windows_*.csv</td><td>window (4)</td><td class="mono">window, indices_continuation, indices_reversion, majority_direction, majority_z_ok, agree_ok</td></tr>
+      <tr><td class="mono">idxevent_updown_*.csv</td><td>cell, side (24)</td><td class="mono">symbol, window, side, n, mean_score_bp, sd_bp, z</td></tr>
+      <tr><td class="mono">idxevent_bands_*.csv</td><td>cell, band (36)</td><td class="mono">symbol, window, band, abs_setup_lo, abs_setup_hi, n, mean_score_bp, z</td></tr>
+      <tr><td class="mono">idxevent_common_*.csv</td><td>cell (12)</td><td class="mono">symbol, window, sample, n, mean_score_bp, sd_bp, z, direction</td></tr>
+      <tr><td class="mono">idxevent_skips_*.csv</td><td>symbol, year</td><td class="mono">symbol, year, weekdays, cal_closed, cal_early, day_after_early, missing_bar, low_session_bars, no_prev_close, first_day, usable, first_usable_date, last_usable_date</td></tr>
+      <tr><td class="mono">idxevent_timemap_*.csv</td><td>symbol, year, group</td><td class="mono">symbol, year, group, days, rank_0930_US, flag</td></tr>
+    </table></div>
+  </details>
+
+  <details open>
+    <summary>12. Experts-tab output and checks</summary>
+    <ul>
+      <li>Header (version, "measurement only, no trading", server-time note), per-symbol progress with elapsed time, as in the earlier scripts.</li>
+      <li>Print the usable-day summary per symbol and year, the 4-window agreement table, the 12-cell table, the up and down split table, and the CANDIDATE cells (or "none").</li>
+      <li><strong>CHECKS</strong> with PASS/FAIL: OOS seal on all 3 symbols; the time self-test vectors; calendar list counts (66 and 15); usable plus every exclusion count equals weekdays for every symbol-year; exactly 12 gating cells and 4 window rows; two-way mean and variance agreement for every cell; yearly day counts sum to n for every cell; CSV row counts equal rows expected; every boundary price positive; the previous close date is always before the day and is never a closed-list date; day-of-week formula check.</li>
+      <li><strong>Hand-check:</strong> for <span class="mono">US500.cash</span> print the first five usable days of 2023 with the previous date and close, the 5 boundary opens, and for W60 the setup, follow and score. Print one full cell computation (n, sum, mean, sd, z) for US500.cash W60. Print the first usable date for every symbol.</li>
+      <li>ATTENTION lines for: any symbol with fewer than 500 usable days; any <span class="mono">TIME_MAP_SUSPECT</span>; a counted-year count different from the expected 3 (US100, US500) or 7 (US2000); any CHECK that fails. Flag, never fix.</li>
+      <li>No regression block: there is no earlier run of this study.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>13. Do not</summary>
+    <ul>
+      <li>Do not read any bar after the end clamp, on any symbol.</li>
+      <li>Do not add cells, other windows, other indices, a control or placebo test, a drift test, a size-gated test or any parameter search.</li>
+      <li>Do not change a bar, a z threshold, the years requirement or any exclusion without telling Ethan.</li>
+      <li>Do not fill or repair missing bars, or use any price after the day's own boundary to decide a day's direction.</li>
+      <li>Do not use the volume-based early-close flag or a year-level time-map verdict as an exclusion.</li>
+    </ul>
+  </details>
+
+  <details open>
+    <summary>14. What to return to Ethan with the code</summary>
+    <p>The full .mq5 file, a short list of any places where the spec was ambiguous and what was chosen, and any place where the script differs from this spec for a technical reason, stated plainly.</p>
+  </details>
+
+  </div>
+</section>
+
+<p class="quiet">After the run: Ethan returns the CSVs and the Experts log to the Planning chat. Planning recomputes every cell independently from the raw file, reads the cells against the bars above, and logs the result in the strategy audit.</p>
+
+</main>
+<script>
+(function(){
+  var btn=document.getElementById('copyBtn'), st=document.getElementById('status'), spec=document.getElementById('spec');
+  btn.addEventListener('click',function(){
+    var text='IdxEventStudy.mq5 spec (MQL5 script)\n\n'+spec.innerText;
+    function fallback(){
+      var r=document.createRange(); r.selectNodeContents(spec);
+      var s=window.getSelection(); s.removeAllRanges(); s.addRange(r);
+      st.textContent='Selected. Press Ctrl+C (or Cmd+C) to copy.';
+    }
+    if(navigator.clipboard && navigator.clipboard.writeText){
+      navigator.clipboard.writeText(text).then(function(){st.textContent='Copied.';},fallback);
+    } else { fallback(); }
+  });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,267 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Persistence Test Handoff</title>
+<style>
+:root{
+  --bg:#F6F5F1; --surface:#FFFFFF; --ink:#1B2430; --muted:#5B6674; --line:#D9D6CC;
+  --accent:#1F5C7A; --accent-soft:#E3EEF3; --warn:#9A5B00; --warn-soft:#FBF0DC;
+  --code-bg:#EEF0F2;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#10161D; --surface:#171F28; --ink:#E6EAEE; --muted:#9AA6B2; --line:#2B3541;
+    --accent:#6DB3D3; --accent-soft:#1B2E3A; --warn:#E8B05A; --warn-soft:#2F2616;
+    --code-bg:#1F2832;
+  }
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);
+  font:16px/1.6 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+.wrap{max-width:880px;margin:0 auto;padding:40px 24px 80px}
+header{border-bottom:2px solid var(--ink);padding-bottom:18px;margin-bottom:28px}
+header .tag{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--accent)}
+h1{font-size:30px;line-height:1.2;margin:10px 0 6px;text-wrap:balance}
+header p{margin:0;color:var(--muted)}
+nav{display:flex;gap:10px;margin:0 0 32px;flex-wrap:wrap}
+nav a{padding:8px 14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);
+  text-decoration:none;font-weight:600;font-size:14px;border-radius:4px}
+nav a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.part-label{font:600 12px/1 ui-monospace,Consolas,monospace;letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+h2{font-size:24px;margin:6px 0 4px;text-wrap:balance}
+h3{font-size:18px;margin:32px 0 8px;padding-top:6px;border-top:1px solid var(--line);text-wrap:balance}
+p,li{max-width:70ch}
+ul,ol{padding-left:22px}
+li{margin:4px 0}
+code{font:14px ui-monospace,Consolas,monospace;background:var(--code-bg);padding:1px 5px;border-radius:3px}
+.callout{background:var(--accent-soft);border-left:4px solid var(--accent);padding:12px 16px;margin:16px 0;max-width:70ch}
+.callout.warn{background:var(--warn-soft);border-left-color:var(--warn)}
+.callout p{margin:4px 0}
+.table-scroll{overflow-x:auto;margin:12px 0}
+table{border-collapse:collapse;width:100%;font-size:14px;background:var(--surface)}
+th,td{border:1px solid var(--line);padding:7px 10px;text-align:left;vertical-align:top}
+th{background:var(--code-bg);font-weight:600}
+pre{background:var(--code-bg);padding:14px 16px;overflow-x:auto;font:13px/1.5 ui-monospace,Consolas,monospace;border-radius:4px;margin:12px 0}
+hr.split{border:0;border-top:2px solid var(--ink);margin:56px 0 28px}
+.checks li{list-style:none;margin-left:-22px;padding-left:26px;position:relative}
+.checks li::before{content:"";position:absolute;left:0;top:.45em;width:12px;height:12px;border:2px solid var(--accent);border-radius:2px}
+@media print{body{background:#fff}nav{display:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header>
+  <div class="tag">AUDUSD &middot; Trend-following research &middot; Step 1</div>
+  <h1>Persistence Test Handoff</h1>
+  <p>Part 1 is the short summary for Ethan. Part 2 is the full specification for the Claude chat that writes the MQL5 script.</p>
+</header>
+
+<nav aria-label="Sections">
+  <a href="#summary">Part 1: Summary for Ethan</a>
+  <a href="#spec">Part 2: Spec for the MQL5 chat</a>
+</nav>
+
+<!-- ===================== PART 1 ===================== -->
+<section id="summary">
+<div class="part-label">Part 1</div>
+<h2>Summary for Ethan</h2>
+
+<h3>Why we are doing this</h3>
+<ul>
+  <li>The mean-reversion path on AUDUSD is closed (not enough S1 events for the S2/S3 design). We are exploring intraday trend following instead.</li>
+  <li>The research round showed that the premise "AUDUSD trends intraday" is <strong>untested</strong>. Only one unreplicated study supports it, and another finds no 5-minute autocorrelation after lag 1.</li>
+  <li>So before any signal or strategy design, we measure the market itself: does AUDUSD tend to continue in the direction it just moved, and on which timeframes?</li>
+  <li>This is not S1 testing. It is a measurement that decides which timeframes, if any, we build on.</li>
+</ul>
+
+<h3>The question, in plain words</h3>
+<ul>
+  <li>On timeframe Y, if the last N bars closed net higher (or lower) than where they started, did the next N bars also close net higher (or lower)?</li>
+  <li>Net move means end close minus start close, not "N bullish bars in a row".</li>
+</ul>
+
+<h3>What we decided</h3>
+<ul>
+  <li><strong>Data:</strong> 2015-01-01 to 2024-12-31 only. OOS (2025 onward) stays sealed.</li>
+  <li><strong>Timeframes:</strong> M15, M30, H1, H4, H6, H8, H12, D1, each tested on its own. Combining a higher and lower timeframe comes later, only if this passes.</li>
+  <li><strong>Look-back N:</strong> 1, 3, 5 and 10 bars.</li>
+  <li><strong>Non-overlapping windows:</strong> each test starts after the previous one ends, so a single trend is never counted many times. This gives fewer events and more honest noise estimates.</li>
+  <li><strong>Size of moves:</strong> recorded in pips (for the cost check) and in ATR units (to compare calm and wild years).</li>
+</ul>
+
+<h3>What counts as persistence (set before seeing results)</h3>
+<ul>
+  <li>The continuation rate is above 50% by about 2 standard errors for that timeframe and N. The noise depends on the number of events, so there is no flat threshold. At about 1,000 events, roughly 53% is the guide.</li>
+  <li>Consistency: the same direction of effect in about 7 of 10 years.</li>
+  <li>A pattern, not a lone spike: neighbouring timeframes and Ns should agree.</li>
+  <li>Size: average follow-through bigger than round-trip cost. This is checked second, with real spread from the broker data.</li>
+</ul>
+
+<h3>Decision rule</h3>
+<ul>
+  <li>No timeframe passes: the trend-following idea has nothing to stand on, so we stop.</li>
+  <li>Some pass: those timeframes become the ones we design around. Then we test the higher/lower timeframe combination and ADX as a trend-strength filter.</li>
+</ul>
+
+<h3>How you will run it</h3>
+<ol>
+  <li>The MQL5 chat writes a Script. Compile it in MetaEditor (File &gt; New &gt; Script, paste, F7).</li>
+  <li>Drag it from Navigator &gt; Scripts onto an AUDUSD chart and click OK.</li>
+  <li>Read the Experts tab (Ctrl+T) for the data-depth report and checks.</li>
+  <li>Take the two CSV files from File &gt; Open Data Folder &gt; MQL5 &gt; Files and bring them back to the planning chat.</li>
+</ol>
+
+<div class="callout warn">
+  <p><strong>One risk to watch:</strong> when the counter ran last time, the script's chart view of M15 started in Nov 2022 and M30 in Nov 2018, even though the Strategy Tester has M15 data from 2000. If the data-depth report shows the same shortfall, the M15 and M30 rows would cover only part of 2015-2024. The spec has a fallback (run it in the tester instead). Do not trust M15 and M30 numbers until the report confirms the earliest bar is on or before 2015-01-01.</p>
+</div>
+
+<h3>Open items</h3>
+<ul>
+  <li>The cost check needs the real AUDUSD spread, which comes after the first pass.</li>
+  <li>The idea-generation document is parked until these results are in.</li>
+  <li>Whether to extend IS before 2015 stays decided: keep 2015-2024.</li>
+</ul>
+</section>
+
+<hr class="split">
+
+<!-- ===================== PART 2 ===================== -->
+<section id="spec">
+<div class="part-label">Part 2</div>
+<h2>Specification for the MQL5 chat</h2>
+
+<div class="callout">
+  <p><strong>Task:</strong> write one MQL5 <strong>Script</strong> (not an EA, no trading) that measures return persistence on AUDUSD across timeframes and look-back lengths, using non-overlapping windows, and writes two CSV files: a summary and a per-year breakdown.</p>
+  <p><strong>Why:</strong> to decide which timeframes, if any, show directional persistence before any trend-following signal is designed. Judging the results is done in the planning chat, not in the script.</p>
+</div>
+
+<h3>1. Context</h3>
+<ul>
+  <li>Project: AUDUSD EA for an FTMO $10k account, MT5. The mean-reversion design was closed on frequency grounds. This test is the first step of an intraday trend-following exploration.</li>
+  <li>The premise of intraday trending is untested. Do not assume the result.</li>
+  <li>Do not reuse logic from earlier EAs.</li>
+</ul>
+
+<h3>2. Hard rules</h3>
+<ul>
+  <li><strong>OOS is sealed.</strong> 01 Jan 2025 onward must never be read or counted. Hard-clamp the end of the data range to <code>2024.12.31 23:59:59</code> in code, whatever an input says, and print a warning if the clamp fires.</li>
+  <li>No trading functions (<code>OrderSend</code>, <code>CTrade</code> and similar).</li>
+  <li>Ethan is learning C++. Use plain, well-commented code and clear function names.</li>
+  <li>The script must compile with no warnings.</li>
+</ul>
+
+<h3>3. Run mode</h3>
+<ul>
+  <li>Script with <code>OnStart()</code>, dragged onto an AUDUSD chart, <code>#property script_show_inputs</code>. It must not wait for ticks (the market may be closed).</li>
+  <li>The symbol is the chart's symbol. Print it and warn if it is not AUDUSD (the FTMO name may carry a suffix).</li>
+  <li>Pip size: <code>10 * _Point</code> if <code>_Digits</code> is 3 or 5, otherwise <code>_Point</code>.</li>
+</ul>
+
+<h3>4. Data-depth problem (read this first)</h3>
+<div class="callout warn">
+  <p>In the previous counter run, the script saw chart-cache history of: D1, H12, H8, H4 back to 2000; H1 back to 2010; <strong>M30 only back to 2018-11 and M15 only back to 2022-11</strong>. The Strategy Tester has AUDUSD M15 from 2000 at 99% history quality, so the shortfall is the terminal's local chart cache, not the data source.</p>
+</div>
+<ul>
+  <li><strong>Step A (script):</strong> for every timeframe, request history explicitly. Use <code>CopyRates</code> from <code>2015.01.01</code> and retry in a loop with <code>Sleep</code> (up to about 60 s per timeframe) until the bar count stops growing and <code>SeriesInfoInteger(..., SERIES_SYNCHRONIZED)</code> is true. Print the earliest bar found.</li>
+  <li><strong>Step B (fallback):</strong> if M15 or M30 still starts after 2015.01.01, say so clearly in the Experts log and in the CSV (<code>data_start_ok = false</code> for those rows), and propose a Strategy Tester variant: the same calculation run from <code>OnTester()</code> (or an equivalent) in an EA with no trading, run over 2015.01.01 to 2024.12.31 with a fast model. State plainly whether series data beyond the current simulated time is accessible there, since that is unverified.</li>
+  <li>Never silently produce M15/M30 rows from partial history.</li>
+  <li>Print a data-depth report for all 8 timeframes: bars loaded, earliest and latest bar time, bars inside the 2015&ndash;2024 range, and the number of gaps larger than 5 days.</li>
+</ul>
+
+<h3>5. Parameter grid</h3>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Item</th><th>Values</th></tr></thead>
+  <tbody>
+    <tr><td>Timeframes</td><td><code>M15, M30, H1, H4, H6, H8, H12, D1</code> (8)</td></tr>
+    <tr><td>N (bars)</td><td>1, 3, 5, 10 (4, as an input list)</td></tr>
+    <tr><td>Offsets</td><td>2 per (timeframe, N): offset 0 and offset N (see section 6)</td></tr>
+    <tr><td>Range</td><td>2015.01.01 00:00 to 2024.12.31 23:59:59 (clamped)</td></tr>
+  </tbody>
+</table>
+</div>
+<p>That is 8 &times; 4 &times; 2 = 64 result rows in the summary file.</p>
+
+<h3>6. Definitions</h3>
+<p>All bars are <strong>closed</strong> bars. Prices are bid closes (the MT5 default). Bars follow broker server time, so D1 and H12 boundaries follow the server clock.</p>
+<ul>
+  <li><strong>Test at bar index t</strong> (indexing oldest to newest):
+    <ul>
+      <li><code>before = close[t] - close[t-N]</code></li>
+      <li><code>after = close[t+N] - close[t]</code></li>
+    </ul>
+  </li>
+  <li><strong>Direction:</strong> sign of <code>before</code> and of <code>after</code>. If either is exactly 0, count the test as a tie (<code>n_ties</code>) and exclude it from rates.</li>
+  <li><strong>Continuation:</strong> <code>sign(before) == sign(after)</code>.</li>
+  <li><strong>In-range rule:</strong> a test counts only if the first bar of the before window (<code>t-N+1</code>) opens on or after 2015.01.01 and the last bar of the after window (<code>t+N</code>) opens on or before the clamped end.</li>
+  <li><strong>Non-overlapping:</strong> tests are spaced <code>2N</code> bars apart, so no bar belongs to two tests. The test indices are <code>t = t0 + k*2N</code>, where <code>t0</code> is the first in-range index plus the offset (offset 0, or offset N). After one test ends at <code>t+N</code>, the next before window starts at <code>t+N+1</code>.</li>
+  <li><strong>Two offsets are reported separately and never pooled</strong> (offset-N windows partly share bars with offset-0 windows, so pooling would break independence). The offset-0 row is the headline; the offset-N row is a robustness check.</li>
+  <li><strong>ATR:</strong> ATR(14) as the simple average of true range over the 14 bars ending at bar <code>t</code>, on that timeframe. Use history before 2015 for warm-up where it exists.</li>
+  <li><strong>Follow-through:</strong> <code>follow = sign(before) * after</code>, in price units. Report it in pips (<code>follow / pip</code>) and in ATR units (<code>follow / ATR[t]</code>).</li>
+  <li><strong>Year:</strong> the calendar year of the open time of bar <code>t</code>.</li>
+  <li>Do not drop tests that span a weekend or rollover. Count them (<code>n_weekend_span</code>: any consecutive bars inside the two windows more than 1 day apart for intraday timeframes, more than 3 days for D1) and report the count for information.</li>
+</ul>
+
+<h3>7. Outputs</h3>
+<p><strong>File 1:</strong> <code>persist_summary_&lt;SYMBOL&gt;_&lt;YYYYMMDD_HHMM&gt;.csv</code> in <code>MQL5/Files</code>, comma separated with a header, one row per (timeframe, N, offset).</p>
+<div class="table-scroll">
+<table>
+  <thead><tr><th>Column</th><th>Meaning</th></tr></thead>
+  <tbody>
+    <tr><td><code>tf, N, offset</code></td><td>Identifiers</td></tr>
+    <tr><td><code>data_start_ok</code></td><td>true if the earliest loaded bar is on or before 2015.01.01</td></tr>
+    <tr><td><code>n_events, n_ties, n_before_up, n_before_dn</code></td><td>Counts (n_events excludes ties)</td></tr>
+    <tr><td><code>cont_rate</code></td><td>Share of tests where after has the same sign as before</td></tr>
+    <tr><td><code>z_cont</code></td><td><code>(cont_rate - 0.5) / (0.5 / sqrt(n_events))</code></td></tr>
+    <tr><td><code>p_up_after_up, p_up_after_dn</code></td><td>P(after up | before up), P(after up | before down)</td></tr>
+    <tr><td><code>gap, z_gap</code></td><td><code>p_up_after_up - p_up_after_dn</code>, and its z-score using <code>sqrt(p1(1-p1)/n1 + p2(1-p2)/n2)</code></td></tr>
+    <tr><td><code>mean_follow_pips, mean_follow_atr</code></td><td>Mean of follow-through in pips and in ATR units</td></tr>
+    <tr><td><code>mean_abs_after_pips</code></td><td>Mean absolute size of the after move, for scale against spread</td></tr>
+    <tr><td><code>years_cont_gt50, years_counted</code></td><td>Number of years with cont_rate above 0.5, out of years with at least 5 events</td></tr>
+    <tr><td><code>n_weekend_span</code></td><td>Tests spanning a weekend or rollover (informational)</td></tr>
+  </tbody>
+</table>
+</div>
+<p><strong>File 2:</strong> <code>persist_byyear_&lt;SYMBOL&gt;_&lt;YYYYMMDD_HHMM&gt;.csv</code>, one row per (timeframe, N, offset, year) with columns <code>tf, N, offset, year, n_events, cont_rate, mean_follow_atr</code>.</p>
+<ul>
+  <li>In the Experts tab, print the data-depth report, the self-test result, and a compact table for offset 0 with columns <code>tf, N, n_events, cont_rate, z_cont</code>.</li>
+</ul>
+
+<h3>8. Validation (required before handing back)</h3>
+<ul class="checks">
+  <li><strong>Hand-check:</strong> for one case (H12, N=3, offset 0), print the first 5 tests (times, before, after, signs) so Ethan can eyeball them against the chart.</li>
+  <li><strong>Event counts:</strong> <code>n_events + n_ties</code> should be close to <code>bars_in_range / (2N)</code>. Print both.</li>
+  <li><strong>Random-walk self-test:</strong> run the same code on a synthetic random walk with the same number of bars, and print the cont_rate and z_cont per cell. They should sit near 0.5 and near 0, with only an occasional |z| above 2.</li>
+  <li><strong>OOS check:</strong> confirm no bar with an open time after 2024.12.31 is ever read or counted (print the maximum bar time used).</li>
+  <li><strong>Sanity:</strong> continuation plus reversal plus ties equals the number of tests.</li>
+  <li>Run with the market closed and confirm it finishes without waiting for a tick.</li>
+  <li>If you cannot compile or run MT5, say so, build the self-checks into the script so they print when Ethan runs it, and mark them unverified until then.</li>
+</ul>
+
+<h3>9. How the results will be judged (context, not for the script)</h3>
+<div class="callout">
+  <p>Decided before seeing results:</p>
+  <ul>
+    <li><strong>Persistence:</strong> <code>z_cont</code> of about 2 or more (continuation above 50% by about 2 standard errors for that cell). There is no flat threshold, because noise depends on <code>n_events</code>. About 53% is a guide at around 1,000 events.</li>
+    <li><strong>Consistency:</strong> <code>years_cont_gt50</code> of about 7 out of 10.</li>
+    <li><strong>A pattern:</strong> neighbouring timeframes and N values agree, not a single cell among the 64.</li>
+    <li><strong>Size:</strong> checked second. Follow-through must exceed round-trip cost, using real AUDUSD spread from the broker data.</li>
+  </ul>
+  <p>If no timeframe passes, the trend-following idea is stopped. If some do, those timeframes are the basis for design, followed by a separate higher/lower timeframe test and an ADX trend-strength test.</p>
+</div>
+
+<h3>10. Out of scope</h3>
+<ul>
+  <li>Entries, exits, stops, signals, position sizing.</li>
+  <li>Higher/lower timeframe combination tests and ADX (a later step).</li>
+  <li>The spread and cost analysis (a later step, once the first pass identifies candidates).</li>
+  <li>Any data after 2024.12.31.</li>
+</ul>
+</section>
+
+</div>
+</body>
+</html>

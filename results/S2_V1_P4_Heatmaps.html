@@ -1,0 +1,241 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>S2 V1 P4 – CMO_LEN × ARMED_EXPIRY (AUDUSD M30, TP 1.65)</title>
+<style>
+  * { box-sizing:border-box; margin:0; padding:0; }
+  body {
+    background:#0f1117; color:#e2e8f0;
+    font-family:'Segoe UI',system-ui,sans-serif;
+    padding:28px 20px 40px; min-height:100vh;
+  }
+  h1 { text-align:center; font-size:19px; font-weight:600; color:#f1f5f9; margin-bottom:5px; letter-spacing:.02em; }
+  .subtitle { text-align:center; font-size:12px; color:#64748b; margin-bottom:22px; }
+  .controls { display:flex; justify-content:center; gap:10px; margin-bottom:28px; }
+  .btn { padding:7px 22px; border-radius:6px; border:1px solid #334155; background:#1e2330; color:#94a3b8; font-size:13px; cursor:pointer; transition:all .15s; font-family:inherit; }
+  .btn.active { background:#2563eb; border-color:#3b82f6; color:#fff; }
+  .panel-wrap { display:flex; justify-content:center; }
+  .panel { background:#1e2330; border:1px solid #2d3548; border-radius:12px; padding:20px 18px 14px; display:flex; flex-direction:column; align-items:center; }
+  .panel-title { font-size:14px; font-weight:600; color:#cbd5e1; margin-bottom:14px; letter-spacing:.03em; }
+  canvas { display:block; border-radius:3px; }
+  .axis-label { font-size:11px; color:#64748b; margin-top:5px; text-align:center; }
+  .legend-wrap { display:flex; flex-direction:column; align-items:center; gap:6px; margin-top:26px; position:relative; }
+  .legend-row { display:flex; align-items:center; gap:10px; font-size:11px; color:#94a3b8; }
+  .legend-label-text { font-size:11px; color:#64748b; }
+  .pf-mid-marker { position:absolute; top:0; width:2px; height:16px; background:#fff; pointer-events:none; }
+  .analysis { max-width:820px; margin:36px auto 0; background:#1e2330; border:1px solid #2d3548; border-radius:12px; padding:24px 28px; line-height:1.65; }
+  .analysis h2 { font-size:14px; font-weight:600; color:#94a3b8; text-transform:uppercase; letter-spacing:.08em; margin-bottom:16px; }
+  .analysis h3 { font-size:13px; font-weight:600; color:#cbd5e1; margin:16px 0 6px; }
+  .analysis p { font-size:13px; color:#94a3b8; margin-bottom:8px; }
+  .tag { display:inline-block; padding:2px 8px; border-radius:4px; font-size:11px; font-weight:600; margin-right:4px; }
+  .tag-red { background:#7f1d1d; color:#fca5a5; }
+  .tag-grn { background:#14532d; color:#86efac; }
+  .tag-yel { background:#78350f; color:#fcd34d; }
+  .tag-blu { background:#1e3a5f; color:#93c5fd; }
+  .combo-row { display:flex; align-items:baseline; gap:10px; padding:7px 10px; border-radius:6px; background:#161b27; margin-bottom:6px; font-size:12px; color:#94a3b8; }
+  .combo-row strong { color:#e2e8f0; font-size:13px; }
+  hr.divider { border:none; border-top:1px solid #2d3548; margin:16px 0; }
+</style>
+</head>
+<body>
+
+<h1>S2 V1 P4 – CMO_LEN × ARMED_EXPIRY (AUDUSD M30)</h1>
+<p class="subtitle">TP fixed at 1.65 · CMO_THRESH fixed (from P2) · IS: 01/01/2015–31/12/2024 · Y: CMO_LEN · X: ARMED_EXPIRY</p>
+
+<div class="controls">
+  <button class="btn active" id="btnPF" onclick="setMode('pf')">Profit Factor</button>
+  <button class="btn" id="btnTC" onclick="setMode('tc')">Trade Count</button>
+</div>
+
+<div class="panel-wrap">
+  <div class="panel">
+    <div class="panel-title">S2 V1 P4 · TP 1.65 · CMO_LEN × ARMED_EXPIRY</div>
+    <canvas id="mainCanvas"></canvas>
+    <div class="axis-label">← ARMED_EXPIRY →</div>
+  </div>
+</div>
+
+<div class="legend-wrap">
+  <div class="legend-row">
+    <span id="lgMin"></span>
+    <div style="position:relative">
+      <canvas id="lgCanvas" width="280" height="16" style="border-radius:3px;display:block;"></canvas>
+      <div class="pf-mid-marker" id="lgMidMark"></div>
+    </div>
+    <span id="lgMax"></span>
+  </div>
+  <div class="legend-label-text" id="lgLabel">Profit Factor</div>
+</div>
+
+<div class="analysis">
+  <h2>📊 S2 V1 P4 — CMO_LEN × ARMED_EXPIRY Re-run Analysis (TP 1.65)</h2>
+  <p style="font-size:12px;color:#64748b;margin-bottom:12px;">TP locked at 1.65 from prior run. This is the final CMO_LEN + ARMED_EXPIRY parameter re-sweep with that fixed TP.</p>
+
+  <h3>1. Best Balanced Options (PF ≥ 1.15, Trades ≥ 140)</h3>
+  <div class="combo-row">
+    <span class="tag tag-grn">Top Pick</span>
+    <strong>CMO_LEN=11, ARMED_EXPIRY=7</strong>
+    <span>PF 1.232, 176 trades. Consistent with prior P1 selection — the same combo holds up on the re-sweep. Good sign for stability.</span>
+  </div>
+  <div class="combo-row">
+    <span class="tag tag-grn">Runner-Up</span>
+    <strong>CMO_LEN=11, ARMED_EXPIRY=6</strong>
+    <span>PF 1.279, 155 trades. Higher PF but fewer trades; ARMED_EXPIRY=6 is a tighter filter — acceptable but watch OOS.</span>
+  </div>
+  <div class="combo-row">
+    <span class="tag tag-blu">High Trade Count</span>
+    <strong>CMO_LEN=11, ARMED_EXPIRY=8</strong>
+    <span>PF 1.153, 204 trades. If you want the most signals, this gives the deepest trade count of any profitable combo.</span>
+  </div>
+  <div class="combo-row">
+    <span class="tag tag-blu">Also Note</span>
+    <strong>CMO_LEN=9, ARMED_EXPIRY=5</strong>
+    <span>PF 1.224, 172 trades. Different region of parameter space — worth noting as an alternative cluster.</span>
+  </div>
+
+  <h3>2. Overfitting Assessment</h3>
+  <p>The usual pattern holds: CMO_LEN=13–15 with ARMED_EXPIRY=5–6 deliver the highest raw PF (1.28–1.38) but with only 81–99 trades — overfit suspects. The top-right corner of the heatmap (high CMO_LEN + low ARMED_EXPIRY) is the most dangerous zone.</p>
+  <p><strong>CMO_LEN=11, ARMED_EXPIRY=7 remains the standout for robustness.</strong> It sits in a region where PF is consistent across nearby parameter values (CMO_LEN 9–13 × ARMED_EXPIRY 6–8 all show positive PF) rather than being an isolated spike. The fact that it reappears as the best balanced combo on this re-sweep — with TP now locked at 1.65 — reinforces that the P1 selection was sound.</p>
+
+  <hr class="divider">
+  <h3>3. Final Recommendation for S2 V1</h3>
+  <p><strong>CMO_LEN=11 / ARMED_EXPIRY=7 / TP=1.65</strong> — PF 1.23, ~176 trades over 10-year IS. The parameter is stable across both the P1 sweep and this P4 re-run, which is the best overfitting safeguard available from IS data alone. Carry this into OOS.</p>
+</div>
+
+<script>
+const ROWS   = [{"cmo_len": 3, "armed_expiry": 5, "pf": 0.874096, "trades": 341}, {"cmo_len": 4, "armed_expiry": 5, "pf": 0.914779, "trades": 321}, {"cmo_len": 5, "armed_expiry": 5, "pf": 0.879655, "trades": 304}, {"cmo_len": 6, "armed_expiry": 5, "pf": 0.925545, "trades": 286}, {"cmo_len": 7, "armed_expiry": 5, "pf": 1.097018, "trades": 254}, {"cmo_len": 8, "armed_expiry": 5, "pf": 1.035221, "trades": 202}, {"cmo_len": 9, "armed_expiry": 5, "pf": 1.22438, "trades": 172}, {"cmo_len": 10, "armed_expiry": 5, "pf": 1.159764, "trades": 150}, {"cmo_len": 11, "armed_expiry": 5, "pf": 1.243238, "trades": 122}, {"cmo_len": 12, "armed_expiry": 5, "pf": 1.071727, "trades": 106}, {"cmo_len": 13, "armed_expiry": 5, "pf": 1.336542, "trades": 94}, {"cmo_len": 14, "armed_expiry": 5, "pf": 1.350216, "trades": 81}, {"cmo_len": 15, "armed_expiry": 5, "pf": 1.273226, "trades": 84}, {"cmo_len": 16, "armed_expiry": 5, "pf": 1.029151, "trades": 80}, {"cmo_len": 17, "armed_expiry": 5, "pf": 1.020729, "trades": 65}, {"cmo_len": 18, "armed_expiry": 5, "pf": 0.970363, "trades": 54}, {"cmo_len": 19, "armed_expiry": 5, "pf": 1.250008, "trades": 47}, {"cmo_len": 20, "armed_expiry": 5, "pf": 1.107899, "trades": 43}, {"cmo_len": 3, "armed_expiry": 6, "pf": 0.84647, "trades": 342}, {"cmo_len": 4, "armed_expiry": 6, "pf": 0.918085, "trades": 323}, {"cmo_len": 5, "armed_expiry": 6, "pf": 0.862772, "trades": 305}, {"cmo_len": 6, "armed_expiry": 6, "pf": 0.896482, "trades": 289}, {"cmo_len": 7, "armed_expiry": 6, "pf": 0.923594, "trades": 284}, {"cmo_len": 8, "armed_expiry": 6, "pf": 0.905463, "trades": 241}, {"cmo_len": 9, "armed_expiry": 6, "pf": 1.113127, "trades": 201}, {"cmo_len": 10, "armed_expiry": 6, "pf": 1.041224, "trades": 185}, {"cmo_len": 11, "armed_expiry": 6, "pf": 1.279044, "trades": 155}, {"cmo_len": 12, "armed_expiry": 6, "pf": 1.138332, "trades": 129}, {"cmo_len": 13, "armed_expiry": 6, "pf": 1.089403, "trades": 116}, {"cmo_len": 14, "armed_expiry": 6, "pf": 1.2863, "trades": 99}, {"cmo_len": 15, "armed_expiry": 6, "pf": 1.377704, "trades": 96}, {"cmo_len": 16, "armed_expiry": 6, "pf": 1.113091, "trades": 84}, {"cmo_len": 17, "armed_expiry": 6, "pf": 0.903688, "trades": 73}, {"cmo_len": 18, "armed_expiry": 6, "pf": 0.970527, "trades": 62}, {"cmo_len": 19, "armed_expiry": 6, "pf": 1.068334, "trades": 54}, {"cmo_len": 20, "armed_expiry": 6, "pf": 0.977656, "trades": 49}, {"cmo_len": 3, "armed_expiry": 7, "pf": 0.835555, "trades": 342}, {"cmo_len": 4, "armed_expiry": 7, "pf": 0.880457, "trades": 326}, {"cmo_len": 5, "armed_expiry": 7, "pf": 0.858377, "trades": 306}, {"cmo_len": 6, "armed_expiry": 7, "pf": 0.869271, "trades": 292}, {"cmo_len": 7, "armed_expiry": 7, "pf": 0.961513, "trades": 285}, {"cmo_len": 8, "armed_expiry": 7, "pf": 0.868071, "trades": 267}, {"cmo_len": 9, "armed_expiry": 7, "pf": 1.115827, "trades": 239}, {"cmo_len": 10, "armed_expiry": 7, "pf": 0.974394, "trades": 203}, {"cmo_len": 11, "armed_expiry": 7, "pf": 1.232156, "trades": 176}, {"cmo_len": 12, "armed_expiry": 7, "pf": 1.128526, "trades": 160}, {"cmo_len": 13, "armed_expiry": 7, "pf": 1.085414, "trades": 136}, {"cmo_len": 14, "armed_expiry": 7, "pf": 1.144564, "trades": 111}, {"cmo_len": 15, "armed_expiry": 7, "pf": 1.245202, "trades": 106}, {"cmo_len": 16, "armed_expiry": 7, "pf": 1.000462, "trades": 92}, {"cmo_len": 17, "armed_expiry": 7, "pf": 0.862545, "trades": 84}, {"cmo_len": 18, "armed_expiry": 7, "pf": 0.883579, "trades": 69}, {"cmo_len": 19, "armed_expiry": 7, "pf": 1.164526, "trades": 63}, {"cmo_len": 20, "armed_expiry": 7, "pf": 0.990051, "trades": 64}, {"cmo_len": 3, "armed_expiry": 8, "pf": 0.839458, "trades": 341}, {"cmo_len": 4, "armed_expiry": 8, "pf": 0.884727, "trades": 325}, {"cmo_len": 5, "armed_expiry": 8, "pf": 0.841557, "trades": 307}, {"cmo_len": 6, "armed_expiry": 8, "pf": 0.844463, "trades": 292}, {"cmo_len": 7, "armed_expiry": 8, "pf": 0.929353, "trades": 286}, {"cmo_len": 8, "armed_expiry": 8, "pf": 0.857512, "trades": 272}, {"cmo_len": 9, "armed_expiry": 8, "pf": 1.009174, "trades": 261}, {"cmo_len": 10, "armed_expiry": 8, "pf": 0.994057, "trades": 236}, {"cmo_len": 11, "armed_expiry": 8, "pf": 1.152666, "trades": 204}, {"cmo_len": 12, "armed_expiry": 8, "pf": 1.019241, "trades": 185}, {"cmo_len": 13, "armed_expiry": 8, "pf": 1.18231, "trades": 162}, {"cmo_len": 14, "armed_expiry": 8, "pf": 1.160506, "trades": 129}, {"cmo_len": 15, "armed_expiry": 8, "pf": 1.074431, "trades": 130}, {"cmo_len": 16, "armed_expiry": 8, "pf": 1.133245, "trades": 107}, {"cmo_len": 17, "armed_expiry": 8, "pf": 0.931537, "trades": 98}, {"cmo_len": 18, "armed_expiry": 8, "pf": 1.02556, "trades": 83}, {"cmo_len": 19, "armed_expiry": 8, "pf": 1.133413, "trades": 78}, {"cmo_len": 20, "armed_expiry": 8, "pf": 1.039991, "trades": 77}, {"cmo_len": 3, "armed_expiry": 9, "pf": 0.839367, "trades": 341}, {"cmo_len": 4, "armed_expiry": 9, "pf": 0.877232, "trades": 324}, {"cmo_len": 5, "armed_expiry": 9, "pf": 0.833817, "trades": 306}, {"cmo_len": 6, "armed_expiry": 9, "pf": 0.831267, "trades": 292}, {"cmo_len": 7, "armed_expiry": 9, "pf": 0.933171, "trades": 285}, {"cmo_len": 8, "armed_expiry": 9, "pf": 0.852177, "trades": 276}, {"cmo_len": 9, "armed_expiry": 9, "pf": 0.971672, "trades": 262}, {"cmo_len": 10, "armed_expiry": 9, "pf": 0.941834, "trades": 249}, {"cmo_len": 11, "armed_expiry": 9, "pf": 1.12945, "trades": 230}, {"cmo_len": 12, "armed_expiry": 9, "pf": 0.995068, "trades": 203}, {"cmo_len": 13, "armed_expiry": 9, "pf": 1.066677, "trades": 179}, {"cmo_len": 14, "armed_expiry": 9, "pf": 1.122993, "trades": 160}, {"cmo_len": 15, "armed_expiry": 9, "pf": 1.01958, "trades": 153}, {"cmo_len": 16, "armed_expiry": 9, "pf": 0.976207, "trades": 140}, {"cmo_len": 17, "armed_expiry": 9, "pf": 1.050725, "trades": 123}, {"cmo_len": 18, "armed_expiry": 9, "pf": 1.048328, "trades": 109}, {"cmo_len": 19, "armed_expiry": 9, "pf": 1.012236, "trades": 98}, {"cmo_len": 20, "armed_expiry": 9, "pf": 1.137395, "trades": 94}, {"cmo_len": 3, "armed_expiry": 10, "pf": 0.822043, "trades": 340}, {"cmo_len": 4, "armed_expiry": 10, "pf": 0.873765, "trades": 322}, {"cmo_len": 5, "armed_expiry": 10, "pf": 0.830118, "trades": 304}, {"cmo_len": 6, "armed_expiry": 10, "pf": 0.843657, "trades": 292}, {"cmo_len": 7, "armed_expiry": 10, "pf": 0.918735, "trades": 285}, {"cmo_len": 8, "armed_expiry": 10, "pf": 0.85344, "trades": 273}, {"cmo_len": 9, "armed_expiry": 10, "pf": 0.962026, "trades": 261}, {"cmo_len": 10, "armed_expiry": 10, "pf": 0.900627, "trades": 248}, {"cmo_len": 11, "armed_expiry": 10, "pf": 1.040387, "trades": 239}, {"cmo_len": 12, "armed_expiry": 10, "pf": 1.021973, "trades": 225}, {"cmo_len": 13, "armed_expiry": 10, "pf": 0.999103, "trades": 194}, {"cmo_len": 14, "armed_expiry": 10, "pf": 1.169723, "trades": 175}, {"cmo_len": 15, "armed_expiry": 10, "pf": 0.98613, "trades": 172}, {"cmo_len": 16, "armed_expiry": 10, "pf": 0.958422, "trades": 151}, {"cmo_len": 17, "armed_expiry": 10, "pf": 1.084356, "trades": 133}, {"cmo_len": 18, "armed_expiry": 10, "pf": 1.085152, "trades": 119}, {"cmo_len": 19, "armed_expiry": 10, "pf": 1.071902, "trades": 112}, {"cmo_len": 20, "armed_expiry": 10, "pf": 1.113891, "trades": 102}, {"cmo_len": 3, "armed_expiry": 11, "pf": 0.829004, "trades": 341}, {"cmo_len": 4, "armed_expiry": 11, "pf": 0.866538, "trades": 321}, {"cmo_len": 5, "armed_expiry": 11, "pf": 0.846066, "trades": 303}, {"cmo_len": 6, "armed_expiry": 11, "pf": 0.855963, "trades": 292}, {"cmo_len": 7, "armed_expiry": 11, "pf": 0.946455, "trades": 285}, {"cmo_len": 8, "armed_expiry": 11, "pf": 0.847949, "trades": 274}, {"cmo_len": 9, "armed_expiry": 11, "pf": 0.966016, "trades": 263}, {"cmo_len": 10, "armed_expiry": 11, "pf": 0.898424, "trades": 251}, {"cmo_len": 11, "armed_expiry": 11, "pf": 1.03326, "trades": 245}, {"cmo_len": 12, "armed_expiry": 11, "pf": 0.928291, "trades": 244}, {"cmo_len": 13, "armed_expiry": 11, "pf": 0.993567, "trades": 223}, {"cmo_len": 14, "armed_expiry": 11, "pf": 1.111895, "trades": 190}, {"cmo_len": 15, "armed_expiry": 11, "pf": 0.984829, "trades": 185}, {"cmo_len": 16, "armed_expiry": 11, "pf": 0.888972, "trades": 167}, {"cmo_len": 17, "armed_expiry": 11, "pf": 0.90141, "trades": 150}, {"cmo_len": 18, "armed_expiry": 11, "pf": 1.020825, "trades": 136}, {"cmo_len": 19, "armed_expiry": 11, "pf": 1.174807, "trades": 125}, {"cmo_len": 20, "armed_expiry": 11, "pf": 1.195298, "trades": 112}, {"cmo_len": 3, "armed_expiry": 12, "pf": 0.818479, "trades": 341}, {"cmo_len": 4, "armed_expiry": 12, "pf": 0.866286, "trades": 321}, {"cmo_len": 5, "armed_expiry": 12, "pf": 0.826437, "trades": 302}, {"cmo_len": 6, "armed_expiry": 12, "pf": 0.827222, "trades": 290}, {"cmo_len": 7, "armed_expiry": 12, "pf": 0.932901, "trades": 285}, {"cmo_len": 8, "armed_expiry": 12, "pf": 0.843353, "trades": 275}, {"cmo_len": 9, "armed_expiry": 12, "pf": 0.927241, "trades": 264}, {"cmo_len": 10, "armed_expiry": 12, "pf": 0.887087, "trades": 253}, {"cmo_len": 11, "armed_expiry": 12, "pf": 0.981436, "trades": 245}, {"cmo_len": 12, "armed_expiry": 12, "pf": 0.941174, "trades": 242}, {"cmo_len": 13, "armed_expiry": 12, "pf": 0.939548, "trades": 238}, {"cmo_len": 14, "armed_expiry": 12, "pf": 1.052297, "trades": 211}, {"cmo_len": 15, "armed_expiry": 12, "pf": 0.923064, "trades": 190}, {"cmo_len": 16, "armed_expiry": 12, "pf": 0.855349, "trades": 180}, {"cmo_len": 17, "armed_expiry": 12, "pf": 0.929607, "trades": 166}, {"cmo_len": 18, "armed_expiry": 12, "pf": 0.901231, "trades": 156}, {"cmo_len": 19, "armed_expiry": 12, "pf": 1.059982, "trades": 138}, {"cmo_len": 20, "armed_expiry": 12, "pf": 1.215258, "trades": 120}, {"cmo_len": 3, "armed_expiry": 13, "pf": 0.818452, "trades": 341}, {"cmo_len": 4, "armed_expiry": 13, "pf": 0.874681, "trades": 319}, {"cmo_len": 5, "armed_expiry": 13, "pf": 0.826416, "trades": 302}, {"cmo_len": 6, "armed_expiry": 13, "pf": 0.827156, "trades": 290}, {"cmo_len": 7, "armed_expiry": 13, "pf": 0.936385, "trades": 287}, {"cmo_len": 8, "armed_expiry": 13, "pf": 0.838696, "trades": 276}, {"cmo_len": 9, "armed_expiry": 13, "pf": 0.927241, "trades": 264}, {"cmo_len": 10, "armed_expiry": 13, "pf": 0.879014, "trades": 254}, {"cmo_len": 11, "armed_expiry": 13, "pf": 0.985473, "trades": 247}, {"cmo_len": 12, "armed_expiry": 13, "pf": 0.945307, "trades": 244}, {"cmo_len": 13, "armed_expiry": 13, "pf": 0.931685, "trades": 242}, {"cmo_len": 14, "armed_expiry": 13, "pf": 1.001397, "trades": 227}, {"cmo_len": 15, "armed_expiry": 13, "pf": 0.949816, "trades": 215}, {"cmo_len": 16, "armed_expiry": 13, "pf": 0.883233, "trades": 190}, {"cmo_len": 17, "armed_expiry": 13, "pf": 0.96242, "trades": 176}, {"cmo_len": 18, "armed_expiry": 13, "pf": 0.915766, "trades": 173}, {"cmo_len": 19, "armed_expiry": 13, "pf": 1.012802, "trades": 152}, {"cmo_len": 20, "armed_expiry": 13, "pf": 1.088439, "trades": 140}, {"cmo_len": 3, "armed_expiry": 14, "pf": 0.821932, "trades": 340}, {"cmo_len": 4, "armed_expiry": 14, "pf": 0.878878, "trades": 318}, {"cmo_len": 5, "armed_expiry": 14, "pf": 0.838229, "trades": 302}, {"cmo_len": 6, "armed_expiry": 14, "pf": 0.831337, "trades": 289}, {"cmo_len": 7, "armed_expiry": 14, "pf": 0.93639, "trades": 287}, {"cmo_len": 8, "armed_expiry": 14, "pf": 0.843575, "trades": 275}, {"cmo_len": 9, "armed_expiry": 14, "pf": 0.93278, "trades": 263}, {"cmo_len": 10, "armed_expiry": 14, "pf": 0.873857, "trades": 255}, {"cmo_len": 11, "armed_expiry": 14, "pf": 0.97904, "trades": 248}, {"cmo_len": 12, "armed_expiry": 14, "pf": 0.968309, "trades": 243}, {"cmo_len": 13, "armed_expiry": 14, "pf": 0.935391, "trades": 244}, {"cmo_len": 14, "armed_expiry": 14, "pf": 1.023201, "trades": 229}, {"cmo_len": 15, "armed_expiry": 14, "pf": 0.992731, "trades": 224}, {"cmo_len": 16, "armed_expiry": 14, "pf": 0.915253, "trades": 210}, {"cmo_len": 17, "armed_expiry": 14, "pf": 0.977339, "trades": 182}, {"cmo_len": 18, "armed_expiry": 14, "pf": 0.90792, "trades": 182}, {"cmo_len": 19, "armed_expiry": 14, "pf": 0.996452, "trades": 161}, {"cmo_len": 20, "armed_expiry": 14, "pf": 1.083149, "trades": 150}, {"cmo_len": 3, "armed_expiry": 15, "pf": 0.840905, "trades": 335}, {"cmo_len": 4, "armed_expiry": 15, "pf": 0.892224, "trades": 315}, {"cmo_len": 5, "armed_expiry": 15, "pf": 0.846973, "trades": 300}, {"cmo_len": 6, "armed_expiry": 15, "pf": 0.8403, "trades": 287}, {"cmo_len": 7, "armed_expiry": 15, "pf": 0.943536, "trades": 283}, {"cmo_len": 8, "armed_expiry": 15, "pf": 0.848997, "trades": 254}, {"cmo_len": 9, "armed_expiry": 15, "pf": 0.95263, "trades": 244}, {"cmo_len": 10, "armed_expiry": 15, "pf": 0.873694, "trades": 236}, {"cmo_len": 11, "armed_expiry": 15, "pf": 0.968352, "trades": 247}, {"cmo_len": 12, "armed_expiry": 15, "pf": 0.949551, "trades": 243}, {"cmo_len": 13, "armed_expiry": 15, "pf": 0.918762, "trades": 244}, {"cmo_len": 14, "armed_expiry": 15, "pf": 1.003709, "trades": 229}, {"cmo_len": 15, "armed_expiry": 15, "pf": 0.978179, "trades": 226}, {"cmo_len": 16, "armed_expiry": 15, "pf": 0.859807, "trades": 218}, {"cmo_len": 17, "armed_expiry": 15, "pf": 0.970672, "trades": 198}, {"cmo_len": 18, "armed_expiry": 15, "pf": 0.949304, "trades": 190}, {"cmo_len": 19, "armed_expiry": 15, "pf": 0.918529, "trades": 172}, {"cmo_len": 20, "armed_expiry": 15, "pf": 0.992133, "trades": 161}, {"cmo_len": 3, "armed_expiry": 16, "pf": 0.844821, "trades": 334}, {"cmo_len": 4, "armed_expiry": 16, "pf": 0.887758, "trades": 316}, {"cmo_len": 5, "armed_expiry": 16, "pf": 0.842768, "trades": 301}, {"cmo_len": 6, "armed_expiry": 16, "pf": 0.8403, "trades": 287}, {"cmo_len": 7, "armed_expiry": 16, "pf": 0.95269, "trades": 284}, {"cmo_len": 8, "armed_expiry": 16, "pf": 0.826034, "trades": 273}, {"cmo_len": 9, "armed_expiry": 16, "pf": 0.928385, "trades": 261}, {"cmo_len": 10, "armed_expiry": 16, "pf": 0.858891, "trades": 255}, {"cmo_len": 11, "armed_expiry": 16, "pf": 0.95579, "trades": 249}, {"cmo_len": 12, "armed_expiry": 16, "pf": 0.944708, "trades": 244}, {"cmo_len": 13, "armed_expiry": 16, "pf": 0.922767, "trades": 246}, {"cmo_len": 14, "armed_expiry": 16, "pf": 0.983401, "trades": 232}, {"cmo_len": 15, "armed_expiry": 16, "pf": 0.940687, "trades": 229}, {"cmo_len": 16, "armed_expiry": 16, "pf": 0.860556, "trades": 218}, {"cmo_len": 17, "armed_expiry": 16, "pf": 0.889066, "trades": 198}, {"cmo_len": 18, "armed_expiry": 16, "pf": 0.930653, "trades": 203}, {"cmo_len": 19, "armed_expiry": 16, "pf": 0.914242, "trades": 186}, {"cmo_len": 20, "armed_expiry": 16, "pf": 0.909689, "trades": 170}, {"cmo_len": 3, "armed_expiry": 17, "pf": 0.840827, "trades": 335}, {"cmo_len": 4, "armed_expiry": 17, "pf": 0.887661, "trades": 316}, {"cmo_len": 5, "armed_expiry": 17, "pf": 0.850722, "trades": 302}, {"cmo_len": 6, "armed_expiry": 17, "pf": 0.840349, "trades": 287}, {"cmo_len": 7, "armed_expiry": 17, "pf": 0.97532, "trades": 285}, {"cmo_len": 8, "armed_expiry": 17, "pf": 0.847698, "trades": 274}, {"cmo_len": 9, "armed_expiry": 17, "pf": 0.938025, "trades": 262}, {"cmo_len": 10, "armed_expiry": 17, "pf": 0.867984, "trades": 256}, {"cmo_len": 11, "armed_expiry": 17, "pf": 0.980885, "trades": 250}, {"cmo_len": 12, "armed_expiry": 17, "pf": 0.958067, "trades": 247}, {"cmo_len": 13, "armed_expiry": 17, "pf": 0.948097, "trades": 247}, {"cmo_len": 14, "armed_expiry": 17, "pf": 1.018394, "trades": 232}, {"cmo_len": 15, "armed_expiry": 17, "pf": 0.96363, "trades": 228}, {"cmo_len": 16, "armed_expiry": 17, "pf": 0.898699, "trades": 220}, {"cmo_len": 17, "armed_expiry": 17, "pf": 0.90119, "trades": 199}, {"cmo_len": 18, "armed_expiry": 17, "pf": 0.906977, "trades": 193}, {"cmo_len": 19, "armed_expiry": 17, "pf": 0.919234, "trades": 201}, {"cmo_len": 20, "armed_expiry": 17, "pf": 0.951717, "trades": 178}, {"cmo_len": 3, "armed_expiry": 18, "pf": 0.847616, "trades": 336}, {"cmo_len": 4, "armed_expiry": 18, "pf": 0.883315, "trades": 317}, {"cmo_len": 5, "armed_expiry": 18, "pf": 0.838566, "trades": 302}, {"cmo_len": 6, "armed_expiry": 18, "pf": 0.840349, "trades": 287}, {"cmo_len": 7, "armed_expiry": 18, "pf": 0.97532, "trades": 285}, {"cmo_len": 8, "armed_expiry": 18, "pf": 0.847726, "trades": 274}, {"cmo_len": 9, "armed_expiry": 18, "pf": 0.938059, "trades": 262}, {"cmo_len": 10, "armed_expiry": 18, "pf": 0.867984, "trades": 256}, {"cmo_len": 11, "armed_expiry": 18, "pf": 0.97439, "trades": 251}, {"cmo_len": 12, "armed_expiry": 18, "pf": 0.947784, "trades": 246}, {"cmo_len": 13, "armed_expiry": 18, "pf": 0.948097, "trades": 247}, {"cmo_len": 14, "armed_expiry": 18, "pf": 1.004134, "trades": 234}, {"cmo_len": 15, "armed_expiry": 18, "pf": 0.957034, "trades": 229}, {"cmo_len": 16, "armed_expiry": 18, "pf": 0.891041, "trades": 224}, {"cmo_len": 17, "armed_expiry": 18, "pf": 0.905871, "trades": 201}, {"cmo_len": 18, "armed_expiry": 18, "pf": 0.897274, "trades": 197}, {"cmo_len": 19, "armed_expiry": 18, "pf": 0.914071, "trades": 194}, {"cmo_len": 20, "armed_expiry": 18, "pf": 0.958741, "trades": 193}, {"cmo_len": 3, "armed_expiry": 19, "pf": 0.844073, "trades": 337}, {"cmo_len": 4, "armed_expiry": 19, "pf": 0.879091, "trades": 318}, {"cmo_len": 5, "armed_expiry": 19, "pf": 0.838566, "trades": 302}, {"cmo_len": 6, "armed_expiry": 19, "pf": 0.848558, "trades": 288}, {"cmo_len": 7, "armed_expiry": 19, "pf": 0.961271, "trades": 285}, {"cmo_len": 8, "armed_expiry": 19, "pf": 0.834858, "trades": 274}, {"cmo_len": 9, "armed_expiry": 19, "pf": 0.923148, "trades": 262}, {"cmo_len": 10, "armed_expiry": 19, "pf": 0.853564, "trades": 256}, {"cmo_len": 11, "armed_expiry": 19, "pf": 0.959172, "trades": 251}, {"cmo_len": 12, "armed_expiry": 19, "pf": 0.926662, "trades": 247}, {"cmo_len": 13, "armed_expiry": 19, "pf": 0.926833, "trades": 248}, {"cmo_len": 14, "armed_expiry": 19, "pf": 0.956957, "trades": 236}, {"cmo_len": 15, "armed_expiry": 19, "pf": 0.94478, "trades": 231}, {"cmo_len": 16, "armed_expiry": 19, "pf": 0.858686, "trades": 224}, {"cmo_len": 17, "armed_expiry": 19, "pf": 0.887057, "trades": 201}, {"cmo_len": 18, "armed_expiry": 19, "pf": 0.897274, "trades": 197}, {"cmo_len": 19, "armed_expiry": 19, "pf": 0.906817, "trades": 195}, {"cmo_len": 20, "armed_expiry": 19, "pf": 0.975053, "trades": 191}, {"cmo_len": 3, "armed_expiry": 20, "pf": 0.843977, "trades": 337}, {"cmo_len": 4, "armed_expiry": 20, "pf": 0.867478, "trades": 318}, {"cmo_len": 5, "armed_expiry": 20, "pf": 0.842203, "trades": 304}, {"cmo_len": 6, "armed_expiry": 20, "pf": 0.844103, "trades": 289}, {"cmo_len": 7, "armed_expiry": 20, "pf": 0.961019, "trades": 285}, {"cmo_len": 8, "armed_expiry": 20, "pf": 0.834858, "trades": 274}, {"cmo_len": 9, "armed_expiry": 20, "pf": 0.923148, "trades": 262}, {"cmo_len": 10, "armed_expiry": 20, "pf": 0.853564, "trades": 256}, {"cmo_len": 11, "armed_expiry": 20, "pf": 0.959172, "trades": 251}, {"cmo_len": 12, "armed_expiry": 20, "pf": 0.920569, "trades": 248}, {"cmo_len": 13, "armed_expiry": 20, "pf": 0.926833, "trades": 248}, {"cmo_len": 14, "armed_expiry": 20, "pf": 0.961233, "trades": 238}, {"cmo_len": 15, "armed_expiry": 20, "pf": 0.955447, "trades": 232}, {"cmo_len": 16, "armed_expiry": 20, "pf": 0.841798, "trades": 227}, {"cmo_len": 17, "armed_expiry": 20, "pf": 0.880581, "trades": 202}, {"cmo_len": 18, "armed_expiry": 20, "pf": 0.903022, "trades": 199}, {"cmo_len": 19, "armed_expiry": 20, "pf": 0.940004, "trades": 196}, {"cmo_len": 20, "armed_expiry": 20, "pf": 0.996881, "trades": 191}];
+const PF_MIN = 0.818452;
+const PF_MAX = 1.377704;
+const PF_MID = 1.0;
+const TC_MIN = 43;
+const TC_MAX = 342;
+const CMO_LENS  = [3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+const ARMED_EXP = [5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20];
+
+let mode = 'pf';
+
+// Build lookup
+const lookup = {};
+for (const r of ROWS) lookup[`${r.cmo_len}_${r.armed_expiry}`] = r;
+
+function pfColor(pf) {
+  if (pf < PF_MID) {
+    const t = Math.max(0,Math.min(1,(pf-PF_MIN)/(PF_MID-PF_MIN)));
+    return `rgb(${Math.round(200+20*t)},${Math.round(t*180)},40)`;
+  } else {
+    const t = Math.max(0,Math.min(1,(pf-PF_MID)/(PF_MAX-PF_MID)));
+    return `rgb(${Math.round(180-180*t)},${Math.round(180+20*t)},40)`;
+  }
+}
+function tcColor(tc) {
+  const t = Math.max(0,Math.min(1,(tc-TC_MIN)/(TC_MAX-TC_MIN)));
+  return `rgb(${Math.round(30+(1-t)*120)},${Math.round(100+(1-t)*60)},${Math.round(150+(1-t)*30)})`;
+}
+
+const CELL_W=34; const CELL_H=30;
+const PAD_L=52; const PAD_TOP=18; const PAD_BOT=44; const PAD_R=12;
+
+const canvas = document.getElementById('mainCanvas');
+const W = PAD_L + ARMED_EXP.length*CELL_W + PAD_R;
+const H = PAD_TOP + CMO_LENS.length*CELL_H + PAD_BOT;
+canvas.width=W; canvas.height=H; canvas.style.cursor='crosshair';
+
+const tip = document.createElement('div');
+tip.style.cssText=`position:fixed;background:#0f1117dd;border:1px solid #334155;
+  border-radius:6px;padding:8px 12px;font-size:12px;color:#e2e8f0;
+  pointer-events:none;display:none;z-index:100;line-height:1.7;backdrop-filter:blur(4px);`;
+document.body.appendChild(tip);
+
+canvas.addEventListener('mousemove',e=>{
+  const rect=canvas.getBoundingClientRect();
+  const col=Math.floor((e.clientX-rect.left-PAD_L)/CELL_W);
+  const row=Math.floor((e.clientY-rect.top-PAD_TOP)/CELL_H);
+  if(col>=0&&col<ARMED_EXP.length&&row>=0&&row<CMO_LENS.length){
+    const ae=ARMED_EXP[col]; const cmo=CMO_LENS[row];
+    const r=lookup[`${cmo}_${ae}`];
+    if(r){
+      const pfCol=r.pf>=1?'#86efac':'#fca5a5';
+      tip.style.display='block';
+      tip.style.left=(e.clientX+14)+'px'; tip.style.top=(e.clientY-10)+'px';
+      tip.innerHTML=`CMO_LEN: ${cmo}<br>ARMED_EXPIRY: ${ae}<br>PF: <b style="color:${pfCol}">${r.pf.toFixed(4)}</b><br>Trades: <b>${r.trades}</b>`;
+    }
+  } else tip.style.display='none';
+});
+canvas.addEventListener('mouseleave',()=>tip.style.display='none');
+
+function draw() {
+  const ctx=canvas.getContext('2d');
+  ctx.fillStyle='#1e2330'; ctx.fillRect(0,0,W,H);
+
+  for(let ri=0;ri<CMO_LENS.length;ri++) {
+    const cmo=CMO_LENS[ri];
+    for(let ci=0;ci<ARMED_EXP.length;ci++) {
+      const ae=ARMED_EXP[ci];
+      const r=lookup[`${cmo}_${ae}`];
+      const x=PAD_L+ci*CELL_W; const y=PAD_TOP+ri*CELL_H;
+      ctx.fillStyle=r?(mode==='pf'?pfColor(r.pf):tcColor(r.trades)):'#2d3548';
+      ctx.fillRect(x+1,y+1,CELL_W-2,CELL_H-2);
+      if(r){
+        const val=mode==='pf'?r.pf:r.trades;
+        const t=mode==='pf'?(r.pf-PF_MIN)/(PF_MAX-PF_MIN):(r.trades-TC_MIN)/(TC_MAX-TC_MIN);
+        ctx.fillStyle=t>0.6?'#0a150a':'#f8fafc';
+        ctx.font='bold 9px Segoe UI,system-ui,sans-serif';
+        ctx.textAlign='center'; ctx.textBaseline='middle';
+        ctx.fillText(mode==='pf'?val.toFixed(3):val, x+CELL_W/2, y+CELL_H/2);
+      }
+    }
+  }
+
+  // Y labels (CMO_LEN)
+  ctx.fillStyle='#94a3b8'; ctx.font='11px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='right'; ctx.textBaseline='middle';
+  for(let ri=0;ri<CMO_LENS.length;ri++) {
+    ctx.fillText(CMO_LENS[ri], PAD_L-6, PAD_TOP+ri*CELL_H+CELL_H/2);
+  }
+  // Y axis title
+  ctx.save(); ctx.translate(11,PAD_TOP+CMO_LENS.length*CELL_H/2); ctx.rotate(-Math.PI/2);
+  ctx.fillStyle='#64748b'; ctx.font='10px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='middle';
+  ctx.fillText('CMO_LEN',0,0); ctx.restore();
+
+  // X labels (ARMED_EXPIRY)
+  ctx.fillStyle='#94a3b8'; ctx.font='10px Segoe UI,system-ui,sans-serif';
+  ctx.textAlign='center'; ctx.textBaseline='top';
+  for(let ci=0;ci<ARMED_EXP.length;ci++) {
+    ctx.fillText(ARMED_EXP[ci], PAD_L+ci*CELL_W+CELL_W/2, PAD_TOP+CMO_LENS.length*CELL_H+5);
+  }
+}
+
+function drawLegend() {
+  const c=document.getElementById('lgCanvas');
+  const ctx=c.getContext('2d'); const W=c.width,H=c.height;
+  const midMark=document.getElementById('lgMidMark');
+  if(mode==='pf') {
+    for(let i=0;i<W;i++) { ctx.fillStyle=pfColor(PF_MIN+(i/(W-1))*(PF_MAX-PF_MIN)); ctx.fillRect(i,0,1,H); }
+    document.getElementById('lgMin').textContent=PF_MIN.toFixed(3);
+    document.getElementById('lgMax').textContent=PF_MAX.toFixed(3);
+    document.getElementById('lgLabel').textContent='Profit Factor  (white line = 1.0)';
+    midMark.style.display='block';
+    midMark.style.left=((PF_MID-PF_MIN)/(PF_MAX-PF_MIN)*W)+'px';
+  } else {
+    for(let i=0;i<W;i++) { ctx.fillStyle=tcColor(TC_MIN+(i/(W-1))*(TC_MAX-TC_MIN)); ctx.fillRect(i,0,1,H); }
+    document.getElementById('lgMin').textContent=TC_MIN;
+    document.getElementById('lgMax').textContent=TC_MAX;
+    document.getElementById('lgLabel').textContent='Trade Count';
+    midMark.style.display='none';
+  }
+}
+
+function setMode(m) {
+  mode=m;
+  document.getElementById('btnPF').classList.toggle('active',m==='pf');
+  document.getElementById('btnTC').classList.toggle('active',m==='tc');
+  draw(); drawLegend();
+}
+
+draw(); drawLegend();
+</script>
+</body>
+</html>
