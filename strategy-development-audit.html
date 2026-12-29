@@ -1,0 +1,1643 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Strategy Development Audit</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;600;700&family=Source+Sans+3:wght@400;500;600&family=Spline+Sans+Mono:wght@400;500;600&display=swap">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg:        #09111F;
+  --surface:   #0F1B2E;
+  --surface2:  #172443;
+  --border:    #1E3056;
+  --text:      #C8D3E0;
+  --muted:     #546070;
+  --accent:    #4E9EF4;
+
+  --killed:        #F87171;
+  --killed-bg:     rgba(248,113,113,0.10);
+  --killed-border: rgba(248,113,113,0.28);
+
+  --retired:        #FB923C;
+  --retired-bg:     rgba(251,146,60,0.10);
+  --retired-border: rgba(251,146,60,0.28);
+
+  --passed:        #34D399;
+  --passed-bg:     rgba(52,211,153,0.10);
+  --passed-border: rgba(52,211,153,0.28);
+
+  --amber:        #FBBF24;
+  --amber-bg:     rgba(251,191,36,0.10);
+  --amber-border: rgba(251,191,36,0.28);
+
+  --purple:        #C084FC;
+  --purple-bg:     rgba(192,132,252,0.10);
+  --purple-border: rgba(192,132,252,0.28);
+}
+
+body {
+  background: var(--bg);
+  color: var(--text);
+  font-family: 'DM Sans', system-ui, sans-serif;
+  font-size: 14px;
+  line-height: 1.65;
+  min-height: 100vh;
+}
+
+/* ─── HEADER ─── */
+.header {
+  padding: 28px 36px 26px;
+  border-bottom: 1px solid var(--border);
+  background: linear-gradient(180deg, rgba(78,158,244,0.05) 0%, transparent 100%);
+}
+.eyebrow {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: var(--accent);
+  letter-spacing: 1.2px;
+  text-transform: uppercase;
+  display: block;
+  margin-bottom: 10px;
+  opacity: 0.85;
+}
+.header h1 {
+  font-family: 'Outfit', sans-serif;
+  font-size: 28px;
+  font-weight: 700;
+  color: #E4ECF8;
+  letter-spacing: -0.5px;
+  margin-bottom: 4px;
+}
+.header-sub {
+  font-size: 13px;
+  color: var(--muted);
+  margin-bottom: 26px;
+}
+.stats-row {
+  display: flex;
+  gap: 28px;
+  flex-wrap: wrap;
+}
+.stat { display: flex; flex-direction: column; gap: 2px; }
+.stat-val {
+  font-family: 'Outfit', sans-serif;
+  font-size: 24px;
+  font-weight: 700;
+  color: #E4ECF8;
+  line-height: 1;
+}
+.stat-val.c-killed  { color: var(--killed); }
+.stat-val.c-retired { color: var(--retired); }
+.stat-val.c-passed  { color: var(--passed); }
+.stat-val.c-amber   { color: var(--amber); }
+.stat-val.c-purple  { color: var(--purple); }
+.stat-val.c-muted   { color: var(--muted); }
+.stat-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+}
+
+/* ─── SECTION SHARED ─── */
+.section { padding: 28px 36px; border-bottom: 1px solid var(--border); }
+.section-hdr {
+  display: flex;
+  align-items: baseline;
+  gap: 12px;
+  margin-bottom: 20px;
+}
+.section-title {
+  font-family: 'Outfit', sans-serif;
+  font-size: 15px;
+  font-weight: 600;
+  color: #D8E5F5;
+}
+.section-hint {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* ─── LEGEND ─── */
+.legend {
+  display: flex;
+  gap: 18px;
+  flex-wrap: wrap;
+  margin-bottom: 16px;
+}
+.leg-item { display: flex; align-items: center; gap: 7px; font-size: 12px; color: var(--muted); }
+.leg-dot  { width: 9px; height: 9px; border-radius: 50%; flex-shrink: 0; }
+
+/* ─── ERA LABELS ─── */
+.era-row {
+  display: flex;
+  width: 1228px;
+  margin-bottom: 6px;
+  max-width: none;
+}
+.era-cell {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10.5px;
+  color: var(--muted);
+  text-transform: uppercase;
+  letter-spacing: 0.8px;
+  text-align: center;
+  opacity: 0.7;
+}
+
+/* ─── GRAPH ─── */
+.graph-scroll { overflow-x: auto; }
+.graph-wrapper {
+  position: relative;
+  width: 1228px;
+  height: 672px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  background-color: var(--surface);
+  background-image: radial-gradient(circle, rgba(78,158,244,0.07) 1px, transparent 1px);
+  background-size: 28px 28px;
+  overflow: hidden;
+  user-select: none;
+}
+#graph-canvas {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+#nodes-layer { position: absolute; inset: 0; }
+
+/* ─── NODES ─── */
+.node {
+  position: absolute;
+  width: 158px;
+  padding: 10px 12px 9px;
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 8px;
+  cursor: grab;
+  transition: box-shadow 0.15s;
+}
+.node:hover { box-shadow: 0 4px 22px rgba(0,0,0,0.5); }
+.node.dragging { cursor: grabbing; box-shadow: 0 8px 36px rgba(0,0,0,0.65); z-index: 20; }
+.node.lit { box-shadow: 0 0 0 2px var(--accent), 0 4px 24px rgba(78,158,244,0.3); z-index: 15; }
+.n-era  { font-family: 'JetBrains Mono', monospace; font-size: 9px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-bottom: 3px; }
+.n-name { font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 600; color: #D0DCF0; line-height: 1.25; margin-bottom: 6px; }
+.n-badge {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 2px 7px;
+  border-radius: 3px;
+  border: 1px solid;
+}
+
+/* ─── TIMELINE ─── */
+.tl-section { padding: 28px 36px 36px; border-bottom: 1px solid var(--border); }
+.timeline { display: flex; flex-direction: column; gap: 9px; max-width: 920px; }
+
+.card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left-width: 3px;
+  border-radius: 10px;
+  overflow: hidden;
+}
+.card-hdr {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 13px 18px;
+  cursor: pointer;
+  flex-wrap: wrap;
+}
+.card-hdr:hover { background: var(--surface2); }
+.card-era {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 10px;
+  color: var(--muted);
+  background: var(--surface2);
+  border: 1px solid var(--border);
+  padding: 2px 8px;
+  border-radius: 4px;
+  white-space: nowrap;
+}
+.card-name {
+  font-family: 'Outfit', sans-serif;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #D0DCF0;
+  flex: 1;
+  min-width: 100px;
+}
+.badge {
+  display: inline-block;
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.5px;
+  text-transform: uppercase;
+  padding: 3px 10px;
+  border-radius: 4px;
+  border: 1px solid;
+  white-space: nowrap;
+}
+.card-pf {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.toggle {
+  font-size: 11px;
+  color: var(--muted);
+  margin-left: 4px;
+  display: inline-block;
+  transition: transform 0.2s;
+  flex-shrink: 0;
+}
+.card.open .toggle { transform: rotate(180deg); }
+
+.card-body { display: none; padding: 16px 18px 18px; border-top: 1px solid var(--border); }
+.card.open .card-body { display: block; }
+
+.two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; margin-bottom: 14px; }
+@media(max-width:680px){ .two-col { grid-template-columns: 1fr; } }
+
+.cf { margin-bottom: 14px; }
+.cf:last-child { margin-bottom: 0; }
+.cf-label {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 9.5px;
+  text-transform: uppercase;
+  letter-spacing: 1.1px;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.cf-val { font-size: 13px; color: var(--text); line-height: 1.6; }
+.cf-val.mono {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11px;
+  color: #8BADC8;
+  background: var(--surface2);
+  padding: 7px 10px;
+  border-radius: 5px;
+  display: block;
+  line-height: 1.6;
+}
+.cf-val.pf-val {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 12.5px;
+  color: #9FC4E0;
+}
+.note-box {
+  padding: 10px 13px;
+  border-radius: 0 6px 6px 0;
+  border-left: 3px solid;
+  font-size: 12.5px;
+  line-height: 1.65;
+}
+.locked-box {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 11.5px;
+  padding: 8px 12px;
+  border-radius: 0 5px 5px 0;
+  border-left: 3px solid var(--accent);
+  background: rgba(78,158,244,0.07);
+  color: #8BADC8;
+  line-height: 1.6;
+}
+
+/* ─── HYPOTHESIS ─── */
+.hyp-section {
+  margin: 0 36px 48px;
+  max-width: 920px;
+  border: 1px dashed rgba(78,158,244,0.25);
+  border-radius: 10px;
+  padding: 22px 24px;
+  background: rgba(78,158,244,0.025);
+}
+.hyp-label {
+  font-family: 'Outfit', sans-serif;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--accent);
+  text-transform: uppercase;
+  letter-spacing: 1.2px;
+  margin-bottom: 10px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.hyp-label::before {
+  content: '';
+  width: 7px; height: 7px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.45;
+  display: inline-block;
+}
+.hyp-body { font-size: 13px; color: var(--muted); line-height: 1.75; font-style: italic; }
+
+/* ─── COVERAGE + TABS (added) ─── */
+.cov-wrap { overflow-x: auto; }
+table.cov { border-collapse: separate; border-spacing: 0; width: 100%; max-width: 920px; font-size: 12.5px; }
+table.cov th, table.cov td { padding: 12px 14px; border: 1px solid var(--border); text-align: left; vertical-align: top; background: var(--surface); }
+table.cov th { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.9px; text-transform: uppercase; color: var(--muted); font-weight: 500; background: var(--surface2); }
+table.cov td.asset { font-family: 'Outfit', sans-serif; font-weight: 600; color: #D0DCF0; width: 150px; }
+table.cov td.click { cursor: pointer; }
+table.cov td.click:hover { background: var(--surface2); }
+table.cov td:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.pill { display: inline-block; font-family: 'JetBrains Mono', monospace; font-size: 9px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; border: 1px solid; margin-bottom: 6px; }
+.pill.closed  { color: var(--killed); background: var(--killed-bg); border-color: var(--killed-border); }
+.pill.plan    { color: var(--accent); background: rgba(78,158,244,0.10); border-color: rgba(78,158,244,0.28); }
+.pill.none    { color: var(--muted); background: transparent; border-color: var(--border); }
+.pill.tbd     { color: #FBBF24; background: rgba(251,191,36,0.11); border-color: rgba(251,191,36,0.3); }
+.cov-text { color: var(--text); line-height: 1.55; display: block; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 16px; }
+.tab { font-family: 'Outfit', sans-serif; font-size: 13px; font-weight: 500; color: var(--muted); background: transparent; border: 1px solid var(--border); border-radius: 6px; padding: 7px 14px; cursor: pointer; }
+.tab:hover { color: var(--text); background: var(--surface); }
+.tab.active { color: #E4ECF8; background: var(--surface2); border-color: var(--accent); }
+.tab:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.n-cause { font-family: 'JetBrains Mono', monospace; font-size: 8.5px; color: var(--muted); margin-top: 5px; line-height: 1.35; }
+.cause { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); white-space: nowrap; }
+.find h4 { font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin: 18px 0 6px; }
+.find h4:first-child { margin-top: 0; }
+.find ul { padding-left: 18px; }
+.find li { margin: 5px 0; font-size: 13px; color: var(--text); line-height: 1.6; }
+.find li b { color: #D8E5F5; font-weight: 500; }
+
+/* ─── COLLAPSIBLE SECTIONS ─── */
+details.sec > summary, details.hyp-section > summary { cursor: pointer; list-style: none; }
+details.sec > summary::-webkit-details-marker, details.hyp-section > summary::-webkit-details-marker { display: none; }
+details.sec > summary::after, details.hyp-section > summary::after {
+  content: ''; width: 7px; height: 7px; flex: none; margin-left: auto; align-self: center;
+  border-right: 2px solid var(--muted); border-bottom: 2px solid var(--muted);
+  transform: rotate(-135deg); transition: transform 0.15s;
+}
+details.sec:not([open]) > summary::after, details.hyp-section:not([open]) > summary::after { transform: rotate(45deg); }
+details.sec:not([open]) > summary.section-hdr { margin-bottom: 0; }
+details.hyp-section:not([open]) > summary.hyp-label { margin-bottom: 0; }
+details.sec > summary:hover .section-title, details.hyp-section > summary:hover { color: #FFFFFF; }
+details.sec > summary:focus-visible, details.hyp-section > summary:focus-visible, details.spec > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: 4px; }
+.find ul.kf { list-style: none; padding-left: 0; }
+.find ul.kf > li { margin: 9px 0; }
+details.spec { margin: 6px 0 2px; border-left: 2px solid var(--border); padding-left: 12px; }
+details.spec > summary { cursor: pointer; list-style: none; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); }
+details.spec > summary::-webkit-details-marker { display: none; }
+details.spec > summary::before { content: '+ '; }
+details.spec[open] > summary::before { content: '\2212  '; }
+details.spec > p { margin: 8px 0 4px; font-size: 12.5px; color: var(--muted); line-height: 1.65; }
+
+.node.dashed { border-style: dashed; border-left-style: dashed; background: transparent; }
+.fxlog { list-style: none; margin: 0 0 18px; padding: 0; border-left: 2px solid var(--border); }
+.fxlog li { position: relative; padding: 4px 0 4px 16px; font-size: 12.5px; line-height: 1.6; color: var(--text); }
+.fxlog li::before { content: ''; position: absolute; left: -5px; top: 11px; width: 8px; height: 8px; border-radius: 50%; background: var(--border); }
+.fxlog li { cursor: pointer; }
+.fxlog li.step { cursor: default; }
+.fxlog li.step:hover { background: transparent; }
+.fxlog li:hover { background: rgba(255,255,255,0.03); }
+.fxlog li::before { background: var(--dot, var(--border)); }
+.fxlog .st { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.6px; text-transform: uppercase; margin-left: 6px; padding: 1px 6px; border-radius: 3px; border: 1px solid var(--border); color: var(--muted); }
+.ftab-wrap { overflow-x: auto; }
+table.ftab { width: 100%; border-collapse: collapse; font-size: 12.5px; line-height: 1.55; }
+table.ftab th { text-align: left; font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); font-weight: 500; padding: 6px 12px 8px 0; border-bottom: 1px solid var(--border); }
+table.ftab td { padding: 9px 12px 9px 0; border-bottom: 1px solid var(--border); vertical-align: top; color: var(--text); }
+table.ftab tr:last-child td { border-bottom: none; }
+table.ftab td.f { font-weight: 500; color: #D8E5F5; width: 34%; }
+table.ftab td.e { color: var(--muted); }
+table.ftab td.t { white-space: nowrap; width: 1%; }
+.tag { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.6px; text-transform: uppercase; padding: 2px 7px; border-radius: 3px; border: 1px solid; }
+.tag.meas { color: #34D399; background: rgba(52,211,153,0.10); border-color: rgba(52,211,153,0.3); }
+.tag.unres { color: #FBBF24; background: rgba(251,191,36,0.10); border-color: rgba(251,191,36,0.3); }
+.tag.closed { color: var(--killed); background: var(--killed-bg); border-color: var(--killed-border); }
+.tag.plan { color: var(--accent); background: rgba(78,158,244,0.10); border-color: rgba(78,158,244,0.28); }
+.tag.tbd { color: #FBBF24; background: rgba(251,191,36,0.10); border-color: rgba(251,191,36,0.3); }
+ul.famlist { list-style: none; margin: 8px 0 4px; padding: 0; display: flex; flex-direction: column; gap: 5px; }
+ul.famlist li { display: flex; gap: 10px; align-items: baseline; color: var(--text); }
+ul.famlist li .tag { flex: none; width: 62px; text-align: center; padding: 2px 0; }
+.tag.assum { color: #94A3B8; background: rgba(148,163,184,0.10); border-color: rgba(148,163,184,0.3); }
+.conclusions { margin-top: 36px; padding-top: 22px; border-top: 1px solid var(--border); }
+.conclusions-title { font-family: 'JetBrains Mono', monospace; font-size: 11px; letter-spacing: 1.5px; text-transform: uppercase; color: var(--muted); margin: 0 0 4px 36px; }
+.fxlog li b { color: #D8E5F5; font-weight: 500; }
+.fxlog .when { font-family: 'JetBrains Mono', monospace; font-size: 10.5px; color: var(--muted); letter-spacing: 0.5px; margin-right: 6px; }
+.fxlog-head { font-family: 'Outfit', sans-serif; font-size: 12px; font-weight: 600; color: var(--accent); letter-spacing: 1px; text-transform: uppercase; margin: 0 0 8px; }
+.find li > b.nx { font-weight: 700; color: #FFFFFF; }
+.next-note { font-size: 12.5px; color: var(--muted); margin: 0 0 8px; }
+.find ul ul { margin: 3px 0 6px; }
+.tl-note { font-size: 12px; color: var(--muted); margin: 0 0 12px; }
+
+/* ─── PIPELINE ─── */
+table.cov { min-width: 900px; max-width: none; }
+table.cov td.asset small { display: block; font-family: 'DM Sans', system-ui, sans-serif; font-weight: 400; font-size: 11px; color: var(--muted); margin-top: 4px; line-height: 1.4; }
+.cv { margin-bottom: 12px; }
+.cv:last-child { margin-bottom: 0; }
+.cv-k { display: block; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; letter-spacing: 0.8px; text-transform: uppercase; color: var(--muted); margin-bottom: 4px; }
+.cv.click { cursor: pointer; border-radius: 5px; padding: 4px 6px; margin: -4px -6px 8px; }
+.cv.click:hover { background: var(--surface2); }
+.cv.click:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.pill.assum { color: #94A3B8; background: rgba(148,163,184,0.10); border-color: rgba(148,163,184,0.3); }
+table.ftab td.grp { font-family: 'JetBrains Mono', monospace; font-size: 10px; letter-spacing: 1px; text-transform: uppercase; color: var(--accent); padding-top: 18px; }
+table.ftab td.wh { color: var(--muted); width: 22%; }
+table.ftab td.sg { color: var(--muted); white-space: nowrap; width: 1%; font-family: 'JetBrains Mono', monospace; font-size: 11px; }
+.pipe { display: grid; grid-template-columns: repeat(auto-fit, minmax(270px, 1fr)); gap: 10px; align-items: start; margin-bottom: 16px; }
+.stage { background: var(--surface); border: 1px solid var(--border); border-top: 3px solid var(--stc, var(--border)); border-radius: 8px; }
+.stage.did  { --stc: var(--passed); }
+.stage.part { --stc: var(--amber); }
+.stage.none { --stc: var(--muted); }
+.stage > summary { list-style: none; cursor: pointer; padding: 12px 14px; display: flex; flex-direction: column; gap: 6px; }
+.stage > summary::-webkit-details-marker { display: none; }
+.stage > summary:hover { background: var(--surface2); }
+.stage > summary:focus-visible { outline: 2px solid var(--accent); outline-offset: -2px; }
+.stage-n { font-family: 'JetBrains Mono', monospace; font-size: 10px; color: var(--muted); letter-spacing: 0.8px; text-transform: uppercase; }
+.stage-t { font-family: 'Outfit', sans-serif; font-size: 14.5px; font-weight: 600; color: #D8E5F5; }
+.stage-p { font-size: 12.5px; color: var(--text); line-height: 1.55; }
+.reach { align-self: flex-start; font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 600; letter-spacing: 0.5px; text-transform: uppercase; padding: 2px 8px; border-radius: 3px; border: 1px solid var(--stc, var(--border)); color: var(--stc, var(--muted)); }
+.stage-b { padding: 4px 14px 14px; border-top: 1px solid var(--border); font-size: 12.5px; }
+.stage-b h5 { font-family: 'JetBrains Mono', monospace; font-size: 9.5px; font-weight: 500; letter-spacing: 1.1px; text-transform: uppercase; color: var(--muted); margin: 12px 0 4px; }
+.stage-b ul { padding-left: 18px; margin: 4px 0 6px; }
+.stage-b li { margin: 5px 0; line-height: 1.55; color: var(--text); }
+.stage-b .gate { margin-top: 10px; padding: 8px 11px; border-left: 3px solid var(--accent); background: rgba(78,158,244,0.07); color: #8BADC8; line-height: 1.55; border-radius: 0 5px 5px 0; }
+
+/* ═══════════ DRAFTING-SHEET SKIN (overrides the rules above) ═══════════ */
+:root {
+  --font-head: 'Barlow Condensed', 'Arial Narrow', sans-serif;
+  --font-body: 'Source Sans 3', system-ui, sans-serif;
+  --font-mono: 'Spline Sans Mono', ui-monospace, Menlo, monospace;
+  --desk:      #D6DBDA;
+  --bg:        #F2F3F0;
+  --surface:   #F2F3F0;
+  --surface2:  #E6E9E6;
+  --ink:       #1B2326;
+  --text:      #2A3437;
+  --muted:     #5A666A;
+  --border:    #B7BFC0;
+  --rule:      #3B474B;
+  --accent:    #23566E;
+  --killed:    #9B3A33;
+  --killed-bg: transparent;
+  --killed-border: #9B3A33;
+  --retired:   #9A5A1F;
+  --retired-bg: transparent;
+  --retired-border: #9A5A1F;
+  --passed:    #2E6A4B;
+  --passed-bg: transparent;
+  --passed-border: #2E6A4B;
+  --amber:     #8A6A12;
+  --amber-bg:  transparent;
+  --amber-border: #8A6A12;
+  --purple:    #6A4C7D;
+  --purple-bg: transparent;
+  --purple-border: #6A4C7D;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --desk:#0E1214; --bg:#181E21; --surface:#181E21; --surface2:#20282C; --ink:#E8ECEC; --text:#CBD3D4; --muted:#8D9A9E;
+    --border:#333D41; --rule:#6B777B; --accent:#8DBBD3;
+    --killed:#E08A82; --killed-border:#E08A82; --retired:#E0A266; --retired-border:#E0A266;
+    --passed:#7FC49C; --passed-border:#7FC49C; --amber:#D9B85F; --amber-border:#D9B85F; --purple:#B79BCB; --purple-border:#B79BCB;
+  }
+}
+:root[data-theme="dark"] {
+  --desk:#0E1214; --bg:#181E21; --surface:#181E21; --surface2:#20282C; --ink:#E8ECEC; --text:#CBD3D4; --muted:#8D9A9E;
+  --border:#333D41; --rule:#6B777B; --accent:#8DBBD3;
+  --killed:#E08A82; --killed-border:#E08A82; --retired:#E0A266; --retired-border:#E0A266;
+  --passed:#7FC49C; --passed-border:#7FC49C; --amber:#D9B85F; --amber-border:#D9B85F; --purple:#B79BCB; --purple-border:#B79BCB;
+}
+
+html { background: var(--desk); padding: 22px; }
+body {
+  background: var(--bg); color: var(--text); font-family: var(--font-body); font-size: 14.5px; line-height: 1.65;
+  max-width: 1120px; margin: 0 auto; min-height: 0;
+  border: 1.5px solid var(--rule); outline: 1px solid var(--rule); outline-offset: 4px;
+}
+
+/* title block */
+.header { padding: 0; border-bottom: 1.5px solid var(--rule); background: none; }
+.tblock { display: grid; grid-template-columns: 1fr auto; border-bottom: 1px solid var(--rule); }
+.tb-main { padding: 26px 32px 22px; }
+.tb-meta { display: grid; grid-template-columns: repeat(3, auto); margin: 0; border-left: 1px solid var(--rule); }
+.tb-meta div { padding: 26px 22px 16px; border-left: 1px solid var(--border); display: flex; flex-direction: column-reverse; justify-content: flex-end; gap: 3px; }
+.tb-meta div:first-child { border-left: 0; }
+.tb-meta dt { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); }
+.tb-meta dd { font-family: var(--font-head); font-size: 17px; font-weight: 600; letter-spacing: .03em; color: var(--ink); margin: 0; white-space: nowrap; }
+.eyebrow { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); letter-spacing: 1.2px; opacity: 1; margin-bottom: 8px; }
+.header h1 { font-family: var(--font-head); font-size: 40px; font-weight: 700; text-transform: uppercase; letter-spacing: .03em; color: var(--ink); line-height: 1.05; margin-bottom: 6px; }
+.header-sub { font-size: 14px; color: var(--muted); margin: 0; }
+.stats-row { gap: 0; }
+.stat { padding: 12px 24px 12px 20px; border-left: 1px solid var(--border); gap: 4px; }
+.stat:first-child { border-left: 0; padding-left: 32px; }
+.stat-val { font-family: var(--font-head); font-size: 28px; font-weight: 600; color: var(--ink); }
+.stat-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 1px; }
+
+/* sections */
+.section, .tl-section { padding: 24px 32px; border-bottom: 1px solid var(--rule); }
+.section:last-child { border-bottom: 0; }
+.section-hdr { margin-bottom: 18px; }
+.section-title { font-family: var(--font-head); font-size: 22px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--ink); }
+.section-hint { font-size: 12.5px; color: var(--muted); }
+details.sec > summary::after, details.hyp-section > summary::after {
+  content: '\2212'; border: 0; width: auto; height: auto; transform: none; transition: none;
+  font-family: var(--font-mono); font-size: 18px; line-height: 1; color: var(--muted);
+}
+details.sec:not([open]) > summary::after, details.hyp-section:not([open]) > summary::after { content: '+'; transform: none; }
+details.sec > summary:hover .section-title, details.hyp-section > summary:hover { color: var(--accent); }
+.hyp-section { margin: 0; max-width: none; border: 0; border-top: 1px solid var(--border); border-radius: 0; background: none; padding: 14px 0 6px; }
+.hyp-section + .hyp-section { margin-top: 6px; }
+.hyp-label { font-family: var(--font-head); font-size: 16px; font-weight: 600; letter-spacing: .08em; color: var(--ink); margin-bottom: 12px; }
+.hyp-label::before { display: none; }
+.find h4, .fxlog-head { font-family: var(--font-head); font-size: 14px; font-weight: 600; letter-spacing: .08em; color: var(--ink); }
+.tl-note, .next-note { color: var(--muted); }
+
+/* stamps and tags: square, outlined, no fill */
+.badge, .pill, .tag, .reach, .fxlog .st { border-radius: 0; background: transparent; font-family: var(--font-mono); font-weight: 500; letter-spacing: .06em; }
+.badge { font-size: 9.5px; padding: 3px 8px; }
+.tag.meas, .pill.meas { color: var(--ink); background: transparent; border-color: var(--ink); }
+.tag.closed, .pill.closed { color: var(--killed); background: transparent; border-color: var(--killed); }
+.tag.plan, .pill.plan { color: var(--accent); background: transparent; border-color: var(--accent); }
+.tag.tbd, .tag.unres, .pill.tbd { color: var(--amber); background: transparent; border-color: var(--amber); }
+.tag.assum, .pill.assum, .pill.none { color: var(--muted); background: transparent; border: 1px dashed var(--muted); }
+.reach { border-color: var(--stc, var(--border)); }
+
+/* timeline ledger */
+.fxlog { border-left: 0; margin: 0 0 18px; }
+.fxlog li { padding: 8px 6px 8px 24px; border-bottom: 1px solid var(--border); }
+.fxlog li::before { left: 4px; top: 16px; width: 8px; height: 8px; border-radius: 0; background: var(--dot, var(--border)); }
+.fxlog li:hover { background: var(--surface2); }
+.fxlog li.step:hover { background: transparent; }
+.fxlog li b { color: var(--ink); font-weight: 600; }
+.fxlog .when { font-family: var(--font-mono); font-size: 10.5px; color: var(--muted); }
+.timeline { max-width: none; gap: 0; }
+.card { background: none; border: 0; border-bottom: 1px solid var(--border); border-radius: 0; }
+.card-hdr { padding: 11px 8px; gap: 12px; }
+.card-hdr:hover, .card.open .card-hdr { background: var(--surface2); }
+.card-era { background: none; border: 0; padding: 0; border-radius: 0; font-family: var(--font-mono); font-size: 10px; letter-spacing: .04em; }
+.card-name { font-family: var(--font-head); font-size: 17px; font-weight: 600; letter-spacing: .03em; color: var(--ink); }
+.card-pf, .cause { font-family: var(--font-mono); font-size: 11px; color: var(--muted); }
+.card-body { padding: 4px 8px 20px 8px; border-top: 1px solid var(--rule); }
+.cf { margin: 0; padding: 10px 0 10px; border-top: 1px solid var(--border); }
+.card-body > .cf:first-child, .card-body > .two-col:first-child { border-top: 0; }
+.two-col { margin: 0; gap: 22px; padding-top: 10px; }
+.two-col .cf { border-top: 0; padding-top: 0; }
+.cf-label { font-family: var(--font-mono); font-size: 9.5px; letter-spacing: 1.2px; color: var(--muted); }
+.cf-val { font-size: 14px; color: var(--text); }
+.cf-val.mono { background: none; padding: 0; border-radius: 0; color: var(--text); font-family: var(--font-mono); font-size: 11.5px; }
+.cf-val.pf-val { color: var(--ink); font-family: var(--font-mono); font-size: 12.5px; }
+.locked-box, .stage-b .gate { border: 1px solid var(--rule); border-left-width: 1px; border-radius: 0; background: none; color: var(--text); }
+
+/* tables */
+table.cov th, table.cov td { border: 0; border-bottom: 1px solid var(--border); background: transparent; }
+table.cov th { background: none; border-bottom: 1px solid var(--rule); font-family: var(--font-mono); color: var(--muted); }
+table.cov td.asset { font-family: var(--font-head); font-size: 17px; letter-spacing: .04em; color: var(--ink); }
+table.cov td.asset small { font-family: var(--font-body); letter-spacing: 0; }
+table.cov td.click:hover, .cv.click:hover { background: var(--surface2); }
+table.ftab th { font-family: var(--font-mono); border-bottom: 1px solid var(--rule); }
+table.ftab td.f, .find li b, .find li > b.nx { color: var(--ink); }
+table.ftab td.grp { font-family: var(--font-head); font-size: 15px; letter-spacing: .08em; color: var(--ink); border-bottom: 1px solid var(--rule); }
+table.ftab td.wh, table.ftab td.sg, table.ftab td.e { color: var(--muted); }
+
+/* pipeline strip */
+.pipe { gap: 1px; background: var(--border); border: 1px solid var(--rule); align-items: stretch; }
+.stage { background: var(--bg); border: 0; border-radius: 0; }
+.stage > summary:hover { background: var(--surface2); }
+.stage-n { font-family: var(--font-mono); }
+.stage-t { font-family: var(--font-head); font-size: 19px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--ink); }
+.stage-b { border-top: 1px solid var(--border); }
+.stage-b h5 { font-family: var(--font-mono); }
+
+@media (max-width: 760px) {
+  html { padding: 8px; }
+  body { outline: none; }
+  .tblock { grid-template-columns: 1fr; }
+  .tb-meta { border-left: 0; border-top: 1px solid var(--rule); grid-template-columns: repeat(3, 1fr); }
+  .tb-meta div { padding: 12px 14px; }
+  .tb-main, .section, .tl-section { padding-left: 18px; padding-right: 18px; }
+  .stat:first-child { padding-left: 18px; }
+  .header h1 { font-size: 30px; }
+}
+.disclosure { font-family: var(--font-mono); font-size: 11px; line-height: 1.6; color: var(--muted); margin: 14px 0 0; max-width: 62ch; }
+.disclosure b { font-weight: 600; color: var(--ink); }
+@media print { html { background: #fff; padding: 0; } body { border: 0; outline: 0; } }
+@media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="header">
+  <div class="tblock">
+    <div class="tb-main">
+      <span class="eyebrow">MT5 / MQL5 &middot; FTMO $10k Swing</span>
+      <h1>Strategy Development Audit</h1>
+      <p class="header-sub">What we tried, what we learned, and where it leaves us</p>
+      <p class="disclosure"><b>Disclosure:</b> this document and the code behind it were built with AI assistance. Test design, pass bars and every decision were mine, each script was reviewed by a human, and every result was recomputed independently from the raw output before being logged.</p>
+    </div>
+    <dl class="tb-meta">
+      <div><dt>Revision</dt><dd>Chapter 1</dd></div>
+      <div><dt>Date</dt><dd>28 Dec 2026</dd></div>
+      <div><dt>Status</dt><dd>Closed for now</dd></div>
+    </dl>
+  </div>
+  <div class="stats-row" id="stats"></div>
+</div>
+
+<!-- HOW WE GOT HERE -->
+<details class="section sec" id="sec-origin">
+  <summary class="section-hdr">
+    <span class="section-title">How We Got Here</span>
+    <span class="section-hint">retail, PineScript, then MQL5 &middot; recalled from memory</span>
+  </summary>
+  <h3 class="fxlog-head">Retail, manual</h3>
+  <ol class="fxlog">
+    <li class="step" style="--dot:#94A3B8"><b>Phase 1</b> Manual trading and logging<span class="st">Recalled</span><span class="when"> from about April 2025</span><br>Learned from trading influencers (supply and demand, trends, trend lines, ICT, SMC, Wyckoff). Marked setups by hand on TradingView, first on SOLUSD and then AUDUSD, over about a year of data. Each day was screenshotted into Excel and its signals logged by hand, mean reversion only. It was slow, open to cherry-picking, and changing one variable meant redoing everything. A few paid evaluations were bought and lost. The losses were not put down to psychology: a calm trader with no edge still loses, so something had to be missing in the strategy itself, whatever the gurus said.</li>
+  </ol>
+  <h3 class="fxlog-head">First quant, PineScript to MQL5</h3>
+  <ol class="fxlog">
+    <li class="step" style="--dot:#94A3B8"><b>Phase 2</b> First quant, PineScript<span class="st">Recalled</span><br>Code was AI-generated (Gemini). ICT and SMC concepts proved ambiguous and not codable, so we moved to well-known signals, each chosen for the different information it gives (Bollinger Bands for extremes, RSI for momentum). A three-signal mean-reversion strategy looked promising on AUDUSD and NZDUSD but not GBPUSD, and a trend-following version followed. The Monte Carlo and validation numbers looked wrong, and identical trade counts after changing the date range showed TradingView was limiting the data. Moved to MT5.</li>
+    <li class="step" style="--dot:#94A3B8"><b>Phase 3</b> Conversion to MQL5<span class="st">Recalled</span><br>Converted the Pine strategy to MQL5 (C++-like). Tuned on 2023 to 2025, it got worse as the date range grew, which a Claude model agreed pointed to overfitting. We then went back to signal testing, starting with Bollinger Bands on the lower timeframes (M15, M30, H1, H4). None showed an edge and stacking more signals did not help, so those tests are not on the tracker. The daily timeframe was the first logged (V1): some settings had PF above 1.0, but the defaults chosen to carry forward were below 1.0, because we had not yet learned that the first signal needs PF above 1.0. Recorded tracking starts at V1 (see the Timeline).</li>
+  </ol>
+  <p class="tl-note">Scope of the sealed period: 2025 onward is sealed for the MQL5 work and the event studies. The Pine-era work used data up to 2025, so the V1 and V2 AUDUSD lineage was not designed blind to it. Every strategy in that lineage failed, so no result depends on it.</p>
+</details>
+
+<!-- PIPELINE -->
+<details class="section sec" id="sec-pipeline">
+  <summary class="section-hdr">
+    <span class="section-title">The Pipeline</span>
+    <span class="section-hint">six stages, from idea generation to deployment &middot; learned in reverse</span>
+  </summary>
+  <div class="pipe">
+
+    <details class="stage did">
+      <summary>
+        <span class="stage-n">Stage 1</span>
+        <span class="stage-t">Idea generation</span>
+        <span class="stage-p">Work out who is on the other side, why they are wrong, and whether the behaviour is real before any strategy is built.</span>
+        <span class="reach">Borrowed research from about Jan 2026; own tests from 22 Nov 2026</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li><b>Mechanism card:</b> who is on the other side, why they are wrong, why we are right, what would invalidate it, how long we test, what validates it, and the size of the effect against cost.</li>
+          <li><b>Type of edge:</b> understanding which kind of strategy and which avenue this is, and why that kind of edge exists (behavioural, risk premium, capacity limits, structural flows).</li>
+          <li><b>Data check:</b> server clock and daylight saving, gaps, spreads, and where the history really starts.</li>
+          <li><b>Behaviour and event tests:</b> is the effect there at all, and is it larger than cost? On the tracker: the event-frequency count, the persistence scans, the pierce tests, and the 4pm fix, month-end and leveraged-fund event studies, plus two feasibility closures (index changes, options expiry).</li>
+          <li><b>Early on:</b> this stage meant using other people&rsquo;s research, with no behaviour or event tests of our own.</li>
+        </ul>
+        <div class="gate">To pass: a mechanism card, a bar fixed before the run, and an effect larger than cost.</div>
+      </div>
+    </details>
+
+    <details class="stage part">
+      <summary>
+        <span class="stage-n">Stage 2</span>
+        <span class="stage-t">Signal testing</span>
+        <span class="stage-p">Build the strategy one signal at a time, each adding a piece of information.</span>
+        <span class="reach">V1 to V3 on tracker, none passed</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li>Add signals in a logical order, each telling us something new (extremes, momentum, regime), so together they tell a story.</li>
+          <li><b>The first signal needs PF above 1.0</b>, because every later signal or filter only removes trades.</li>
+          <li>The first signal also needs enough events that enough trades remain after all the filtering.</li>
+          <li>Regime filters come last.</li>
+          <li>Light optimization at each step: is the setting in a stable cluster, and which presets carry forward to the next signal?</li>
+        </ul>
+        <div class="gate">To pass: PF above 1.0 at every stage, enough events, and a stable cluster.</div>
+      </div>
+    </details>
+
+    <details class="stage part">
+      <summary>
+        <span class="stage-n">Stage 3</span>
+        <span class="stage-t">Module assembly</span>
+        <span class="stage-p">Turn the signals into something that can run: risk, sizing, entries and exits.</span>
+        <span class="reach">Early strategy only</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li>Risk is defined and checked.</li>
+          <li>Position sizing works.</li>
+          <li>Entries and exits behave correctly.</li>
+          <li>It runs on the FTMO servers and within the prop-firm rules (no martingale, no grid).</li>
+          <li>All signals and filters are put together in one runnable module.</li>
+        </ul>
+        <div class="gate">To pass: runs end to end, within prop-firm rules.</div>
+      </div>
+    </details>
+
+    <details class="stage part">
+      <summary>
+        <span class="stage-n">Stage 4</span>
+        <span class="stage-t">Optimization</span>
+        <span class="stage-p">Choose final settings without overfitting.</span>
+        <span class="reach">Grids early, staged method as learned</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li>Two options: optimize every variable (millions of combinations, high overfit risk), or start from defaults (from signal testing, or from research papers and standard practice) and tune at most 2 or 3 variables at a time.</li>
+          <li>Heat maps from the data-processing chat show whether the best values sit in a stable cluster with a gentle gradient. A 3D view was tried and dropped: it looked impressive but did not help decisions.</li>
+          <li>Variables are tuned in groups, by the information they carry.</li>
+          <li>Filters are not tuned for value. We switch each on and off and check whether the module is better with or without it.</li>
+          <li>Early practice differed: wide grids such as 560 and 165 combinations, before this method was learned.</li>
+        </ul>
+        <div class="gate">To pass: the best values sit in a stable cluster, not on a steep edge.</div>
+      </div>
+    </details>
+
+    <details class="stage none">
+      <summary>
+        <span class="stage-n">Stage 5</span>
+        <span class="stage-t">Validation</span>
+        <span class="stage-p">Check the tuned module on data it has not seen.</span>
+        <span class="reach">Not completed</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li><b>Out-of-sample data:</b> the sealed period. On the tracker it has never been opened.</li>
+          <li><b>Walk-forward testing:</b> the forward and walk-forward option in the MT5 tester. It was an option rather than a completed test, and there are no results on the tracker.</li>
+          <li><b>Monte Carlo:</b> it reshuffles the same trades, so it shows fragility but cannot prove an edge.</li>
+          <li><b>Correlated assets:</b> run the final settings on related assets, such as other correlated currency pairs, and see how they perform. This was done on a few pairs in the Pine phase and again in the 3-of-4 pairs rule of the pierce tests.</li>
+        </ul>
+        <div class="gate">To pass: holds up out of sample, in walk-forward, in Monte Carlo and on correlated assets.</div>
+      </div>
+    </details>
+
+    <details class="stage part">
+      <summary>
+        <span class="stage-n">Stage 6</span>
+        <span class="stage-t">Deployment</span>
+        <span class="stage-p">Run it live.</span>
+        <span class="reach">Early strategy only</span>
+      </summary>
+      <div class="stage-b">
+        <h5>What it involves</h5>
+        <ul>
+          <li><b>Proper practice:</b> demo capital first, with simulated spreads and costs, to see whether it works live.</li>
+          <li><b>What we did:</b> because we used retail prop environments (FTMO), we deployed straight to them without a demo stage.</li>
+        </ul>
+        <div class="gate">To pass: works live on demo before real or prop capital.</div>
+      </div>
+    </details>
+
+  </div>
+  <p class="tl-note">We learned this pipeline backwards. Phase 1 began at deployment (stage 6), Phases 2 and 3 added assembly, optimization and some validation (stages 3 to 5), then signal testing (stage 2), and idea generation (stage 1) came last: it first appeared in a weak form, borrowing other people&rsquo;s research, and was done properly with our own behaviour and event tests from 22 Nov 2026. Starting at the end meant seeing what the late stages demand, which we would not have known starting properly at stage 1, even though nothing has yet passed through them.</p>
+  <h3 class="fxlog-head">How the work was run</h3>
+  <div class="find"><ul>
+    <li>Separate chats with fixed roles: planning, research, data processing, MQL5 coding, a C++ tutor, and a consult chat planned for a methods review.</li>
+    <li>A handoff document for every script, written in the planning chat and given to the coding chat.</li>
+    <li>Every script reviewed by a human, with the C++ tutor chat supporting that review.</li>
+    <li>Pass bars fixed before any run and never loosened, with a sealed validation period.</li>
+    <li>The planning chat recomputes every result independently from the raw per-day output and reads each script&rsquo;s PASS/FAIL checks.</li>
+    <li>An agentic workflow with human oversight, planning and decisions.</li>
+  </ul></div>
+</details>
+
+<!-- TIMELINE -->
+<details class="tl-section sec" id="sec-timeline">
+  <summary class="section-hdr"><span class="section-title" id="tl-title">Development Timeline</span><span class="section-hint">every test in order, with a detail card for each</span></summary>
+  <details class="hyp-section" id="sec-tllist" open>
+    <summary class="hyp-label">Timeline</summary>
+    <ol class="fxlog" id="tlog"></ol>
+  </details>
+  <details class="hyp-section" id="sec-tlcards">
+    <summary class="hyp-label">Detail cards</summary>
+    <p class="tl-note">One card per test, in the same order as the timeline. Click a line in the timeline to open its card.</p>
+    <div class="timeline" id="tl"></div>
+  </details>
+</details>
+
+<!-- COVERAGE -->
+<details class="section sec" id="sec-coverage">
+  <summary class="section-hdr">
+    <span class="section-title">Coverage</span>
+    <span class="section-hint">what has been tried on each asset &middot; click a cell to open its detail card</span>
+  </summary>
+  <div class="cov-wrap"><table class="cov" id="cov"></table></div>
+  <p class="tl-note" style="margin-top:12px">Closed = measured and failed the bar. Assumed = not measured, reasoned from similar markets. Closed on data = not testable with the data available. Not offered = the market or contract is not available to us. Click a cell with a test to open its detail card.</p>
+</details>
+
+<!-- EDGE FAMILIES -->
+<details class="section sec" id="sec-families">
+  <summary class="section-hdr">
+    <span class="section-title">Edge Families</span>
+    <span class="section-hint">the four places an edge can come from &middot; where each stands</span>
+  </summary>
+  <div class="ftab-wrap"><table class="ftab">
+    <tr><th>Family</th><th>Status</th><th>Where it stands</th></tr>
+    <tr><td class="f">Behavioural<br><span style="color:var(--muted);font-weight:400">traders&rsquo; habits and reactions</span></td><td class="t"><span class="tag closed">Closed</span></td><td class="e">Measured on the FX majors and four crypto mid-caps; assumed elsewhere. Details in Coverage and the Timeline.
+      <ul class="famlist">
+        <li><span class="tag meas">Measured</span><span>Mean reversion: real on FX majors and crypto mid-caps, does not pass costs</span></li>
+        <li><span class="tag meas">Measured</span><span>Trend following: none found</span></li>
+        <li><span class="tag assum">Assumed</span><span>Other asset classes (indices, commodities, single stocks): assumed to behave like FX, not measured</span></li>
+      </ul></td></tr>
+    <tr><td class="f">Capacity limits<br><span style="color:var(--muted);font-weight:400">markets too small for big funds</span></td><td class="t"><span class="tag assum">Not offered</span></td><td class="e">The markets where this works are not offered by prop firms.</td></tr>
+    <tr><td class="f">Risk premium<br><span style="color:var(--muted);font-weight:400">paid for bearing risk others avoid</span></td><td class="t"><span class="tag tbd">Parked</span></td><td class="e">A poor fit for prop-firm environments, whose loss limits conflict with many small wins and one rare large loss. Not tested.</td></tr>
+    <tr><td class="f">Structural flows<br><span style="color:var(--muted);font-weight:400">rule-driven trades that happen whatever the price</span></td><td class="t"><span class="tag closed">Closed</span></td><td class="e">Seven mechanisms considered: three measured, two closed on data, one not offered, one overlapping the behavioural tests. The list is not claimed to be exhaustive. Details in the Timeline.
+      <ul class="famlist">
+        <li><span class="tag meas">Measured</span><span>Month-end rebalancing: nothing at the bars</span></li>
+        <li><span class="tag meas">Measured</span><span>4pm fix: real but below cost</span></li>
+        <li><span class="tag assum">No data</span><span>Index changes: closed on data</span></li>
+        <li><span class="tag assum">No data</span><span>Options expiry: closed on data</span></li>
+        <li><span class="tag assum">Not offered</span><span>Futures rolls: not offered</span></li>
+        <li><span class="tag assum">Overlap</span><span>Forced liquidations: overlap the behavioural tests</span></li>
+        <li><span class="tag meas">Measured</span><span>Leveraged funds: nothing at the bars</span></li>
+      </ul></td></tr>
+  </table></div>
+</details>
+
+<!-- CONCLUSIONS -->
+<details class="section sec" id="sec-conclusions">
+  <summary class="section-hdr">
+    <span class="section-title">Conclusions</span>
+    <span class="section-hint">what we learned &middot; where it leaves us &middot; what is parked</span>
+  </summary>
+
+<details class="hyp-section" id="sec-findings" open>
+  <summary class="hyp-label">Key findings</summary>
+  <div class="ftab-wrap"><table class="ftab">
+    <tr><th>Finding</th><th>Evidence</th><th>Status</th></tr>
+    <tr><td class="f">FX majors: no trend following; mean reversion is real but below cost</td><td class="e">Daily AUDUSD is too thin to test (466 events against a target of about 1,500). The short-horizon reversal is smaller than cost, and the pierce test passed 0 of 350 cells</td><td class="t"><span class="tag meas">Measured</span></td></tr>
+    <tr><td class="f">Crypto mid-caps: no trend following; the reversal is real but 10 to 20 times too small for cost</td><td class="e">The reversal is real but about 10 to 20 times too small for cost. The majors have no usable H1 history before 2022, so they are untested</td><td class="t"><span class="tag meas">Measured</span></td></tr>
+    <tr><td class="f">FX structural flows: the 4pm fix reversal is real but below cost; month-end shows nothing</td><td class="e">The fix reversal is 0.2 to 0.9 pip against cost bars of 1.05 to 1.82. Month-end shows nothing, though only effects above about 3 to 7 pips could show</td><td class="t"><span class="tag meas">Measured</span></td></tr>
+    <tr><td class="f">Index structural flows: leveraged funds show nothing; the other mechanisms cannot be tested here</td><td class="e">Leveraged funds: 0 of 12 cells pass, though only effects above about 3 to 7 bp could show. Index changes: about 2 usable events. Options expiry needs strike-level data FTMO does not provide. Futures rolls are not in CFD prices. Forced liquidations overlap the behavioural tests</td><td class="t"><span class="tag meas">Measured</span></td></tr>
+    <tr><td class="f">Data limits what can be tested</td><td class="e">The FTMO server clock changed daylight-saving convention. US100 and US500 have only about 3 years of real minute history. GBPUSD 2018 to 2019 is unusable</td><td class="t"><span class="tag meas">Measured</span></td></tr>
+    <tr><td class="f">Assumed, not measured: other indices, USDCAD, USDCHF, USDJPY, gold, crude and single stocks</td><td class="e">Reasoned from the markets we did test; never scanned. GBPUSD and EURUSD pierce tests also not run</td><td class="t"><span class="tag assum">Assumed</span></td></tr>
+  </table></div>
+</details>
+
+<details class="hyp-section" id="sec-lessons">
+  <summary class="hyp-label">Lessons learned</summary>
+  <p class="tl-note">Each lesson shows when it was learned and which pipeline stage it belongs to. Phase 1 to 3 entries are recalled from memory; the rest are recorded on this tracker.</p>
+  <div class="ftab-wrap"><table class="ftab">
+    <tr><th>Lesson</th><th>When</th><th>Stage</th></tr>
+
+    <tr><td class="grp" colspan="3">Retail and the gurus</td></tr>
+    <tr><td>Manual, discretionary logging cannot be validated. It is slow, open to cherry-picking, and changing one variable means starting again.</td><td class="wh">Phase 1, 2025 (recalled)</td><td class="sg">Stage 2</td></tr>
+    <tr><td>A trader with no edge loses however calm they are, so psychology cannot explain consistent losses. Test whether there is an edge first.</td><td class="wh">Phase 1, 2025 (recalled)</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Guru concepts (ICT, SMC and similar) were ambiguous, hard to code and hard to falsify, so they cannot be tested properly.</td><td class="wh">Phase 2 (recalled)</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Do not assume a concept works. Start from a thesis, test it from the top, then build.</td><td class="wh">Phase 3 (recalled)</td><td class="sg">Stage 1</td></tr>
+
+    <tr><td class="grp" colspan="3">Data and tools</td></tr>
+    <tr><td>TradingView limited the data: identical trade counts after changing the date range gave it away. Heavy testing needs a platform with full data.</td><td class="wh">Phase 2 (recalled)</td><td class="sg">Stage 2</td></tr>
+    <tr><td>A provider may not hold the history it appears to. Check first bars, bars per year, gaps and spreads before any test. The crypto majors had about one bar a day before 2022, and US100 and US500 have real minute data only from autumn 2021, not March 2021 as assumed.</td><td class="wh">10 Dec and 27 Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>The FTMO server clock changed daylight-saving convention (European in 2015 to 2019, US from 2021). Check the time conversion before placing any event.</td><td class="wh">Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Test an asset&rsquo;s behaviour and test published claims on our own data. A paper&rsquo;s result is a lead, not evidence.</td><td class="wh">Nov to Dec 2026</td><td class="sg">Stage 1</td></tr>
+
+    <tr><td class="grp" colspan="3">Test design</td></tr>
+    <tr><td>Fix every bar (pass thresholds and stopping rules) before a run, and never loosen it afterwards.</td><td class="wh">Nov to Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Count how many cells were tested. The best of many looks good by luck, so one exciting cell is not evidence. Adjust the z bar for the number of cells.</td><td class="wh">8 Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Related pairs and overlapping windows are not independent looks. The seven FX pairs share the USD leg, and nested windows are correlated.</td><td class="wh">24 Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Use a rule across assets (such as 3 of 4 pairs), so a failing first result ends the work early.</td><td class="wh">Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Do not add tests after seeing results, because that risks tuning. Park the idea until a hypothesis is written and its bar fixed.</td><td class="wh">Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Seal the validation period from day one and never look at it. The Pine-era work saw data up to 2025, so those first strategies were not tested blind.</td><td class="wh">Phase 2, then the MQL5 work</td><td class="sg">Stage 5</td></tr>
+    <tr><td>Know where an edge comes from before testing, and let prop-firm limits decide which families fit.</td><td class="wh">Dec 2026</td><td class="sg">Stage 1</td></tr>
+
+    <tr><td class="grp" colspan="3">Signal testing and optimization</td></tr>
+    <tr><td>Each signal must add its own information, in a logical order, not be added at random.</td><td class="wh">Phase 2 (recalled)</td><td class="sg">Stage 2</td></tr>
+    <tr><td>The first signal needs PF above 1.0, because later signals and filters only remove trades. The pass bar is PF above 1.0 at every stage; the earlier 0.90 bar was a mistake.</td><td class="wh">V3, before 22 Nov 2026</td><td class="sg">Stage 2</td></tr>
+    <tr><td>The first signal also needs enough events that enough trades remain after all the filtering. Count events before building.</td><td class="wh">V1 killed on frequency; method set 22 Nov 2026</td><td class="sg">Stage 2</td></tr>
+    <tr><td>A stable cluster is needed to trade. A single best setting on a steep edge is not.</td><td class="wh">Phase 3 (recalled)</td><td class="sg">Stage 4</td></tr>
+    <tr><td>Results that get worse with more data point to overfitting. Test on a longer window than the one used for tuning.</td><td class="wh">Phase 3 (recalled)</td><td class="sg">Stage 4</td></tr>
+    <tr><td>Monte Carlo reshuffles the same trades, so it exposes fragility but cannot prove an edge.</td><td class="wh">Phase 2 (recalled)</td><td class="sg">Stage 5</td></tr>
+
+    <tr><td class="grp" colspan="3">Costs and scope</td></tr>
+    <tr><td>Cost is the real gate. An effect can be statistically real and still smaller than a round trip, so we required at least 1.5 times cost. Most behaviour we tested was real but below cost, or showed nothing at the bars.</td><td class="wh">Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>State what size of effect a test could have seen, so &ldquo;fails&rdquo; is not read as &ldquo;does not exist&rdquo;.</td><td class="wh">24 Dec 2026</td><td class="sg">Stage 1</td></tr>
+    <tr><td>Mark assumptions as assumptions. Keep &ldquo;measured&rdquo;, &ldquo;assumed&rdquo; and &ldquo;closed by rule&rdquo; apart.</td><td class="wh">Dec 2026</td><td class="sg">All</td></tr>
+
+    <tr><td class="grp" colspan="3">Process</td></tr>
+    <tr><td>Recompute every result independently, and have scripts print their own PASS/FAIL checks. One chat cannot check itself, so keep separate roles, a handoff document for every script, and human review of the code.</td><td class="wh">Dec 2026</td><td class="sg">All</td></tr>
+  </table></div>
+</details>
+
+<details class="hyp-section" id="sec-leaves" open>
+  <summary class="hyp-label">Where this leaves us</summary>
+  <div class="find">
+    <h4>Where the list stands</h4>
+    <p class="next-note">Every avenue on the list identified within the prop-firm constraints is now measured, closed on data, or not offered; the list is not claimed to be exhaustive. FX majors, crypto mid-caps and the structural-flow items are closed. Chapter 1 is closed for now; see the 28 Dec entry in the Timeline.</p>
+  </div>
+</details>
+
+<details class="hyp-section" id="sec-parked">
+  <summary class="hyp-label">Parked / not pursued</summary>
+  <div class="ftab-wrap"><table class="ftab">
+    <tr><th>Item</th><th>Revisit if</th></tr>
+    <tr><td class="f">Markets assumed but never scanned: other FX pairs, gold, crude, indices and single stocks</td><td class="e">The FX question reopens, or a specific reason appears</td></tr>
+    <tr><td class="f">Crypto beyond the four mid-caps, including the extreme-move follow-up</td><td class="e">FTMO&rsquo;s history fills in, or a hypothesis is written down and its bar fixed before looking</td></tr>
+    <tr><td class="f">Structural-flow follow-ups: fix and month-end extensions, leveraged-fund extensions, index changes on other lists, options expiry, futures rolls and forced liquidations</td><td class="e">A hypothesis is written first and its bar fixed before the run, or better data (announcement dates, strike-level options, real futures) becomes available</td></tr>
+    <tr><td class="f">Capacity-limit and risk-premium strategies</td><td class="e">Access to such markets opens up, or an account structure without hard loss limits</td></tr>
+  </table></div>
+</details>
+
+</details>
+
+<script>
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// STATUS CONFIG
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const S = {
+  inconclusive: { label:'INCONCLUSIVE', color:'var(--amber)',   bg:'transparent', border:'var(--amber)',   stat:'c-amber',   name:'Inconclusive' },
+  retired:      { label:'RETIRED',      color:'var(--retired)', bg:'transparent', border:'var(--retired)', stat:'c-retired', name:'Retired' },
+  passed:       { label:'PASSED S1',    color:'var(--passed)',  bg:'transparent', border:'var(--passed)',  stat:'c-passed',  name:'Passed S1' },
+  killed:       { label:'KILLED',       color:'var(--killed)',  bg:'transparent', border:'var(--killed)',  stat:'c-killed',  name:'Killed' },
+  byrule:       { label:'CLOSED BY RULE', color:'var(--muted)', bg:'transparent', border:'var(--muted)',   stat:'c-muted',   name:'Closed by rule' },
+  untested:     { label:'NOT TESTED',   color:'var(--muted)',   bg:'transparent', border:'var(--muted)',   stat:'c-muted',   name:'Not tested' },
+  unknown:      { label:'UNKNOWN',      color:'var(--purple)',  bg:'transparent', border:'var(--purple)',  stat:'c-purple',  name:'Unknown' }
+};
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TRACKS  (one per asset + strategy type; add a new entry here to add a track)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const TRACKS = {
+  'AUDUSD-MR': { label:'AUDUSD · Mean reversion',  eras:['D1 / M30', 'H12 / M30', 'H12 / M15', 'Frequency check', 'Pierce test'], h:720 },
+  'AUDUSD-TF': { label:'AUDUSD · Trend following', eras:['Persistence test'], h:230 },
+  'NZDUSD':    { label:'NZDUSD', eras:['Persistence scan', 'Pierce test'], h:230 },
+  'GBPUSD':    { label:'GBPUSD', eras:['Persistence scan', 'Pierce test'], h:230 },
+  'EURUSD':    { label:'EURUSD', eras:['Persistence scan', 'Pierce test'], h:230 },
+  'OTHER':     { label:'USDCAD · USDCHF · USDJPY', eras:['Persistence scan'], h:230 },
+  'CRYPTO':    { label:'Crypto', eras:['Not testable (data)', 'Persistence test'], h:230 },
+  'FIX':       { label:'FX structural flows', eras:['Daily fix', 'Month-end'], h:230 },
+  'IDX':       { label:'Index changes', eras:['Data check'], h:230 },
+  'OPT':       { label:'Options expiry', eras:['Data check'], h:230 },
+  'LEV':       { label:'Leveraged-fund rebalancing', eras:['Event study'], h:230 }
+};
+const NW = 158, NH = 96;
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COVERAGE  (asset x strategy type; update as tracks are added)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const COV_COLS = ['Behavioural', 'Structural flows', 'Risk premium', 'Capacity limits (illiquid markets)'];
+const COV_ROWS = [
+  { asset:'FX', tested:'Tested: 7 majors', not:'Not tested: other offered pairs',
+    beh:[
+      { k:'Mean reversion', pill:'closed', label:'Closed', text:'Short-horizon reversal is real but does not pass costs; daily-scale extremes are too rare (low frequency).', node:'pa' },
+      { k:'Trend following', pill:'closed', label:'Closed', text:'No cell reaches the z bar on any timeframe.', node:'tf1' } ],
+    sf:[
+      { k:'4pm fix', pill:'closed', label:'Closed', text:'Reversal real, does not pass costs.', node:'fx1' },
+      { k:'Month-end', pill:'closed', label:'Closed', text:'Nothing at the bars.', node:'fx2' } ] },
+  { asset:'Crypto', tested:'Tested: 4 mid-caps (BCH, ETC, XLM, BNB)', not:'Not tested: other coins (data too short)',
+    beh:[
+      { k:'Mean reversion', pill:'closed', label:'Closed', text:'Reversal is real but too small for costs.', node:'cr2' },
+      { k:'Trend following', pill:'closed', label:'Closed', text:'No cell holds up at the z bar.', node:'cr2' } ],
+    sf:[ { pill:'none', label:'Not tried', text:'' } ] },
+  { asset:'Indices', tested:'Tested: US100, US500, US2000 (structural flows only)', not:'Not tested: other offered indices',
+    beh:[ { k:'Mean reversion and trend following', pill:'assum', label:'Assumed', text:'Not tested. Deep, liquid market, assumed to behave like FX.' } ],
+    sf:[
+      { k:'Leveraged funds', pill:'closed', label:'Closed', text:'No cell passes.', node:'lev1' },
+      { k:'Options expiry', pill:'none', label:'Closed on data', text:'No strike-level options data.', node:'opt1' },
+      { k:'Futures rolls', pill:'none', label:'Not offered', text:'FTMO contracts are continuous.' } ] },
+  { asset:'Commodities', tested:'Gold, crude and others offered', not:'',
+    beh:[ { k:'Mean reversion and trend following', pill:'assum', label:'Assumed', text:'Not tested. Deep, liquid market, assumed to behave like FX.' } ],
+    sf:[ { pill:'none', label:'Not tried', text:'' } ] },
+  { asset:'Single stocks', tested:'FTMO stock CFDs', not:'',
+    beh:[ { k:'Mean reversion and trend following', pill:'assum', label:'Assumed', text:'Not tested. Deep, liquid market, assumed to behave like FX.' } ],
+    sf:[ { k:'Index changes', pill:'none', label:'Closed on data', text:'Too few events.', node:'idx1' } ] }
+];
+const COV_RP  = { pill:'tbd',  label:'Parked',      text:'Not tested. Poor fit with the loss limits.' };
+const COV_CAP = { pill:'none', label:'Not offered', text:'Prop firms do not offer these markets.' };
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// DATA
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+const nodes = [
+  {
+    id:'v1s1', track:'AUDUSD-MR', era:0, label:'V1 · S1', name:'BB Pierce Baseline',
+    status:'killed', x:155, y:120,
+    arch:    'D1 BB wick-pierce → M30 reversal close entry. All filters OFF.',
+    changed: 'First version — founding S1 test of MR+ME framework on AUDUSD. Rationale: AUDUSD confirmed mean-reverting at daily scale (Hurst H ≈ 0.498). D1 BB operationalises daily extreme as statistical identifier.',
+    swept:   'BB_LEN 10–40 step 2 (16) × BB_MULT 1.5–3.0 step 0.25 (7) × TP 1.1/1.4/1.7/2.0/2.3 → 560 total',
+    bestPF:  '1.16–1.19 at BB_LEN 32–40, MULT 2.75–3.0 (8–18 trades/year). Robust zone: BB_LEN=28, MULT=2.25, PF=1.000, 485 trades.',
+    verdict: 'The pierce event carries some directional content, but PF above 1.0 only appears where trade counts are too thin to use or to filter further. The robust zone sits at PF 1.000.',
+    kill:    'KILLED on frequency. The only PF above 1.0 (1.16–1.19, BB_LEN 32–40, MULT 2.75–3.0) came from 8–18 trades a year, which is too few to deploy or to leave anything after S2/S3 filtering. The robust zone (BB_LEN=28, MULT=2.25) was PF 1.000 over 485 trades.',
+    locked:  'BB_LEN=38, BB_MULT=2.25 → Stage 2',
+    shortPF: '1.16–1.19',
+    cause:   'ill frequency',
+    links:   ['v1s2']
+  },
+  {
+    id:'v1s2', track:'AUDUSD-MR', era:0, label:'V1 · S2', name:'CMO Gate',
+    status:'retired', x:155, y:300,
+    arch:    'D1 BB pierce → 2-part CMO gate on M30: ARM at extreme bar, FIRE on reversal cross.',
+    changed: 'CMO oscillator gating added. ARMED_EXPIRY swept (not fixed). ATR_MIN_PIPS 10→3 pips (tighter justified by later entry). TP range lowered — some MR move already elapsed at FIRE.',
+    swept:   'CMO_LEN {3,5,7,10,14} × ARMED_EXPIRY 5–30 step 1 × CMO_THRESH {5,10,15,20,25} × TP 1.0/1.3/1.6/2.0 (phased sweep)',
+    bestPF:  '1.23–1.28 IS (CMO_LEN=11, ARMED_EXPIRY=7, CMO_THRESH=10, TP=1.65). Cluster stable across Phase 1 and Phase 4 re-sweep. CMO=11 dominant: EXPIRY 7–27 all ≥ 0.937 at TP=1.1.',
+    verdict: 'IS PASSED. PF lifted from sub-1.0 baseline to 1.23–1.28. Parameter stability confirmed. No overfit signs.',
+    kill:    'RETIRED — not killed for signal failure. D1/M30 architecture produces ~1.5 trades/month. Insufficient for FTMO deployment without 2+ additional validated strategies. Development pivoted to H12 anchor for target 3–7 trades/month.',
+    locked:  null,
+    shortPF: '1.23–1.28',
+    cause:   'frequency',
+    links:   ['v2s1e']
+  },
+  {
+    id:'v2s1e', track:'AUDUSD-MR', era:1, label:'V2 · S1 (Explore)', name:'Execution TF Comparison',
+    status:'killed', x:461, y:92,
+    arch:    'H12 BB anchor · 4 configs compared: M15 vs M30 · 6pip vs 10pip ATR floor · TP=1.5R fixed',
+    changed: 'Anchor TF D1→H12 to increase frequency. Exploratory: M15 vs M30 and 6pip vs 10pip compared in parallel to identify the best H12 base configuration before formal sweep.',
+    swept:   'BB_LEN 10–40 step 2 × BB_MULT 1.5–3.0 step 0.25 · 4 configurations. Extended range: LEN 6–40, MULT 1.0–3.0.',
+    bestPF:  'H12/M30/6pip: PF 0.930 (1,847 trades) · H12/M30/10pip: PF 0.965 (545 trades, overfit risk) · All sub-1.0',
+    verdict: 'Exploratory run, and no configuration reached PF 1.0. Findings carried forward: M30 > M15 (+0.06 PF) and the 6pip floor preferred (halving trade count for +0.035 PF is not worth it). Candidate taken to the formal S1: H12/M30/6pip, BB_LEN=14, MULT=1.5.',
+    kill:    'KILLED on PF. All 4 configurations stayed below 1.0 (best 0.965 on 545 trades, with overfit risk; 0.930 on 1,847 trades). It served as exploration to choose the base configuration for the formal H12/M30 S1.',
+    locked:  'H12/M30, ATR_MIN=6pip, BB_LEN=14, BB_MULT=1.5 → formal S1',
+    shortPF: '0.965 (best config)',
+    cause:   'PF below 1.0',
+    links:   ['v2s1f']
+  },
+  {
+    id:'v2s1f', track:'AUDUSD-MR', era:1, label:'V2 · S1 Final', name:'BB H12/M30 Formal',
+    status:'killed', x:461, y:242,
+    arch:    'H12 BB wick-pierce → M30 reversal close entry. Finer BB grid (165 combos). ATR_MIN=6pip confirmed.',
+    changed: 'Formal logic + results document. Narrower, finer BB sweep. ARMED_EXPIRY=48 M15 bars fixed. Pass threshold formalised: PF ≥ 0.90 visible cluster across majority of TP panels.',
+    swept:   'BB_LEN 6–20 step 2 (8) × BB_MULT 1.0–2.0 (inferred step ~0.1) × TP 1.1/1.4/1.7/2.0 → 165 combos per run',
+    bestPF:  'PF 0.9562 at BB_LEN=14, BB_MULT=1.5, TP=1.7. Broad cluster: BB_LEN 13–16, MULT 1.4–1.6 all ≥ 0.88. Top-5 across all 4 TP panels.',
+    verdict: 'Treated as an S1 pass at the time, under a PF ≥ 0.90 bar that was later recognised as wrong. BB_LEN=14, MULT=1.5 led the sweep at TP=1.7 with a broad cluster, but no cell reached PF 1.0.',
+    kill:    'KILLED on PF. The best result (0.9562) is below 1.0. The 0.90 pass bar was a mistake: S1 has to clear PF > 1.0 on its own before any S2 is built. The V2 S2 attempts that followed were stacked on a base below 1.0.',
+    locked:  'BB_LEN=14 · BB_MULT=1.5 · TP=1.7 · ATR_MIN=6.0 → S2 gate sweep',
+    shortPF: '0.9562',
+    cause:   'PF below 1.0 (old ≥ 0.90 bar)',
+    links:   ['v2s2v1']
+  },
+  {
+    id:'v2s2v1', track:'AUDUSD-MR', era:1, label:'V2 · S2 v1', name:'CMO Gate',
+    status:'killed', x:461, y:370,
+    arch:    'H12 BB pierce → 2-part CMO gate (ARM + FIRE) on M30. Direct port of D1/M30 CMO logic.',
+    changed: 'CMO gate ported to H12/M30 architecture. BB params locked to S1 (LEN=14, MULT=1.5). CMO_LEN extended to include 9, 11. ATR_MIN=6.0 retained.',
+    swept:   'CMO_LEN {3,5,7,9,11,13} × ARMED_EXPIRY 5–29 step 2 (13) × TP 1.1/1.4/1.7/2.0 → 78 combos per run, 312 total',
+    bestPF:  'PF 0.9768 (CMO_LEN=11, ARMED_EXPIRY=11, TP=1.4). CMO=11 shows real directional improvement — but cannot cross 1.0.',
+    verdict: 'KILLED. All 312 cells sub-1.0. CMO cut trade count 50–60% with only marginal PF lift over baseline (0.9562 → 0.9768). The gate exists as a signal but cannot manufacture positive expectancy from a negative base.',
+    kill:    'CMO confirmation on M30 arrives too late relative to mean-reversion snap. By the time CMO crosses back, momentum confirmation is stale. 50–60% trade count reduction without sufficient quality lift. PF ceiling ~0.98.',
+    locked:  null,
+    shortPF: '0.9768',
+    cause:   'PF below 1.0',
+    links:   ['v2s2v2']
+  },
+  {
+    id:'v2s2v2', track:'AUDUSD-MR', era:1, label:'V2 · S2 v2', name:'X-Bar Stall Gate',
+    status:'killed', x:461, y:505,
+    arch:    'H12 BB pierce → N consecutive M30 bars with no new extreme wick → entry at bar N+1 open.',
+    changed: 'CMO replaced entirely with X-Bar Stall. Entry fires when N_BARS consecutive bars make no new extreme. ATR_MIN 6.0→4.5 (exhaustion confirmed). Also ran low-TP sweep (0.5–1.25R, 484 cells).',
+    swept:   'N_BARS 1–15 step 1 × ARMED_EXPIRY 5–25 step 2 × TP 1.1–2.0 → ~315 cells. Low-TP sweep: 484 cells (TP 0.5–1.25R).',
+    bestPF:  'PF 0.9743 (N_BARS=7, TP=1.85). Low-TP sweep: 0 of 484 cells above 1.0. Best low-TP: ~0.91.',
+    verdict: 'KILLED. All 315 cells sub-1.0. Stall gate conceptually flawed: a stall bar looks identical before genuine reversal or mid-trend pause. N_BARS=7 stood out but remained sub-1.0. Low TP definitively dead.',
+    kill:    'Time is a weak proxy for energy. Cannot distinguish reversal stall from continuation pause using bar count alone. N_BARS=7 (3.5 days cooling) is intuitively meaningful but mechanically insufficient.',
+    locked:  null,
+    shortPF: '0.9743',
+    cause:   'PF below 1.0',
+    links:   ['v2s2v3']
+  },
+  {
+    id:'v2s2v3', track:'AUDUSD-MR', era:1, label:'V2 · S2 v3', name:'ATR Contraction Gate',
+    status:'killed', x:461, y:640,
+    arch:    'H12 BB pierce → non-extreme bar + M30 ATR ≤ ATR_PCTILE × g_atrRef (ATR pinned at pierce bar).',
+    changed: 'Energy-based gate replacing stall counting. g_atrRef pinned at pierce (regime-normalised ratio). Two ATR handles: H12 for SL buffer, M30 for signal. ARMED_EXPIRY as pure expiry clock (not stall counter).',
+    swept:   'SIG_ATR_LEN {3,5,7,10,14} × ARMED_EXPIRY 12–72 step 12 × ATR_PCTILE {0.50–0.90} × TP 1.1/1.4/1.7/2.0 → 120 total',
+    bestPF:  'Not recorded (no results document kept). Confirmed by Ethan: it did not reach PF 1.0.',
+    verdict: 'KILLED on PF. No results document survives, but the run did not reach PF 1.0. The logic document was prepared 30 Sep 2026.',
+    kill:    'Did not pass 1.0 (no results kept). Built on an S1 base that was itself below PF 1.0, like the other V2 S2 attempts. Development then pivoted to H12/M15 (V3).',
+    locked:  null,
+    shortPF: 'below 1.0 (not recorded)',
+    cause:   'PF below 1.0 (no results doc)',
+    links:   ['v3s1']
+  },
+  {
+    id:'v3s1', track:'AUDUSD-MR', era:2, label:'V3 · S1', name:'BB Close-Pierce Reworked',
+    status:'killed', x:764, y:390,
+    arch:    'H12 BB close-pierce (not wick) → 3 consecutive M15 reversal bars → entry. σ-based TP.',
+    changed: 'Execution TF M30→M15 (finer resolution without noise). Pierce: wick→close (eliminates spike false arms). Entry: 1 bar→3 consecutive bars (45min confirmed direction). TP: fixed R→σ-based (TP_SIGMA × σ from H12 midline). S1 pass threshold raised to PF > 1.00.',
+    swept:   'BB_LEN 15–25 step 2 (6) × BB_MULT 1.50–2.50 step 0.25 (5) × TP_SIGMA 0.50/0.75/1.00/1.25 → 30 per run, 120 total',
+    bestPF:  '~0.9255 at BB_LEN=23, BB_MULT=2.2 (TP_SIGMA 0.75 and 1.00). 0 of 484 tested cells above PF 1.0.',
+    verdict: 'KILLED. Zero cells crossed PF 1.0. Flagged on later review: this test is considered unreliable, so its reported win rate and loss-size figures should not be relied on. The earlier diagnosis (walk-and-stay SL accumulating during ARMED state) is unverified.',
+    kill:    'Walk-and-stay SL creates catastrophically large losses on ~7% of trades. During trending markets post-pierce, SL anchor walks outward with price. When 3 "reversal" bars form during brief mid-trend consolidation, entry fires with enormous SL exposure. Hypothesis only — not confirmed by a clean test.',
+    locked:  null,
+    shortPF: '0.9255',
+    cause:   'PF below 1.0 (test flagged unreliable)',
+    links:   ['fc1']
+  },
+  {
+    id:'fc1', track:'AUDUSD-MR', era:3, label:'FC · S1 Counter', name:'Event Frequency Check',
+    status:'retired', x:1070, y:390,
+    arch:    'MQL5 script, no trading. Counts bars that CLOSE beyond their own Bollinger Band on the same TF. D1, H12, H8, H4, H1.',
+    changed: 'New approach: measure S1 event frequency before building any test. S2, S3 and filters each cull S1 trades, so S1 must supply enough events. Working target ~1,500 fresh events over 2015–2024 (floor ~800) — a rough estimate, not a rule.',
+    swept:   'BB_LEN 10–60 step 5 (11) × BB_MULT 1.0–3.0 step 0.1 (21) × 5 TFs = 1,155 combos. Windows: 2015–2024 and 2000–2024. Counts: all outside closes and fresh events.',
+    bestPF:  'N/A — frequency only. Max fresh events 2015–2024 (all at MULT 1.0, LEN 10): D1 466 · H12 930 · H8 1,400. At 2.0σ: D1 101–175 · H12 204–343 · H4 578–1,058 · H1 2,314–4,594.',
+    verdict: 'No D1/H12/H8 setup reaches the budget. H4 and H1 do, but only at low MULT and short windows (H4 ≤1.8σ with LEN ≤25, window ≤4 trading days; H1 window ≤2.5 trading days). Script validated: iBands cross-check exact, sanity checks pass. Data check: the tester has AUDUSD M15 from 2000 (history quality 99%); the M15 start of Nov 2022 seen by the script was the terminal chart cache only.',
+    kill:    'Closed on frequency, not PF. Daily-scale MR extremes are too rare to support S2/S3 sequential filtering on AUDUSD, and the timeframes with enough events are where the research says AUDUSD trends. S1 edge itself was never measured. Conclusion depends on: the close-beyond-band definition, the ~1,500 budget estimate, a single instrument, and the sequential-filter design.',
+    locked:  null,
+    shortPF: 'N/A (freq.)',
+    cause:   'frequency',
+    links:   ['pa']
+  },
+  {
+    id:'tf1', track:'AUDUSD-TF', era:0, label:'TF · Persistence', name:'AUDUSD Persistence Test',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading. M15, M30, H1, H4, H6, H8, H12, D1. Net move over the last N bars vs the next N bars, non-overlapping windows, 2015–2024 only.',
+    changed: 'New strategy type. The premise "AUDUSD trends intraday" was untested (the research round found it unsupported or unreplicated), so it was measured before any design. Pass rules were set before the run: continuation rate above 50% by about 2 standard errors, same direction in about 7 of 10 years, a pattern across neighbouring cells, then a cost check.',
+    swept:   '8 timeframes × N = 1, 3, 5, 10 × 2 window offsets = 64 cells. Bid closes. Size in pips and ATR(14) units.',
+    bestPF:  'N/A (behaviour test). Best cell: H4, N=1, z = +1.43 (its offset twin: +0.32). 0 of 64 cells pass. 18 cells at z ≤ −2, all M15–H1 (M15 N=1: z ≈ −12, 48.3% continuation).',
+    verdict: 'No timeframe passes. H4 and above are consistent with a coin flip. M15 to H1 show a statistically real short-horizon reversal, but it averages about 0.1 pip per event at M15 N=1 (about 0.1–0.4 pip at M30–H1) against an estimated round-trip cost of 1.4–1.8 pips (spread 0.89–1.33 from a third-party source, plus $5/lot commission), so it cannot be traded. The unreplicated 1-minute trending claim from the research round was not tested (M15 is the smallest timeframe here).',
+    kill:    'No directional persistence on AUDUSD from M15 to D1, so trend following is closed under the rules set before the run. Not pursued: a conditional H1 reversal after large ATR moves. It is a long shot, because the unconditional reversal would have to sit almost entirely in the top few percent of events to clear costs.',
+    locked:  null,
+    shortPF: 'N/A (behaviour)',
+    cause:   'no persistence',
+    links:   []
+  },
+  {
+    id:'pa', track:'AUDUSD-MR', era:4, label:'PT · Pierce', name:'Pierce Follow-Through (AUDUSD)',
+    status:'killed', x:1374, y:390,
+    arch:    'MQL5 script, no trading. H1 bars. Band = SMA(LEN) ± MULT × SD. Event = first close outside the band after a bar not outside; 10-bar lockout. Capture = move toward the band centre N hours later, N = 1 to 10, same events at every N.',
+    changed: 'Reopens AUDUSD reversion from a new angle. The persistence test found a real but tiny short-horizon reversal (about 0.1 pip per event on average over every event). This test asks whether the move after a stretch outside the band is big enough to beat cost. Real costs used: 0.66 pip spread plus 0.5 pip commission = 1.16 pips (bar 1.74).',
+    swept:   'LEN 10/20/30/40/50 × MULT 1.8–3.0 step 0.2 (35 settings; LEN 10 cannot reach MULT 3.0) × N 1–10 × all/upper/lower = 1,050 rows per pair. Pass bar set before the runs.',
+    bestPF:  '0 of 350 cells pass. Best cell with at least 800 events: LEN 30, MULT 2.6, 10 hours, average 2.59 pips; its noise-margin figure is 0.28 against the 1.16 needed. 44 of 230 cells beat cost, 36 of them at 8 to 10 hours, all within the noise. Median cell about PF 0.94 after cost (approximate).',
+    verdict: 'Result against the pre-committed bar. Bar (fixed before any run, never loosened): average capture at least 1.5× round-trip cost; average minus 2.5 standard errors at least cost; at least 800 events per pair; positive in about 7 of 10 years; a plateau across neighbouring settings; 2010–2014 holdout; at least 3 of 4 pairs.',
+    kill:    'KILLED. The net move 10 hours after a pierce averages about 23 pips in either direction, but only about 52% revert, so the capture is small. Upper-band pierces carry most of it (about +3.1 pips at 10 hours against about +0.5 on lower-band), possibly the 2015–2024 AUDUSD downtrend. At 1 hour the average is about 0.03 pip. Script checks passed; raw-count regression matched the old counter on 34 of 35 settings (one off by one).',
+    locked:  null,
+    shortPF: 'best 2.59 pips vs bar 1.74',
+    cause:   'cost > lean',
+    links:   []
+  },
+  {
+    id:'nz1', track:'NZDUSD', era:0, label:'PS · Scan', name:'NZDUSD Persistence Scan',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading. M15 to D1, N-bar before vs next N-bar, non-overlapping, 2015–2024 only. Same pass rules as AUDUSD, fixed before the run.',
+    changed: 'Generalised from AUDUSD to check the finding on another USD pair. NZDUSD is highly correlated with AUDUSD, so it is not independent confirmation.',
+    swept:   'Same grid as the AUDUSD persistence test.',
+    bestPF:  'Trend following: no cell reaches |z| 2.5 (best positive cell D1 N=5, z +1.8). Reversion: 7 cells pass at M15 to H1, about 0.1 to 0.2 pip per event.',
+    verdict: 'Trend following closed. Short-horizon reversal is real but far below cost, so it was passed on to the pierce test.',
+    kill:    'Trend following closed: no cell reaches |z| 2.5. Reversal exists but is tiny.',
+    locked:  null,
+    shortPF: 'TF: none · MR: 7 cells',
+    cause:   'no trend; reversal tiny',
+    links:   ['nz2']
+  },
+  {
+    id:'nz2', track:'NZDUSD', era:1, label:'PT · Pierce', name:'Pierce Follow-Through (NZDUSD)',
+    status:'killed', x:461, y:130,
+    arch:    'MQL5 script, no trading. H1 bars. Band = SMA(LEN) ± MULT × SD. Event = first close outside the band after a bar not outside; 10-bar lockout. Capture = move toward the band centre N hours later, N = 1 to 10, same events at every N.',
+    changed: 'Second pair of the pierce test, with frozen settings and bar. Cost 0.85 pip spread plus 0.5 pip commission = 1.35 pips (bar 2.03).',
+    swept:   'LEN 10/20/30/40/50 × MULT 1.8–3.0 step 0.2 (35 settings; LEN 10 cannot reach MULT 3.0) × N 1–10 × all/upper/lower = 1,050 rows per pair. Pass bar set before the runs.',
+    bestPF:  '0 of 350 cells pass. Best cell with at least 800 events: LEN 50, MULT 2.2, 10 hours, average 1.37 pips; noise-margin figure -0.12 against the 1.35 needed. Only 1 of 230 cells beats cost. Median cell about PF 0.86 after cost (approximate).',
+    verdict: 'Result against the pre-committed bar. Bar (fixed before any run, never loosened): average capture at least 1.5× round-trip cost; average minus 2.5 standard errors at least cost; at least 800 events per pair; positive in about 7 of 10 years; a plateau across neighbouring settings; 2010–2014 holdout; at least 3 of 4 pairs.',
+    kill:    'KILLED, weaker than AUDUSD. The AUDUSD 8 to 10 hour cluster did not replicate (44 cells vs 1), so it looks like noise. Upper-band pierces again carry more than lower-band (about +1.4 vs +0.2 pips at 10 hours, LEN 20, MULT 2.0). Script checks passed.',
+    locked:  null,
+    shortPF: 'best 1.37 pips vs bar 2.03',
+    cause:   'cost > lean',
+    links:   []
+  },
+  {
+    id:'gb1', track:'GBPUSD', era:0, label:'PS · Scan', name:'GBPUSD Persistence Scan',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading. M15 to D1, same grid and pass rules as AUDUSD.',
+    changed: 'Persistence scan on a third USD pair.',
+    swept:   'Same grid as the AUDUSD persistence test.',
+    bestPF:  'Trend following: no cell reaches |z| 2.5 (best positive offset-0 cell z +0.8). Reversion: 7 cells pass at M15 to H1, about 0.1 to 0.3 pip per event; H12 N=1 also passes but is flagged.',
+    verdict: 'Trend following closed. Short-horizon reversal real but tiny. Data note: intraday history is mostly missing for 2018 and part of 2019 (M15, M30), so the years rule must exclude those years.',
+    kill:    'Trend following closed: no cell reaches |z| 2.5.',
+    locked:  null,
+    shortPF: 'TF: none · MR: 7 cells',
+    cause:   'no trend; reversal tiny',
+    links:   ['gb2']
+  },
+  {
+    id:'gb2', track:'GBPUSD', era:1, label:'PT · Pierce', name:'Pierce Follow-Through (GBPUSD)',
+    status:'byrule', x:461, y:130,
+    arch:    'Not run.',
+    changed: 'AUDUSD and NZDUSD both failed, so at most 2 of 4 pairs could pass and the 3-of-4 rule could no longer be met. Cost would have been 0.94 + 0.5 = 1.44 pips (bar 2.16).',
+    swept:   'Not run.',
+    bestPF:  'No result. Assumed to fail, not measured.',
+    verdict: 'CLOSED BY RULE, not by data. Running it takes seconds if the question reopens.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'not run',
+    cause:   'closed by rule',
+    links:   []
+  },
+  {
+    id:'eu1', track:'EURUSD', era:0, label:'PS · Scan', name:'EURUSD Persistence Scan',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading. M15 to D1, same grid and pass rules as AUDUSD. Data complete, no gaps.',
+    changed: 'Persistence scan on the most liquid pair, with the lowest cost of the four.',
+    swept:   'Same grid as the AUDUSD persistence test.',
+    bestPF:  'Trend following: no cell reaches |z| 2.5 (best positive offset-0 cell z +0.8, H6 N=3). Reversion: 8 cells pass: the six common cells plus M30 N=10 and H4 N=1, which clear the bar only narrowly (z -2.56 and -2.65) and are the likeliest flukes. H1 N=3 and N=5 fail.',
+    verdict: 'Trend following closed. Reversal real but tiny, on slightly shorter horizons than the other pairs.',
+    kill:    'Trend following closed: no cell reaches |z| 2.5.',
+    locked:  null,
+    shortPF: 'TF: none · MR: 8 cells',
+    cause:   'no trend; reversal tiny',
+    links:   ['eu2']
+  },
+  {
+    id:'eu2', track:'EURUSD', era:1, label:'PT · Pierce', name:'Pierce Follow-Through (EURUSD)',
+    status:'byrule', x:461, y:130,
+    arch:    'Not run.',
+    changed: 'The 3-of-4 rule could no longer be met after AUDUSD and NZDUSD failed. Cost is the lowest of the four (0.33 + 0.5 = 0.83 pips, bar 1.25), so a single-pair pass was conceivable, but one pair alone would not meet the bar.',
+    swept:   'Not run.',
+    bestPF:  'No result. Assumed to fail, not measured.',
+    verdict: 'CLOSED BY RULE, not by data. Running it takes seconds if the question reopens.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'not run',
+    cause:   'closed by rule',
+    links:   []
+  },
+  {
+    id:'ot1', track:'OTHER', era:0, label:'PS · Scan', name:'USDCAD · USDCHF · USDJPY',
+    status:'untested', x:158, y:130, dashed:true,
+    arch:    'Not run.',
+    changed: 'Skipped to save time, on the assumption that these pairs would match the four tested (all share the USD leg).',
+    swept:   'Not run.',
+    bestPF:  'No result.',
+    verdict: 'NOT TESTED. The assumption is an inference, not a measurement. Each scan takes seconds per pair if the question reopens.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'Not tested',
+    cause:   'assumed, not measured',
+    links:   []
+  },
+  {
+    id:'cr1', track:'CRYPTO', era:0, label:'DC · Data', name:'Other crypto coins',
+    status:'untested', x:158, y:130, dashed:true,
+    arch:    'Not run.',
+    changed: 'The data checks (first bar, then bars per calendar year) found no usable test window. BTC, ETH, LTC, XRP and the other majors have about one H1 bar a day before 2022. The remaining coins have fewer than 4 clean years, except AAVUSD, GRTUSD and MANUSD (about 4), which were held back as a replication set and not run once the four primary coins failed. SOLUSD starts in 2025, inside the sealed period.',
+    swept:   'Not run.',
+    bestPF:  'No result.',
+    verdict: 'NOT TESTABLE (data). Results for the four tested coins say nothing about the majors.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'Not testable',
+    cause:   'data too short',
+    links:   []
+  },
+  {
+    id:'cr2', track:'CRYPTO', era:1, label:'PT · Persistence', name:'BCH · ETC · XLM · BNB',
+    status:'killed', x:461, y:130,
+    arch:    'MQL5 script, no trading (the FX persistence test adapted for crypto; sizes in percent of price). BCHUSD and ETCUSD 2018–2024, XLMUSD and BNBUSD 2020–2024, in two runs. M15 to D1, horizons N = 1, 3, 5, 10. Offset 0 is the test; offset N is a consistency check, never pooled. Checks passed on all four coins: every timeframe at least 99.6% complete, sanity PASS, 2025 onwards sealed (PASS).',
+    changed: 'First behaviour test on crypto: retail-heavy, 24-hour markets might be less arbitraged than FX. Pass rules were fixed before the run: |z| of at least 2.5 at offset 0, then the years rule (about 5 of 7 years for BCH and ETC, 4 of 5 for XLM and BNB), then a cost bar on survivors (BNB 0.20%, ETC 0.33%, XLM 0.32%, BCH 0.68%). A pass would only have made a coin a candidate. No confirmation set: there is no earlier crypto history to hold out.',
+    swept:   '128 headline cells (4 coins x 8 timeframes x 4 horizons).',
+    bestPF:  'Trend following: none. The one continuation cell above |z| 2.5 is BNB H8 N=10 (z +2.60); its offset check gives z +0.73, and about 1.6 cells would clear the bar by chance across 128. Reversion: 57 cells clear |z| 2.5 (BCH and ETC at M15 to H1 reach z -11 to -18, with 0 of 7 years continuing) and 56 pass the years rule. Cost check: the strong short-timeframe cells capture about 0.02–0.05% per trade against bars of 0.20–0.68%. The best cells (BCH H6 N=5: 0.19% against 0.68%; XLM H8 N=3: 0.15% against 0.32%) both flip at their offset checks. No cell gets halfway to its bar.',
+    verdict: 'Trend following closed. Reversal is statistically real but untradable: it passes the scan and the years rule, then fails the cost check by about 10 to 20 times.',
+    kill:    'Killed at the cost check. The extreme-move follow-up used on FX was not run: it was outside the pre-set plan and would need roughly a 10x lift in average move.',
+    locked:  null,
+    shortPF: 'TF: none · MR: below cost',
+    cause:   'reversal below cost',
+    links:   []
+  },
+  {
+    id:'fx1', track:'FIX', era:0, label:'ES · Daily fix', name:'FX 4pm London fix',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading (event study). 7 FX pairs, M1 prices at 12:00, 14:00, 15:00, 15:55, 16:05, 17:00, 18:00 and 20:00 London, 16 Feb 2015 to 31 Dec 2024 (about 2,440 days per pair; GBPUSD about 1,960). Setup move: 4h, 2h or 1h up to 15:55. Follow move: the fix window (15:55 to 16:05), or 1h, 2h or 4h after 16:05. Score = minus the sign of the setup move times the follow move, in pips as USD returns (positive = reversal). Checks passed: 21 time-conversion vectors, row counts, variance cross-check, OOS seal (latest bar read 2024.12.31 23:54).',
+    changed: 'First structural-flow event study, after a data check of the FTMO server clock. The server followed European DST in 2015–2019 and US DST from 2021, so mismatch weeks in 2015–2020 are skipped; GBPUSD 2018–19 is dropped for missing and broken data; cost bars use 2023–24 spreads because earlier spreads are unreliable. The first design (average drift per time slice) could hide a reversal when up days and down days cancel, so it was replaced by a conditional design: does the move before 15:55 predict the move after? Bars fixed before the run: |z| of at least 3.43 (84 cells), years rule 7 of 10 (GBPUSD 6 of 8), at least 5 of 7 pairs in the same direction, and a cost bar of 1.5 times round-trip cost (EURUSD 1.05, GBPUSD 1.50, AUDUSD 1.20, NZDUSD 1.65, USDJPY 1.82, USDCAD 1.68, USDCHF 1.25 pips). A cell is a candidate only if all pass. No placebo test.',
+    swept:   '84 cells (3 setups x 4 follows x 7 pairs). Nothing swept; every bar fixed before the run.',
+    bestPF:  'Reversal appears only in the fix window (15:55 to 16:05): all 3 setups, all 7 pairs, averaging 0.17 pip (USDJPY) to 0.91 pip (GBPUSD, 4h setup). 7 of 84 cells clear z 3.43 (NZDUSD x3, USDCHF x2, EURUSD 1h setup, GBPUSD 4h setup); years matching 6 to 10 of 10. Cost: no cell reaches even plain round-trip cost. Closest: GBPUSD 0.91 pip vs 1.00 round trip (bar 1.50); EURUSD 0.56 vs 0.70 (bar 1.05); NZDUSD 0.62 vs 1.10; USDCHF 0.54 vs 0.83. The +1h, +2h and +4h follows show nothing near the bars (largest |z| about 2.8). Candidates: 0. All 84 cells independently recomputed from the raw file and matched.',
+    verdict: 'The reversal is real in-sample but 0.2 to 0.9 pip, below cost. It may be partly microstructure noise: the setup and the window share the single 15:55 price, so a noisy print can create a reversal on paper, and this data cannot separate that from forced flow. Covers 7 FX pairs only; other instruments not tested.',
+    kill:    'Killed at the cost check: 0 of 84 cells pass, and none covers plain round-trip cost, before the 1.5x margin.',
+    locked:  null,
+    shortPF: 'best 0.91 pip vs 1.50 bar',
+    cause:   'reversal below cost',
+    links:   []
+  },
+  {
+    id:'fx2', track:'FIX', era:1, label:'ES · Month-end', name:'FX month-end hedge reset',
+    status:'killed', x:461, y:130,
+    arch:    'MQL5 script, no trading (event study). 7 FX pairs, 45 month-ends (last London weekday of each month), April 2021 to December 2024, M1 prices at the same 8 London times as the daily study. Direction from US500.cash: the sign of the S&P return from the previous month-end close to the day-before-event close (the 23:00 server bar), so nothing from the event day is used; 5 months used the last earlier trading day for a holiday or half-day. Test B: score = minus the S&P sign times the USD move, so positive means S&P up and USD down. Test A: the daily-fix reversion check on the same days. Checks passed: time-conversion vectors, row counts, variance cross-check, OOS seal (latest bar read 2024.12.31 23:54).',
+    changed: 'Second structural-flow event study, the month-end hedge reset. Starts April 2021 because US500.cash has no usable 16:00 New York close before then and the server followed US clocks from 2021 (mismatch days kept). Bars fixed before the run, as two separate families: Test B, 35 cells (5 slices x 7 pairs), z of at least 3.19, predicted direction only; Test A, 84 cells, z of at least 3.43. Both: years rule 3 of 4, at least 5 of 7 pairs agreeing with one clearing the z bar, and a cost bar of 1.5 times round trip (same as the daily study). Planned label if the bars were not met: fails.',
+    swept:   '119 cells (Test B 35, Test A 84). Nothing swept; every bar fixed before the run.',
+    bestPF:  'Test B: 0 candidates. Largest z 1.77 (USDCAD, +4h, +7.9 pips); no cell reaches z 2 (about 1.6 expected by chance). The average across pairs is within about 1 pip of zero in every slice, and in the fix window 5 of 7 pairs moved the wrong way. Test A: 0 candidates. Largest |z| 2.36 (EURUSD, 2h setup, +1h follow, continuation); 3 of 84 cells reach 2 (about 4 expected). In the fix window most pairs showed continuation, the opposite of the daily study (GBPUSD about -4.7 pips, z -2.1 to -2.2), but below the bar. All 119 cells independently recomputed and matched.',
+    verdict: 'No S&P-direction effect and no month-end reversion shows at the pre-set bars. Scope: 45 events, with per-cell uncertainty of about 1 to 2 pips in the window and 3 to 5 pips over 4 hours, so only effects above about 3 to 7 pips could show; smaller effects are not excluded. Seven pairs share the USD leg, so there are only about 2 to 3 independent looks.',
+    kill:    'Fails the pre-set bars: 0 of 119 cells pass the z bar. Logged as fails, with the scope note above.',
+    locked:  null,
+    shortPF: 'best z 1.77 · 0 candidates',
+    cause:   'no signal',
+    links:   []
+  },
+  {
+    id:'idx1', track:'IDX', era:0, label:'DC · Data', name:'Index changes (FTMO stocks)',
+    status:'untested', x:158, y:130, dashed:true,
+    arch:    'Not run.',
+    changed: 'Structural-flow idea: index funds must buy a stock added to an index and sell one removed, on a known date, so price may move into the effective date and fade after. Feasibility was checked before any build. FTMO offers about 58 single-stock CFDs, with history reaching back to late 2020 for at least Palantir. Two free S&P 500 change lists were read (historyofmarket.com and financhle.com), covering December 2020 to December 2024; events dated 2025 onward were ignored (sealed). Of about 110 to 125 changes, only 2 involve a stock on the FTMO list: Tesla (added December 2020) and Palantir (added September 2024). The Tesla row comes from a partly machine-summarised part of one page. Neither list gives announcement dates, and the announcement is where most of the move happens. S&P research reports the index effect in structural decline (1995 to June 2021). FTMO news rules (2 minutes around selected macro releases) do not cover stocks or index changes and do not apply to Swing accounts; the separate Forbidden Trading Practices page was not read.',
+    swept:   'Not run.',
+    bestPF:  'No result.',
+    verdict: 'NOT TESTABLE (data). About 2 events cannot clear any bar. Other indices (Dow, Nasdaq-100, DAX, CAC 40, FTSE 100, Euro Stoxx 50) were not checked and are assumed to give similar counts, since the same short FTMO stock list applies. This is an inference, not a measurement. Closed on a quick feasibility check, not an exhaustive search; a paid event list with announcement dates (for example FirstRate Data or Siblis) was not bought or tested.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'Not testable',
+    cause:   'too few events',
+    links:   []
+  },
+  {
+    id:'opt1', track:'OPT', era:0, label:'DC · Data', name:'Options expiry',
+    status:'untested', x:158, y:130, dashed:true,
+    arch:    'Not run.',
+    changed: 'Structural-flow idea: options dealers hedge by trading the index, and that hedging can pin price near popular strikes or amplify moves, switching off at expiry (monthly, weekly and daily expiries). Feasibility was reasoned out before any build, with no data run. The mechanism depends on where options open interest sits by strike and on how dealers are positioned. That data comes from options exchanges or paid vendors, not from FTMO, and the account trades CFDs and futures only. Vendor prices and history depth were not checked. Price-only proxies (expiry-day range, closes near round-number strikes) were considered and deliberately not run: they are a weaker, different hypothesis and carry tuning risk, similar to using a volume proxy on FX.',
+    swept:   'Not run.',
+    bestPF:  'No result.',
+    verdict: 'NOT TESTABLE (data). The real mechanism needs strike-level options data that is not available through FTMO. Closed because a data subscription was judged not worth it at this stage, which is a decision and not a measurement. The effect is also widely watched, so the prior was low. Revisit if affordable strike-level options data becomes available, or a different broker or vendor provides it.',
+    kill:    'Not applicable (not run).',
+    locked:  null,
+    shortPF: 'Not testable',
+    cause:   'no options data',
+    links:   []
+  },
+  {
+    id:'lev1', track:'LEV', era:0, label:'ES · Index close', name:'Leveraged-fund rebalancing',
+    status:'killed', x:158, y:130,
+    arch:    'MQL5 script, no trading (event study). US100.cash, US500.cash and US2000.cash, M1 prices, to 31 Dec 2024. Setup = move from the previous 16:00 New York close to a cutoff (14:00, 14:30, 15:00 or 15:30 New York); follow = cutoff to the 16:00 close; both in basis points. Score = sign of the setup times the follow (positive = continuation). Days excluded: NYSE closed days, early closes and the day after an early close (calendar embedded in the script); a day needs all boundary bars and real minute data. Usable days: US100 809 (from 15 Sep 2021), US500 813 (from 15 Sep 2021), US2000 1,680 (from 24 Jan 2018). Checks passed: 31 time-conversion vectors, row counts, variance cross-check, OOS seal (latest bar read 2024.12.31 23:49).',
+    changed: 'Last item on the structural-flow list. Leveraged and inverse index funds must rebalance in proportion to the index move on the day, buying after up days and selling after down days, mostly near the close (the timing is our reading, not stated in the papers). Fund sizes (October 2026) imply roughly 3 billion dollars of rebalancing per 1% move for Nasdaq-100 and 1 billion for the S&P 500 (rough sums). Two papers (a Fed study of 2006 to 2011 and a 1993 to 2024 study) were used as leads only. Bars fixed before the run: 12 cells; |z| of at least 2.865 (0.05 over 12); years rule of two thirds of counted years (2 of 3 for US100 and US500, 5 of 7 for US2000; a year counts with at least 100 usable days); at least 2 of 3 indices in the same direction with one clearing the z bar; cost bar of 1.5 times the median round trip (US100 0.75 to 0.79, US500 1.30 to 1.31, US2000 2.20 bp). Up-day and down-day splits, setup-size bands and a 2022 to 2024 common window were descriptive only.',
+    swept:   'Nothing swept. 12 cells (3 indices x 4 windows); every bar fixed before the run.',
+    bestPF:  'Largest z 1.86 (US100, 2-hour window, +4.0 bp continuation, 809 days), then 1.81 (US100, 1-hour) and 1.73 (US500, 1-hour). 0 of 12 cells reach 2.865. All 12 means lean toward continuation, but the cells overlap and are not independent. 5 cells beat the cost bar; none pass the z bar. The last 30 minutes is about +0.3 bp on US100 and US500. Over 2022 to 2024 only, US100 2-hour reaches z 2.38, still short. US100 2-hour by year: +11.9 bp (2022), +3.4 (2023), +1.1 (2024); several shorter windows turn negative in 2024. Descriptive only: US2000 down-day setups reach z 2.12 (1-hour) and 2.00 (30-minute). All 12 cells independently recomputed from the raw file and matched.',
+    verdict: 'No leveraged-fund rebalancing effect shows at the pre-set bars. Scope: US100 and US500 have only about 3 years of real minute data (about 810 days), the three indices are highly correlated (about 1 to 2 independent looks), and only effects above about 3 to 7 bp could show; smaller effects are not excluded. The test uses price only, so even a pass could not have been attributed to fund flows.',
+    kill:    'Fails the pre-set bars: 0 of 12 cells pass the z bar. Logged as fails, with the scope note above.',
+    locked:  null,
+    shortPF: 'best z 1.86 · 0 candidates',
+    cause:   'no signal',
+    links:   []
+  }
+];
+
+const edges = [
+  { from:'v1s1',   to:'v1s2',   type:'seq'   },
+  { from:'v1s2',   to:'v2s1e',  type:'pivot' },
+  { from:'v2s1e',  to:'v2s1f',  type:'seq'   },
+  { from:'v2s1f',  to:'v2s2v1', type:'seq'   },
+  { from:'v2s2v1', to:'v2s2v2', type:'seq'   },
+  { from:'v2s2v2', to:'v2s2v3', type:'seq'   },
+  { from:'v2s2v3', to:'v3s1',   type:'pivot' },
+  { from:'v3s1',   to:'fc1',    type:'pivot' },
+  { from:'fc1',    to:'pa',     type:'pivot' },
+  { from:'nz1',    to:'nz2',    type:'seq'   },
+  { from:'gb1',    to:'gb2',    type:'seq'   },
+  { from:'eu1',    to:'eu2',    type:'seq'   }
+];
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HEADER STATS (computed from nodes, so they never go stale)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderStats() {
+  const count = k => nodes.filter(n => n.status === k).length;
+  const attempts = nodes.filter(n => n.status !== 'byrule' && n.status !== 'untested').length;
+  const items = [['', attempts, 'Attempts']];
+  ['killed','retired','passed','unknown','inconclusive'].forEach(k => {
+    const c = count(k);
+    if (c > 0 || k === 'killed') items.push([S[k].stat, c, S[k].name]);
+  });
+  const unmeasured = count('byrule') + count('untested');
+  if (unmeasured > 0) items.push(['c-muted', unmeasured, 'Not measured']);
+  document.getElementById('stats').innerHTML = items.map(([cls,v,l]) =>
+    `<div class="stat"><span class="stat-val ${cls}">${v}</span><span class="stat-label">${l}</span></div>`).join('');
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// COVERAGE TABLE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function renderCoverage() {
+  const item = c => {
+    const attrs = c.node ? ` class="cv click" tabindex="0" role="button" data-node="${c.node}"` : ' class="cv"';
+    return `<div${attrs}>${c.k ? `<span class="cv-k">${c.k}</span>` : ''}<span class="pill ${c.pill}">${c.label}</span>${c.text ? `<span class="cov-text">${c.text}</span>` : ''}</div>`;
+  };
+  const n = COV_ROWS.length;
+  let html = '<tr><th>Asset class</th>' + COV_COLS.map(c => `<th>${c}</th>`).join('') + '</tr>';
+  COV_ROWS.forEach((r, i) => {
+    html += `<tr><td class="asset">${r.asset}${r.tested ? `<small>${r.tested}</small>` : ''}${r.not ? `<small>${r.not}</small>` : ''}</td>`;
+    html += `<td>${r.beh.map(item).join('')}</td><td>${r.sf.map(item).join('')}</td>`;
+    if (i === 0) html += `<td rowspan="${n}">${item(COV_RP)}</td><td rowspan="${n}">${item(COV_CAP)}</td>`;
+    html += '</tr>';
+  });
+  const t = document.getElementById('cov');
+  t.innerHTML = html;
+  t.querySelectorAll('[data-node]').forEach(el => {
+    const go = () => {
+      const id = el.dataset.node;
+      document.getElementById('sec-timeline').open = true;
+      document.getElementById('sec-tlcards').open = true;
+      const card = document.getElementById('cd-' + id);
+      if (card && !card.classList.contains('open')) toggleCard(id);
+      else if (card) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+    el.addEventListener('click', go);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// HELPERS
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function getNode(id) { return nodes.find(n => n.id === id); }
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// TIMELINE
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+function killBoxStyle(status, sc) {
+  return `border:1px solid ${sc.color};padding:9px 13px;font-size:13.5px;line-height:1.65;color:var(--text);`;
+}
+
+function renderTimeline() {
+  const tl = document.getElementById('tl');
+  tl.innerHTML = '';
+  
+  TL_ORDER.concat(TL_LATE, TL_FX).map(getNode).forEach(node => {
+    const sc  = S[node.status];
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'cd-' + node.id;
+    card.style.borderLeftColor = sc.color;
+
+    const killLabel = node.status === 'retired' ? 'Retirement Reason'
+                    : node.status === 'unknown' ? 'Status Note'
+                    : 'Kill Reason';
+
+    card.innerHTML = `
+      <div class="card-hdr" onclick="toggleCard('${node.id}')">
+        <span class="card-era">${TRACKS[node.track].eras[node.era]}</span>
+        <span class="card-name">${node.label} &mdash; ${node.name}</span>
+        <span class="badge" style="background:${sc.bg};color:${sc.color};border-color:${sc.border}">${sc.label}</span>
+        ${node.cause ? `<span class="cause">${node.cause}</span>` : ''}
+        <span class="card-pf">${/^(TF|best|Not)/.test(node.shortPF) ? 'Result' : 'PF'}: ${node.shortPF}</span>
+        <span class="toggle">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="two-col">
+          <div class="cf">
+            <div class="cf-label">Architecture</div>
+            <div class="cf-val mono">${node.arch}</div>
+          </div>
+          <div class="cf">
+            <div class="cf-label">Parameters Swept</div>
+            <div class="cf-val mono">${node.swept}</div>
+          </div>
+        </div>
+        <div class="cf">
+          <div class="cf-label">What Changed From Prior</div>
+          <div class="cf-val">${node.changed}</div>
+        </div>
+        <div class="cf">
+          <div class="cf-label">Best Result</div>
+          <div class="cf-val pf-val">${node.bestPF}</div>
+        </div>
+        <div class="cf">
+          <div class="cf-label">Verdict</div>
+          <div class="cf-val">${node.verdict}</div>
+        </div>
+        ${node.kill ? `
+        <div class="cf">
+          <div class="cf-label">${killLabel}</div>
+          <div style="${killBoxStyle(node.status, sc)}">${node.kill}</div>
+        </div>` : ''}
+        ${node.locked ? `
+        <div class="cf">
+          <div class="cf-label">Parameters Locked → Next Stage</div>
+          <div class="locked-box">${node.locked}</div>
+        </div>` : ''}
+      </div>
+    `;
+    tl.appendChild(card);
+  });
+  TL_END.forEach(t => {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.id = 'cd-' + t.id;
+    card.style.borderLeftColor = 'var(--accent)';
+    card.innerHTML = `
+      <div class="card-hdr" onclick="toggleCard('${t.id}')">
+        <span class="card-era">Chapter 1</span>
+        <span class="card-name">${t.label} &mdash; ${t.name}</span>
+        <span class="badge" style="background:transparent;color:var(--accent);border-color:var(--accent)">MILESTONE</span>
+        <span class="card-pf">Status: closed for now</span>
+        <span class="toggle">▼</span>
+      </div>
+      <div class="card-body">
+        <div class="cf"><div class="cf-label">Where it stands</div><div class="cf-val">${t.stands}</div></div>
+        <div class="cf"><div class="cf-label">Open to new ideas</div><div class="cf-val find"><ul>${t.ideas.map(i => `<li>${i}</li>`).join('')}</ul></div></div>
+        <div class="cf"><div class="cf-label">Planned</div><div class="cf-val">${t.planned}</div></div>
+      </div>
+    `;
+    tl.appendChild(card);
+  });
+}
+
+function toggleCard(id) {
+  const card    = document.getElementById('cd-' + id);
+  const wasOpen = card.classList.contains('open');
+
+  document.querySelectorAll('.card.open').forEach(c => c.classList.remove('open'));
+  document.querySelectorAll('.node.lit').forEach(n => n.classList.remove('lit'));
+
+  if (!wasOpen) {
+    card.classList.add('open');
+    const nd = document.getElementById('nd-' + id);
+    if (nd) nd.classList.add('lit');
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// (lineage graph removed; the data above still feeds the timeline, coverage and header counts)
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+
+const TL_LINES = {
+  v1s1:  'D1 Bollinger pierce with an M30 reversal entry (560 combos). Only PF above 1.0 (1.16–1.19) came at 8–18 trades a year.',
+  v1s2:  'Added a CMO gate. PF 1.23–1.28 in-sample and stable, but only about 1.5 trades a month.',
+  v2s1e: 'Moved to an H12 anchor for more trades and compared 4 setups. Best PF 0.965; none above 1.0.',
+  v2s1f: 'Formal H12/M30 sweep (165 combos). Best PF 0.956, judged under the old 0.90 bar, later seen as a mistake.',
+  v2s2v1:'CMO gate on H12/M30 (312 cells). Best 0.977; all below 1.0.',
+  v2s2v2:'Stall gate: N quiet bars before entry (~315 cells, plus 484 low-TP cells). Best 0.974; none above 1.0.',
+  v2s2v3:'ATR contraction gate (120 cells). Did not reach 1.0; no results file kept.',
+  v3s1:  'H12 close-pierce with 3 M15 reversal bars and a sigma-based TP (120 cells). Best 0.926; test flagged unreliable.',
+  fc1:   'Stopped building and counted events instead (1,155 combos, 5 timeframes). D1/H12/H8 have too few events; H4 and H1 only at loose settings.',
+  tf1:   'First behaviour test: does price continue or reverse? 64 cells. No trend following; M15–H1 reversal is real but about 0.1 pip per event.',
+  nz1:   'Same scan on NZDUSD. No trend following; tiny reversal again.',
+  gb1:   'Same scan on GBPUSD. Same picture; 2018–19 data gaps noted.',
+  eu1:   'Same scan on EURUSD. Same picture, on slightly shorter horizons.',
+  pa:    'Pierce follow-through test on H1 (350 cells), with bar and real costs fixed before the run. 0 pass; best average 2.59 pips against a 1.74 bar, and it fails the noise margin.',
+  nz2:   'Same test on NZDUSD. 0 of 350 pass; the AUDUSD 8–10 hour cluster did not replicate.',
+  gb2:   'Not run: the 3-of-4 rule could no longer be met. Assumed to fail.',
+  eu2:   'Not run, same reason. Assumed to fail.',
+  ot1:   'Never scanned; assumed similar to the four tested. Assumed, not measured.',
+  cr1:   'About 26 coins and all the majors have no usable H1 window (about 4 clean years needed). Reserve coins not run.',
+  cr2:   'Persistence test on BCH, ETC, XLM, BNB (128 cells). No trend following; reversal real (57 cells) but 10–20 times too small for cost. Killed at the cost check.',
+  fx1:   'Event study on 7 FX pairs, 84 cells (3 setups x 4 follows x 7 pairs), 2015–2024, bars fixed beforehand. Reversal only in the 10-minute fix window, 0.2 to 0.9 pip; 0 cells pass cost.',
+  opt1:  'Reasoned out, no data run. The mechanism needs strike-level options open interest, which FTMO does not provide; paid vendor data not priced. Price-only proxies deliberately not run. Closed on data.',
+  idx1:  'Feasibility check only. About 2 of roughly 110 to 125 S&P 500 changes (Dec 2020–Dec 2024) involve a stock on the FTMO list, and free lists have no announcement dates. Not run; closed on data.',
+  fx2:   'Month-end hedge reset, 45 events (Apr 2021–Dec 2024), 7 pairs. Test B (S&P direction, 35 cells) and Test A (reversion check, 84 cells), bars fixed beforehand. Largest z 1.77 and 2.36; 0 candidates.',
+  lev1:  'Leveraged-fund rebalancing on US100, US500 and US2000: does the move up to a 14:00 to 15:30 New York cutoff continue or reverse into the 16:00 close? 12 cells, bars fixed beforehand. Best z 1.86; 0 pass. The last 30 minutes shows about +0.3 bp.'
+};
+const TL_WHEN = { v2s2v3:'logic 30 Sep', fc1:'22 Nov', eu1:'6 Dec', pa:'8 Dec', nz2:'8 Dec', cr1:'10 Dec', cr2:'11 Dec', fx1:'24 Dec', fx2:'24 Dec', idx1:'26 Dec', opt1:'27 Dec', lev1:'27 Dec' };
+const TL_LATE = ['cr1','cr2'];
+const TL_FX = ['fx1','fx2','idx1','opt1','lev1'];
+const TL_END = [
+  {
+    id:'close1', label:'MS · Chapter 1', name:'Chapter 1 closed for now', when:'28 Dec',
+    text:'Chapter 1 finalized and reviewed by an Opus consult, which agreed it closes. Closed for now; reopen only with a new idea that has a reason behind it.',
+    stands:'The first full run of trading is done and logged on this tracker, and chapter 1 is closed for now. An Opus consult reviewed the tracker on 28 Dec and judged it a thorough, honestly bounded search of what is reachable under FTMO&rsquo;s constraints: the behavioural, structural-flow and frequency avenues are all below cost or show nothing at the pre-set bars. Trading is parked, not abandoned, and reopens only with a new idea that has a reason behind it.',
+    ideas:[
+      'Sports betting: modeling those markets',
+      'Prediction markets',
+      'Institutional-type trading, through an internship or a place on a team (a career route, not a retail strategy)',
+      'Products FTMO does not offer',
+      'Illiquid markets (the tracker lists these as not offered by prop firms, so this would need a different account)'
+    ],
+    planned:'Two cheap, low-odds checks remain optional, capped at one weekend if done at all: running the assumed cells, and V1 Stage 2 with frozen settings across pairs. The one well-evidenced gap is long-horizon multi-asset trend following; it suits personal investing rather than prop-firm rules, so it moves to a passive-investing track, starting within a month. Sports betting and prediction markets would be separate future projects.'
+  }
+];
+const TL_STEPS_FX = [
+  { label:'DC · FX fix', name:'FX Data Check (clock, spreads, S&P)', when:'', text:'The FTMO server clock followed European DST in 2015–2019 and US DST from 2021, so mismatch weeks in 2015–2020 are skipped. GBPUSD 2018 is absent and 2019 broken, so it is dropped. Spreads before 2022 are unreliable, so cost bars use 2023–24. US500.cash has no usable close before 2021, which limits the month-end test to April 2021–Dec 2024.' },
+  { label:'DC · Index', name:'Index Data Check (US100, US500, US2000)', when:'27 Dec', text:'US2000 has real minute data from 24 Jan 2018 (about 1,680 usable days). US100 and US500 hold about one bar a day in 2018 to 2020 and sparse bars for much of 2021, so real minute data starts about September 2021 (about 3 years, 809 and 813 usable days); an earlier assumption that US500 starts in March 2021 was wrong. All three follow US daylight saving in every year tested, with no European pattern. Holidays and half days trade until 13:00 or 13:15 New York, so they are excluded using the NYSE calendar, which matched the data on every closed day and early close. Costs are small (round trip about 0.5 bp US100, 0.9 US500, 1.5 US2000), so detection, not cost, is the limit: effects below about 3 to 7 bp cannot show.' }
+];
+const TL_STEPS = [
+  { label:'DC · First bar', name:'Crypto First-Bar Check', when:'10 Dec', text:'First H1 bar and bar count for all 30 FTMO crypto CFDs. First-bar dates mislead: BTC, LTC, XRP, XMR and NEO show about 25,000 bars over 7 years, far below a full history.' },
+  { label:'DC · History', name:'Crypto History Check', when:'10 Dec', text:'Bars per calendar year for all 30. Majors have about one bar a day before 2022, so no usable H1 history. Shortlist: BCH and ETC (2018–2024), XLM and BNB (2020–2024); AAVE, GRT, MAN in reserve.' }
+];
+const TL_ORDER = ['v1s1','v1s2','v2s1e','v2s1f','v2s2v1','v2s2v2','v2s2v3','v3s1','fc1','tf1','nz1','gb1','eu1','pa','nz2','gb2','eu2','ot1'];
+
+function renderLog() {
+  const el = document.getElementById('tlog');
+  const nodeLi = id => {
+    const n = getNode(id), sc = S[n.status];
+    return `<li data-id="${id}" tabindex="0" role="button" style="--dot:${sc.color}"><b>${n.label}</b> ${n.name}<span class="st" style="color:${sc.color};border-color:${sc.border}">${sc.label}</span>${TL_WHEN[id] ? `<span class="when"> ${TL_WHEN[id]}</span>` : ''}<br>${TL_LINES[id]}</li>`;
+  };
+  const stepLi = t =>
+    `<li class="step" style="--dot:#94A3B8"><b>${t.label}</b> ${t.name}<span class="st" style="color:#94A3B8;border-color:rgba(148,163,184,0.3)">DATA CHECK</span>${t.when ? `<span class="when"> ${t.when}</span>` : ''}<br>${t.text}</li>`;
+  const endLi = t =>
+    `<li data-card="${t.id}" tabindex="0" role="button" style="--dot:var(--accent)"><b>${t.label}</b> ${t.name}<span class="st" style="color:var(--accent);border-color:var(--accent)">MILESTONE</span><span class="when"> ${t.when}</span><br>${t.text}</li>`;
+  el.innerHTML = TL_ORDER.map(nodeLi).join('') + TL_STEPS.map(stepLi).join('') + TL_LATE.map(nodeLi).join('') + TL_STEPS_FX.map(stepLi).join('') + TL_FX.map(nodeLi).join('') + TL_END.map(endLi).join('');
+  el.querySelectorAll('li[data-id]').forEach(li => {
+    const go = () => {
+      const n = getNode(li.dataset.id);
+      document.getElementById('sec-tlcards').open = true;
+      const card = document.getElementById('cd-' + n.id);
+      if (card && !card.classList.contains('open')) toggleCard(n.id);
+      else if (card) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+    li.addEventListener('click', go);
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+  el.querySelectorAll('li[data-card]').forEach(li => {
+    const go = () => {
+      document.getElementById('sec-tlcards').open = true;
+      const card = document.getElementById('cd-' + li.dataset.card);
+      if (card && !card.classList.contains('open')) toggleCard(li.dataset.card);
+      else if (card) card.scrollIntoView({behavior:'smooth', block:'nearest'});
+    };
+    li.addEventListener('click', go);
+    li.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); go(); } });
+  });
+}
+
+// INIT
+// ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+renderStats();
+renderCoverage();
+renderLog();
+renderTimeline();
+</script>
+</body>
+</html>
