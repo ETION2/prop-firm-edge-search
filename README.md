@@ -53,7 +53,7 @@ This document, and the code behind it, were built with AI assistance. The test d
 
 ## What's in this repo
 
-- `strategy-development-audit` is the full record as an HTML file. Download it and open it in a browser. It covers every test in order, the coverage grid, the four families, and the lessons.
+- `strategy-development-audit` is the full record as an HTML file. DOWNLOAD IT TO VIEW and open it in a browser. It covers every test in order, the coverage grid, the four families, and the lessons.
 - `scripts/` holds the MQL5 code for the tests and event studies.
 - `results/` holds result files from the runs.
 - `specs/` holds the spec and handoff documents written before each script.
